@@ -57,7 +57,7 @@
       openJoin();
     });
 
-    m.addEventListener('click', function (e) { if (e.target.closest('[data-join-close]')) closeModal(); });
+    m.addEventListener('click', function (e) { if (e.target.closest('[data-join-close]') || e.target.classList.contains('join-backdrop')) closeModal(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !m.hidden) closeModal(); });
 
     var form = m.querySelector('#joinForm'), err = m.querySelector('#joinErr');

@@ -1,8 +1,8 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#14251A"><meta name="description" content="Cari teman main basket di Jakarta Timur? Kenalan sama TOBA Community � Tobaladies dan Tobadeli. Fun game tiap Sabtu, latihan rutin, dan komunitas yang seru.">
+  <meta name="theme-color" content="#14251A"><meta name="description" content="Cari teman main basket di Jakarta Timur? Kenalan sama TOBA Community &copy; Tobaladies dan Tobadeli. Fun game tiap Sabtu, latihan rutin, dan komunitas yang seru.">
   <title>TOBACOMMUNITY - Komunitas Basket Jakarta</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Caveat:wght@500;600;700&display=swap" rel="stylesheet">
@@ -12,7 +12,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="TOBA Community">
 <meta property="og:title" content="TOBACOMMUNITY - Komunitas Basket Jakarta">
-<meta property="og:description" content="Cari teman main basket di Jakarta Timur? Kenalan sama TOBA Community � Tobaladies dan Tobadeli. Fun game tiap Sabtu, latihan rutin, dan komunitas yang seru.">
+<meta property="og:description" content="Cari teman main basket di Jakarta Timur? Kenalan sama TOBA Community &copy; Tobaladies dan Tobadeli. Fun game tiap Sabtu, latihan rutin, dan komunitas yang seru.">
 <meta property="og:url" content="https://toba-community.example/index.html">
 <meta property="og:image" content="https://toba-community.example/assets/img/court-wide.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -109,7 +109,7 @@
 
 
   </div>
-  <div class="footer-bottom"><span>� <span id="year"></span> TOBA Community</span><span data-i18n="footer.loc">East Jakarta, Indonesia</span></div>
+  <div class="footer-bottom"><span>&copy; <span id="year"></span> TOBA Community</span><span data-i18n="footer.loc">East Jakarta, Indonesia</span></div>
   <div class="footer-credit"><span class="pw-credit"><span class="pw-crafted" data-i18n="footer.pw.crafted">Crafted by</span> <a class="pw-wa" href="https://wa.me/6282195670441?text=Halo%20PortoWeb%20ID!%20Saya%20tertarik%20dengan%20layanan%20pembuatan%20website.%20Boleh%20saya%20mendapatkan%20informasi%20mengenai%20layanan%2C%20paket%2C%20dan%20harga%20yang%20tersedia%3F" target="_blank" rel="noopener noreferrer" data-i18n-attr="footer.pw.aria|aria-label" aria-label="WhatsApp PortoWeb ID"><b>PortoWeb ID</b></a><a class="pw-ig-link" href="https://www.instagram.com/portoweb.id/" target="_blank" rel="noopener noreferrer" aria-label="Instagram PortoWeb ID"><img
     class="pw-ig ig-brand"
     src="assets/img/web/instagram.svg"
@@ -123,7 +123,7 @@
      encoded with encodeURIComponent, user reviews & sends manually. */
   (function(){
   /* #joinModal ada DI BAWAH blok <script> ini, jadi getElementById saat
-     eksekusi inline mengembalikan null � handler close tidak pernah terpasang.
+     eksekusi inline mengembalikan null &copy; handler close tidak pernah terpasang.
      Solusi: tunda seluruh binding sampai DOM selesai (DOMContentLoaded). */
   document.addEventListener('DOMContentLoaded', function(){
     var WA = 'https://wa.me/6281285704946';
@@ -138,14 +138,14 @@
       sessionStorage.removeItem('tobi.openJoin');
       if (document.getElementById('joinModal')) setTimeout(openJoin, 500);
     } } catch(_){}
-    /* footer WhatsApp card dihapus (Prompt 32) � tombolnya tidak ada lagi,
+    /* footer WhatsApp card dihapus (Prompt 32) &copy; tombolnya tidak ada lagi,
        tapi openJoin tetap dipakai CTA homepage (#joinCtaBtn) di bawah. */
-    /* Prompt 27: satu CTA utama di homepage � form langsung terbuka.
+    /* Prompt 27: satu CTA utama di homepage &copy; form langsung terbuka.
        Delegasi event: tombol join dirender dinamis oleh script.js,
        jadi direct binding sudah dieksekusi sebelum tombol ada. */
     document.addEventListener('click', function(e){
       /* Prompt 4: tombol "Yuk, gabung TOBA!" membuka form pendaftaran member
-         (modal #joinModal) di halaman ini � tidak berpindah ke Partnership. */
+         (modal #joinModal) di halaman ini &copy; tidak berpindah ke Partnership. */
       if(e.target.closest('#joinCtaBtn') && !e.target.closest('a')){ e.preventDefault(); openJoin(); }
       /* CTA di header & drawer juga membuka form yang sama */
       if(e.target.closest('.header-cta') || e.target.closest('.drawer-cta')){
@@ -164,7 +164,7 @@
       };
       var curLang = function(){ try{ return localStorage.getItem('lang') === 'en' ? 'en' : 'id'; }catch(_){ return 'id'; } };
       var closeModal = function(){ jm.hidden = true; document.body.style.overflow = ''; };
-      jm.addEventListener('click', function(e){ if(e.target.closest('[data-join-close]')) closeModal(); });
+      jm.addEventListener('click', function(e){ if(e.target.closest('[data-join-close]') || e.target.classList.contains('join-backdrop')) closeModal(); });
       document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && !jm.hidden) closeModal(); });
       var form = document.getElementById('joinForm');
       var err = document.getElementById('joinErr');

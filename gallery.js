@@ -38,7 +38,7 @@ function tobaGalleryCallback(res){
       }))
       .filter(p=>p.url)
       .sort((a,b)=>a.order-b.order);
-    /* MASTER COLLECTION disimpan penuh — filter komunitas adalah view di
+    /* MASTER COLLECTION disimpan penuh â€” filter komunitas adalah view di
        atasnya, sehingga tab Semua tidak pernah kehilangan foto. */
     console.log('TOBA GALLERY CB', mapped.length, res.photos.length);
     galleryPhotos=mapped;
@@ -47,7 +47,16 @@ function tobaGalleryCallback(res){
     console.error('TOBA Gallery API error:',error);
     galleryState='error';
   }
-  if(document.body.dataset.page==='gallery'){renderGalleryUI();renderGalleryHero();}
+  if(document.body.dataset.page==='gallery'){
+    /* guard re-render (Prompt 7): JSONP ganda/duplikat jangan merender ulang
+       hero saat aliran sedang aktif � render ulang menghancurkan panel hover
+       dan layer flow ikut hilang/ter-reset di tengah interaksi */
+    const sig=(Array.isArray(res.photos)?res.photos:[]).map(p=>String(p.photoId||p.photo_id||p.id||'')+':'+String(p.displayOrder||p.display_order||0)).join('|');
+    if(window.__gallerySig!==sig){
+      window.__gallerySig=sig;
+      renderGalleryUI();renderGalleryHero();
+    }
+  }
 }
 window.tobaGalleryCallback=tobaGalleryCallback;window.galleryFetchFail=galleryFetchFail;window.loadGallery=loadGallery;
 let tokenPending=0;
@@ -99,7 +108,7 @@ function syncPhotographerDropdown(){
 }
 
 /* ---------- card ---------- */
-function galleryAlt(p){return (p.caption||p.title)+' — '+(p.photographer?('by '+p.photographer+', '):'')+t('gallery.alt');}
+function galleryAlt(p){return (p.caption||p.title)+' â€” '+(p.photographer?('by '+p.photographer+', '):'')+t('gallery.alt');}
 function downloadName(p){
   const comm=(p.community||'TOBA').replace(/[^A-Za-z]+/g,'');
   const n=String(p.order||0).padStart(3,'0');
@@ -108,22 +117,21 @@ function downloadName(p){
 function galleryCard(p,i){
   return `<article class="gallery-item api-photo img-reveal" data-category="${p.community}" data-index="${i}" tabindex="0" role="button" aria-label="${galleryAlt(p)}">
     <img src="${p.url}" alt="${galleryAlt(p)}" loading="lazy" data-api-photo>
-    <button class="gallery-dl" type="button" data-dl="${i}" aria-label="Download photo" title="Download">${DL_ICON}</button>
     ${(p.caption||p.title)?`<div class="pad">${p.caption||p.title}</div>`:''}
   </article>`;
 }
 /* ---------- card & grid binding ---------- */
 const DL_ICON='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg>';
 
-/* reveal-on-scroll + tilt + lightbox + download — sekali bind per render */
+/* reveal-on-scroll + tilt + lightbox + download â€” sekali bind per render */
 let galleryRevealIO=null;
 function bindGalleryGrid(grid){
   grid.querySelectorAll('img[data-api-photo]').forEach(img=>{
-    /* decoding async + partial loading: foto yang gagal → fallback per item,
+    /* decoding async + partial loading: foto yang gagal â†’ fallback per item,
        foto lain tetap tampil (jangan kosongkan grid) */
     img.decoding='async';
-    img.addEventListener('error',()=>{img.closest('.gallery-item').classList.add('img-failed');img.replaceWith(Object.assign(document.createElement('div'),{className:'gallery-fallback',textContent:'✳'}))});
-    /* FIX loading bug: pastikan reveal clip-path terbuka saat foto selesai dimuat —
+    img.addEventListener('error',()=>{img.closest('.gallery-item').classList.add('img-failed');img.replaceWith(Object.assign(document.createElement('div'),{className:'gallery-fallback',textContent:'âœ³'}))});
+    /* FIX loading bug: pastikan reveal clip-path terbuka saat foto selesai dimuat â€”
        mengatasi race IO threshold vs layout (foto "hilang" sampai refresh) */
     if(img.complete&&img.naturalWidth>0)img.closest('.gallery-item').classList.add('in');
     else img.addEventListener('load',()=>{img.closest('.gallery-item')?.classList.add('in');},{once:true});
@@ -141,7 +149,7 @@ function bindGalleryGrid(grid){
   const REDUCE=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const FINE=window.matchMedia('(pointer: fine)').matches;
   grid.querySelectorAll('.gallery-item').forEach(card=>{
-    card.addEventListener('click',e=>{if(e.target.closest('.gallery-dl'))return;openLightbox(Number(card.dataset.index),galleryFiltered);});
+    card.addEventListener('click',e=>{openLightbox(Number(card.dataset.index),galleryFiltered);});
     card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openLightbox(Number(card.dataset.index),galleryFiltered)}});
     if(FINE&&!REDUCE){
       card.addEventListener('pointermove',e=>{
@@ -154,29 +162,27 @@ function bindGalleryGrid(grid){
       card.addEventListener('pointerleave',()=>{card.style.transform='';});
     }
   });
-  grid.querySelectorAll('.gallery-dl').forEach(btn=>{
-    btn.addEventListener('click',e=>{e.stopPropagation();downloadPhoto(Number(btn.dataset.dl));});
-  });
+  /* download hanya via lightbox (#lbDownload) */
 }
 
 /* ---------- hero featured photos + featured editorial section ---------- */
 let heroPhotosBound=false;
-/* Five Interactive Glass Highlight Panels — kategori: nama saja, tanpa nomor.
+/* Five Interactive Glass Highlight Panels â€” kategori: nama saja, tanpa nomor.
  Foto dari kategori terkait di master collection (API asli); kategori tanpa
- foto memakai fallback foto lokal TOBA yang relevan — tidak ada metadata palsu. */
+ foto memakai fallback foto lokal TOBA yang relevan â€” tidak ada metadata palsu. */
 const HL_CATS=[
  {key:'fun', label:['Weekly Fun Game'], comms:['all'], fallback:'assets/img/web/toba-015.jpg'},
  {key:'deli', label:['Tobadeli'], comms:['tobadeli'], fallback:'assets/img/web/toba-060.jpg'},
  {key:'ladies',label:['Tobaladies'], comms:['tobaladies'], fallback:'assets/img/web/toba-052.jpg'},
  {key:'events',label:['Events'], comms:['all'], fallback:'assets/img/web/toba-026.jpg'},
- {key:'community',label:['Community'], comms:['all'], fallback:'assets/img/web/toba-047.jpg'} /* toba-045 diganti: terrotasi 90° (Prompt 19) */
+ {key:'community',label:['Community'], comms:['all'], fallback:'assets/img/web/toba-047.jpg'} /* toba-045 diganti: terrotasi 90Â° (Prompt 19) */
 ];
-let hlActive=-1; /* default: belum ada foto aktif — semua grayscale */
+let hlActive=-1; /* default: belum ada foto aktif â€” semua grayscale */
 let hlBound=false;
 let hlInteracted=false; /* Prompt 16: sinkronisasi snap hanya setelah interaksi nyata */
 function hlPickPhoto(cat,used){
   /* 1) foto asli dari kategori terkait (urutan arsip), 2) foto lain yang belum terpakai,
-     3) fallback lokal yang valid — dipilih sekali, tidak diacak tiap render. */
+     3) fallback lokal yang valid â€” dipilih sekali, tidak diacak tiap render. */
   const cands=cat.comms.map(c=>c==='all'?galleryPhotos:galleryPhotos.filter(p=>String(p.community||'').toLowerCase()===c)).flat();
   /* foto utama kategori = yang belum terpakai; jika habis, ambil foto unik lain
   dari master collection (anti duplikat), baru fallback lokal. */
@@ -194,12 +200,12 @@ function renderGalleryHero(){
   const used=new Set();
   const panels=HL_CATS.map((cat,i)=>{
     const ph=hlPickPhoto(cat,used);
-    return `<figure class="hl-panel" data-cat="${cat.key}" data-idx="${i}" role="option" tabindex="0" aria-selected="false" aria-label="${cat.label[0]}" style="--panel-accent:${HL_ACCENTS[i]||'#E8722A'}">
-      <img src="${ph.url}" alt="${ph.alt}" loading="lazy" ${ph.isApi?'data-api-photo':''}>
-      <figcaption class="hl-label"><span>${cat.label[0]}</span></figcaption>
+    return `<figure class="hl-card" data-cat="${cat.key}" data-idx="${i}" role="option" tabindex="0" aria-selected="false" aria-label="${cat.label[0]}">
+      <span class="hl-card-frame"><img src="${ph.url}" alt="${ph.alt}" loading="lazy" ${ph.isApi?'data-api-photo':''}>
+      <figcaption class="hl-label"><span>${cat.label[0]}</span></figcaption></span>
     </figure>`;
   }).join('');
-  carousel.innerHTML=`<div class="hl-track">${panels}</div>`;
+  carousel.innerHTML=`<div class="hl-stack">${panels}</div>`;
   /* fallback tampil jika foto gagal dimuat */
   carousel.querySelectorAll('.hl-panel img').forEach(img=>{
     img.addEventListener('error',()=>{const p=img.closest('.hl-panel');const cat=HL_CATS[Number(p.dataset.idx)];if(cat&&!img.dataset.fbdone){img.dataset.fbdone='1';img.src=cat.fallback;}});
@@ -210,131 +216,69 @@ function renderGalleryHero(){
   hlBound=true;
   renderGalleryFeatured();
 }
+/* ---------- INTERACTIVE PHOTO STACK ----------
+   Lima foto bertumpuk seperti foto cetak editorial. Kartu terpilih naik
+   ke posisi paling depan dan membesar halus; kartu lain tetap terlihat
+   sebagian di belakang. Setiap kedalaman punya rotasi/offset/skala
+   berbeda agar tumpukan terlihat natural, bukan deretan kartu kaku. */
+let hlOrder=[0,1,2,3,4];              /* urutan kedalaman: index 0 = paling depan */
+const HL_SLOTS=[
+  {x:0,  y:0,  r:0,    s:1,   z:30},  /* depan: foto terpilih (paling besar) */
+  {x:-13,y:5,  r:-3,   s:.94, z:20},
+  {x:12, y:8,  r:2.4,  s:.88, z:19},
+  {x:-21,y:15, r:-4.5, s:.83, z:18},
+  {x:20, y:20, r:3.8,  s:.78, z:17}
+];
 function hlSetActive(i){
-  /* GALLAX-style: TANPA sliding/swapping — hanya status warna yang berpindah.
-     Panel aktif tetap full color walau mouse sudah keluar; posisi/ukuran/urutan
-     kelima panel TIDAK PERNAH berubah. */
   const carousel=document.getElementById('hlCarousel');
   if(!carousel)return;
-  hlActive=((i % HL_CATS.length) + HL_CATS.length) % HL_CATS.length;
-  carousel.querySelectorAll('.hl-panel').forEach(el=>{
-    const on=Number(el.dataset.idx)===hlActive;
+  i=((i % HL_CATS.length)+HL_CATS.length)%HL_CATS.length;
+  hlActive=i;
+  hlOrder=[i,...hlOrder.filter(x=>x!==i)];
+  hlApplyStack(carousel);
+}
+function hlApplyStack(carousel){
+  (carousel||document.getElementById('hlCarousel')).querySelectorAll('.hl-card').forEach(el=>{
+    const k=hlOrder.indexOf(Number(el.dataset.idx));
+    const sl=HL_SLOTS[Math.max(0,k)]||HL_SLOTS[0];
+    el.style.setProperty('--x',sl.x);
+    el.style.setProperty('--y',sl.y);
+    el.style.setProperty('--r',sl.r+'deg');
+    el.style.setProperty('--s',sl.s);
+    el.style.zIndex=sl.z;
+    const on=k===0;
     el.classList.toggle('active',on);
     el.setAttribute('aria-selected',String(on));
   });
 }
-function hlClear(){
-  const carousel=document.getElementById('hlCarousel');
-  if(!carousel)return;
-  hlActive=-1;
-  carousel.querySelectorAll('.hl-panel').forEach(el=>{el.classList.remove('active');el.setAttribute('aria-selected','false');});
-}
 function bindHlPanels(){
   const carousel=document.getElementById('hlCarousel');
   if(!carousel)return;
-  const FINE=window.matchMedia('(pointer: fine)').matches;
-  carousel.querySelectorAll('.hl-panel').forEach(el=>{
-    const i=Number(el.dataset.idx);
-    if(FINE){
-      /* Desktop (Prompt 25): HOVER = satu-satunya pemicu aktivasi foto.
-         Klik TIDAK berfungsi apa pun — tidak navigasi, tidak ubah state,
-         tidak scroll (foto murni visual + pemicu hover). */
-      el.addEventListener('mouseenter',()=>{hlSetActive(i);heroStart(i);});
-      el.addEventListener('click',e=>e.preventDefault());
-    }
-    el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();hlSetActive(i);heroStart(i);}});
+  carousel.querySelectorAll('.hl-card').forEach(el=>{
+    el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();hlSetActive(Number(el.dataset.idx));}});
   });
-  if(FINE){
-    /* kursor keluar dari seluruh showcase → semua foto grayscale;
-       sisa liquid terakhir tetap mengalir sampai habis (Prompt 7) */
-    carousel.addEventListener('mouseleave',()=>{hlClear();heroStop();});
-  }
+}
+function hlStep(dir){
+  /* dir 1 = foto berikutnya naik ke depan; -1 = foto sebelumnya */
+  const n=HL_CATS.length;
+  hlSetActive(hlOrder[dir>0?1:n-1]);
 }
 /* ---------- interaksi warna headline hero gallery ----------
-  Prompt 12-18: mapping warna pemicu liquid per panel (TOBA tokens):
-  1. Weekly Fun Game → TOBA Orange
-  2. Tobadeli        → TOBA Dark Green
-  3. Tobaladies      → TOBA Pink
-  4. Events          → TOBA Dark Green
-  5. Community       → TOBA Orange */
-
-/* TOBA LIQUID COLOR PALETTE */
-const HL_ACCENTS = [
-  '#E8722A', // Weekly Fun Game - Orange
-  '#315A3B', // Tobadeli - Dark Green
-  '#D64D78', // Tobaladies - Pink
-  '#8064A8', // Events - Purple
-  '#D64D78'  // Community - Pink
-];
-
-let heroFlow = null;
-let heroFlowIdx = -1;
+  Prompt 12-18 (diperluas Prompt 4): mapping warna pemicu liquid per panel â€”
+  lima warna TOBA liquid palette:
+  1. Weekly Fun Game â†’ TOBA Orange
+  2. Tobadeli        â†’ TOBA Dark Green
+  3. Tobaladies      â†’ TOBA Pink
+  4. Events          â†’ Soft Purple
+  5. Community       â†’ Soft Blue */
 
 
-function heroStart(i) {
-  if (REDUCE_MQ.matches) return;
 
-  const el = document.getElementById('galleryHeroTitle');
-  if (!el) return;
-
-  const span = el.querySelector('.gh-accent');
-  if (!span) return;
-
-  const color = HL_ACCENTS[i] || '#E8722A';
-
-  // Jika animasi sudah berjalan, cukup ganti warna.
-  // Jangan hapus atau buat ulang elemen karena posisi animasi harus tetap.
-  if (heroFlow && heroFlow.isConnected) {
-    heroFlow.style.setProperty('--flow-color', color);
-    heroFlowIdx = i;
-    return;
-  }
-
-  // Buat animasi hanya jika belum ada.
-  const flow = document.createElement('span');
-  flow.className = 'gh-flow';
-  flow.setAttribute('aria-hidden', 'true');
-  flow.textContent = span.textContent;
-
-  flow.style.setProperty('--flow-color', color);
-  flow.style.left = span.offsetLeft + 'px';
-  flow.style.top = span.offsetTop + 'px';
-  flow.style.width = span.offsetWidth + 'px';
-  flow.style.height = span.offsetHeight + 'px';
-  flow.style.font = getComputedStyle(span).font;
-
-  el.appendChild(flow);
-
-  heroFlow = flow;
-  heroFlowIdx = i;
-}
-
-function heroStop() {
-  if (!heroFlow || !heroFlow.isConnected) {
-    heroFlow = null;
-    heroFlowIdx = -1;
-    return;
-  }
-
-  const flow = heroFlow;
-
-  // Hentikan aliran baru, biarkan aliran terakhir turun.
-  flow.classList.add('gh-flow-drain');
-
-  flow.addEventListener('animationend', () => {
-    flow.remove();
-  }, { once: true });
-
-  heroFlow = null;
-  heroFlowIdx = -1;
-}
-
-const REDUCE_MQ=window.matchMedia('(prefers-reduced-motion: reduce)');
 /* openHlCollection dihapus (Prompt 25): klik panel tidak lagi navigasi
-   atau mengubah state — panel murni visual + pemicu hover. */
+   atau mengubah state - panel murni visual + pemicu hover. */
 function openHlCollection_unused(i){
   const FINE=window.matchMedia('(pointer: fine)').matches;
-  if(!FINE)return; /* mobile: tap hanya menjalankan interaksi panel — tanpa navigasi/scroll */
+  if(!FINE)return;
   const cat=HL_CATS[i];if(!cat)return;
   const target=document.getElementById('galleryFilters');
   if(!target){return;}
@@ -363,7 +307,7 @@ function renderGalleryFeatured(){
   grid.innerHTML=picks.map((p,i)=>`
     <figure class="gf-shot gf-${i+1}${i===0?' gf-lead':''}" data-idx="${galleryPhotos.indexOf(p)}" tabindex="0" role="button" aria-label="${galleryAlt(p)}">
       <img src="${p.url}" alt="${galleryAlt(p)}" loading="lazy">
-      <figcaption><span class="gf-cap">${(p.caption||p.title||'').replace(/</g,'&lt;')}</span>${p.photographer?`<span class="gf-ph">© ${p.photographer.replace(/</g,'&lt;')}</span>`:''}</figcaption>
+      <figcaption><span class="gf-cap">${(p.caption||p.title||'').replace(/</g,'&lt;')}</span>${p.photographer?`<span class="gf-ph">Â© ${p.photographer.replace(/</g,'&lt;')}</span>`:''}</figcaption>
     </figure>`).join('');
   sec.hidden=false;
   requestAnimationFrame(()=>sec.classList.add('in'));
@@ -379,7 +323,7 @@ function renderGalleryFeatured(){
   featuredBound=true;
 }
 
-/* download via fetch blob — nama file rapi, kualitas arsip terbaik */
+/* download via fetch blob â€” nama file rapi, kualitas arsip terbaik */
 
 
 function downloadPhoto(idx){
@@ -479,7 +423,7 @@ function renderGalleryUI(){
   grid.innerHTML=slice.map((p,i)=>galleryCard(p,base+i)).join('');
   bindGalleryGrid(grid);
   /* safety net anti-foto-hilang: item yang jatuh di viewport pertama
-     langsung di-reveal — tidak bergantung IO/timing sama sekali */
+     langsung di-reveal â€” tidak bergantung IO/timing sama sekali */
   requestAnimationFrame(()=>{
     grid.querySelectorAll('.gallery-item:not(.in)').forEach(el=>{
       if(el.getBoundingClientRect().top<window.innerHeight*1.2)el.classList.add('in');
@@ -516,10 +460,10 @@ function openLightbox(i,list){
   let lb=document.getElementById('tobaLightbox');
   if(!lb){
     lb=document.createElement('div');lb.id='tobaLightbox';lb.className='lightbox';
-    lb.innerHTML=`<button class="lightbox-x" id="lbClose" aria-label="Close">✕</button>
-      <button class="lightbox-nav lb-prev" id="lbPrev" aria-label="Previous">←</button>
+    lb.innerHTML=`<button class="lightbox-x" id="lbClose" aria-label="Close">âœ•</button>
+      <button class="lightbox-nav lb-prev" id="lbPrev" aria-label="Previous">â†</button>
       <img src="" alt="">
-      <button class="lightbox-nav lb-next" id="lbNext" aria-label="Next">→</button>
+      <button class="lightbox-nav lb-next" id="lbNext" aria-label="Next">â†’</button>
       <button class="lightbox-dl" id="lbDownload" aria-label="Download photo">${DL_ICON}</button>
       <div class="lightbox-cap"></div>`;
     document.body.appendChild(lb);
@@ -549,47 +493,69 @@ function openLightbox(i,list){
   }
   lb.classList.add('open');document.documentElement.style.overflow='hidden';
 }
-function showLightboxImage(){
-  const lb=document.getElementById('tobaLightbox'),list=lightboxList||galleryFiltered;
-  if(!lb||lightboxIndex<0||lightboxIndex>=list.length)return;
-  const p=list[lightboxIndex];
-  const img=lb.querySelector('img');
-  img.style.opacity='0';img.style.transform='scale(.985)';
-  img.onload=()=>{img.style.opacity='1';img.style.transform='none'};
-  img.src=p.url;
-  img.alt=galleryAlt(p);
-  lb.querySelector('.lightbox-cap').textContent=[p.caption||p.title,p.community,p.photographer?('© '+p.photographer):''].filter(Boolean).join(' — ');
+
+/* ---------- PHOTO STACK � drag/swipe & tap ----------
+   Desktop: drag horizontal menggeser tumpukan (offset live mengikuti kursor,
+   snap kembali setelah lepas). Klik/tap kartu mana pun membawanya ke depan.
+   Mobile: swipe horizontal = pindah foto berikutnya/sebelumnya; tap = angkat
+   ke depan. Pointer events + touch-action pan-y agar scroll vertikal halaman
+   tetap jalan dan tidak ada horizontal overflow. */
+function initHlMobile(){
+  const carousel=document.getElementById('hlCarousel');
+  if(!carousel||carousel.dataset.stackBound)return;
+  carousel.dataset.stackBound='1';
+  if(hlActive<0)requestAnimationFrame(()=>hlSetActive(0));
+  let sx=0,dx=0,dragging=false,moved=false;
+  carousel.addEventListener('pointerdown',e=>{
+    dragging=true;moved=false;sx=e.clientX;dx=0;
+    carousel.classList.add('dragging');
+    try{carousel.setPointerCapture(e.pointerId);}catch(_){}
+  });
+  carousel.addEventListener('pointermove',e=>{
+    if(!dragging)return;
+    dx=e.clientX-sx;
+    if(Math.abs(dx)>6)moved=true;
+    carousel.style.setProperty('--drag-x',Math.max(-70,Math.min(70,dx))+'px');
+    carousel.style.setProperty('--drag-r',(Math.max(-70,Math.min(70,dx))/70*2.2)+'deg');
+  });
+  const endDrag=()=>{
+    if(!dragging)return;
+    dragging=false;
+    carousel.classList.remove('dragging');
+    carousel.style.removeProperty('--drag-x');
+    carousel.style.removeProperty('--drag-r');
+    if(moved&&Math.abs(dx)>46){hlStep(dx<0?1:-1);}
+  };
+  carousel.addEventListener('pointerup',endDrag);
+  carousel.addEventListener('pointercancel',endDrag);
+  /* klik/tap foto: bawa ke depan (abaikan jika ini bagian dari drag) */
+  carousel.addEventListener('click',e=>{
+    if(moved){moved=false;e.preventDefault();e.stopPropagation();return;}
+    const card=e.target.closest('.hl-card');
+    if(card)hlSetActive(Number(card.dataset.idx));
+  },true);
 }
-function stepLightbox(d){
-  const n=(lightboxList||galleryFiltered).length;if(!n)return;
-  lightboxIndex=(lightboxIndex+d+n)%n;showLightboxImage();
-}
-function closeLightbox(){
-  const lb=document.getElementById('tobaLightbox');
-  if(lb)lb.classList.remove('open');
-  document.documentElement.style.overflow='';
-  lightboxIndex=-1;lightboxList=null;
-}
+/* panah mobile (tombol kiri/kanan tetap dipertahankan di layar sentuh) */
+document.addEventListener('click',e=>{
+  if(e.target.closest('#hlPrev'))hlStep(-1);
+  if(e.target.closest('#hlNext'))hlStep(1);
+});
 
 /* ---------- interactions (single listener set) ---------- */
-/* filter komunitas — reset pagination + filter lain, tanpa reload */
+/* filter komunitas � reset pagination + filter lain, tanpa reload */
 document.addEventListener('click',e=>{
   const b=e.target.closest('#galleryFilters [data-filter]');if(!b)return;
-  /* BUGFIX: tombol memakai data-filter=label terjemahan ("Semua").
-     Normalisasi ke nilai kanonik All/Tobaladies/Tobadeli supaya tab Semua
-     tidak pernah menyaring komunitas yang tidak ada (penyebab empty state). */
   const raw=b.dataset.filter||'';
   const key=raw.toLowerCase();
   galleryCommunityFilter=(key==='all'||key==='semua')?'All':(key==='tobaladies'?'Tobaladies':(key==='tobadeli'?'Tobadeli':'All'));
   document.querySelectorAll('#galleryFilters [data-filter]').forEach(x=>x.classList.toggle('active',x===b));
   if(galleryState!=='ok')return;
   galleryPage=1;
-  /* reset dropdown fotografer ke semua agar kombinasi filter tidak salah konteks */
   galleryPhotographer='';
   const sel=document.getElementById('galleryPhotographer');if(sel)sel.value='';
   renderGalleryUI();
 });
-/* pencarian caption — debounce 300ms */
+/* pencarian caption � debounce 300ms */
 let gallerySearchTimer=0;
 document.addEventListener('input',e=>{
   if(e.target.id!=='gallerySearch')return;
@@ -597,7 +563,7 @@ document.addEventListener('input',e=>{
   clearTimeout(gallerySearchTimer);
   gallerySearchTimer=setTimeout(()=>{gallerySearch=gallerySearchRaw;galleryPage=1;renderGalleryUI();},300);
 });
-/* dropdown fotografer */
+/* dropdown fotografer + perpage + jump */
 document.addEventListener('change',e=>{
   if(e.target.id==='galleryPhotographer'){galleryPhotographer=e.target.value;galleryPage=1;renderGalleryUI();}
   if(e.target.id==='galleryPerPage'){
@@ -610,29 +576,42 @@ document.addEventListener('change',e=>{
 document.addEventListener('click',e=>{
   if(e.target.closest('#galleryPrev')){galleryGoPage(galleryPage-1);return;}
   if(e.target.closest('#galleryNext')){galleryGoPage(galleryPage+1);return;}
-  if(e.target.closest('#galleryPerPageWrap'))return; /* biarkan change yang menangani */
 });
-
+function showLightboxImage(){
+  const lb=document.getElementById('tobaLightbox'),list=lightboxList||galleryFiltered;
+  if(!lb||lightboxIndex<0||lightboxIndex>=list.length)return;
+  const p=list[lightboxIndex];
+  const img=lb.querySelector('img');
+  img.style.opacity='0';img.style.transform='scale(.985)';
+  img.onload=()=>{img.style.opacity='1';img.style.transform='none'};
+  img.src=p.url;
+  img.alt=galleryAlt(p);
+  lb.querySelector('.lightbox-cap').textContent=[p.caption||p.title,p.community,p.photographer?('Â© '+p.photographer):''].filter(Boolean).join(' â€” ');
+}
+function stepLightbox(d){
+  const n=(lightboxList||galleryFiltered).length;if(!n)return;
+  lightboxIndex=(lightboxIndex+d+n)%n;showLightboxImage();
+}
 /* ---------- Prompt 16-18: kondisi awal netral & interaksi mobile ----------
    Tidak ada panel aktif saat load: `hlActive=-1` (default). Liquid HANYA
    berjalan setelah interaksi nyata (hover di desktop, tap di mobile).
-   Foto dipilih dari API TOBA yang sudah berjalan — tidak ada sistem kedua.
+   Foto dipilih dari API TOBA yang sudah berjalan â€” tidak ada sistem kedua.
    Panel adalah <figure> (bukan <a href>) dan TIDAK ada scrollIntoView/scrollTo
-   di interaksi panel — tap tidak pernah memindahkan posisi scroll halaman.
+   di interaksi panel â€” tap tidak pernah memindahkan posisi scroll halaman.
 
    Mobile horizontal swipe (Prompt 18): native CSS scroll-snap di .hl-carousel
-   (overflow-x auto) — kelima panel bisa di-swipe tanpa JS gesture tambahan.
+   (overflow-x auto) â€” kelima panel bisa di-swipe tanpa JS gesture tambahan.
    Scroll vertikal halaman tidak terganggu dan swipe TIDAK memicu liquid:
    perubahan panel via swipe tidak memanggil heroAccent, hanya tap yang memicu. */
-/* sinkronisasi panel aktif saat swipe (tanpa memicu liquid — liquid hanya
+/* sinkronisasi panel aktif saat swipe (tanpa memicu liquid â€” liquid hanya
    dari tap/hover nyata) */
 function bindHlSnap(carousel){
   if(!('IntersectionObserver' in window)||carousel.dataset.snapBound)return;
   carousel.dataset.snapBound='1';
   const io=new IntersectionObserver(entries=>{
-    /* Prompt 19: foto yang paling terlihat → otomatis jadi foto aktif
+    /* Prompt 19: foto yang paling terlihat â†’ otomatis jadi foto aktif
        (liquid ikut berpindah ke warna kategori foto terbaru).
-       Callback PERTAMA setelah observe() diabaikan — hanya swipe nyata
+       Callback PERTAMA setelah observe() diabaikan â€” hanya swipe nyata
        (scroll position berubah setelah init) yang boleh mengubah aktif.
        Ini mencegah foto aktif otomatis di desktop saat load. */
     if(!carousel.dataset.swiped){
@@ -645,7 +624,7 @@ function bindHlSnap(carousel){
     });
     if(best&&bestRatio>0.55){
       const i=Number(best.dataset.idx);
-      if(i!==hlActive){hlSetActive(i);heroStart(i);}
+      if(i!==hlActive){hlSetActive(i);hpHover(el);}
     }
   },{root:carousel,threshold:[0.55]});
   carousel.querySelectorAll('.hl-panel').forEach(p=>io.observe(p));
@@ -655,9 +634,148 @@ function initHlMobile(){
   const carousel=document.getElementById('hlCarousel');
   if(!carousel)return;
   bindHlSnap(carousel);
-  /* Prompt 19: foto pertama otomatis aktif saat halaman dibuka (mobile) —
+  /* Prompt 19: foto pertama otomatis aktif saat halaman dibuka (mobile) â€”
      delay 1 frame agar observer tidak menimpanya dengan event threshold 0 */
   if(!FINE_POINTER())requestAnimationFrame(()=>{
-    if(hlActive<0){hlSetActive(0);heroStart(0);}
+    if(hlActive<0)hlSetActive(0);
   });
 }
+
+
+/* ============================================================
+   Prompt 8+: HANGING PHOTOGRAPHY � interaksi & angin
+   ============================================================ */
+/* hover foto: ayunan sedikit lebih terasa (turunkan durasi via class) */
+function hpHover(el){
+  if(!el || !el.classList || !el.classList.contains('hl-panel'))return;
+  el.classList.add('hp-hovered');
+  el.addEventListener('animationiteration', function h(){
+    el.classList.remove('hp-hovered');
+    el.removeEventListener('animationiteration', h);
+  });
+}
+
+/* ---------- WIND ENGINE ----------
+   Angin muncul sesekali (jeda acak terkontrol), arah kiri->kanan atau
+   diagonal, kekuatan bervariasi. Visual: garis udara (wisps) lengkung
+   transparan + partikel halus (motes). Foto bereaksi lewat --gust-r/--gust-x
+   dengan delay per jarak dari sisi datangnya angin. Reuse struktur foto
+   gantung � bukan sistem animasi kedua. Hormati prefers-reduced-motion. */
+(function hpWind(){
+  const REDUCE = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const FINE = window.matchMedia('(pointer: fine)').matches;
+  if (REDUCE) return;
+  const isMobile = () => window.matchMedia('(max-width: 768px)').matches;
+
+  let windLayer = null, gustTimer = 0, running = false;
+  const rand = (a, b) => a + Math.random() * (b - a);
+
+  function ensureLayer(){
+    const hero = document.querySelector('.gallery-hero');
+    if (!hero) return null;
+    if (windLayer && windLayer.isConnected) return windLayer;
+    windLayer = document.createElement('div');
+    windLayer.className = 'hp-wind';
+    windLayer.setAttribute('aria-hidden', 'true');
+    hero.style.position = 'relative';
+    hero.appendChild(windLayer);
+    return windLayer;
+  }
+
+  function spawnWisps(dir, strength){
+    const layer = ensureLayer();
+    if (!layer) return;
+    const n = isMobile() ? 2 : Math.round(rand(3, 5) * strength);
+    const h = layer.parentElement.offsetHeight || 400;
+    for (let i = 0; i < n; i++){
+      const w = document.createElement('span');
+      w.className = 'hp-wisp';
+      const len = rand(120, 320);
+      w.style.width = len + 'px';
+      w.style.setProperty('--wy', Math.round(rand(0.05, 0.85) * h) + 'px');
+      w.style.setProperty('--wsx', rand(.7, 1.15).toFixed(2));
+      w.style.left = (dir > 0 ? -len : layer.parentElement.offsetWidth) + 'px';
+      w.style.top = '0';
+      layer.appendChild(w);
+      // animate via WAAPI � ringan, auto-remove
+      const drift = layer.parentElement.offsetWidth + len + 60;
+      w.animate([
+        { transform: 'translateX(0) translateY(' + rand(-18, 18) + 'px)', opacity: 0 },
+        { opacity: .55 * strength, offset: .25 },
+        { opacity: .4 * strength, offset: .6 },
+        { transform: 'translateX(' + (dir * drift) + 'px) translateY(' + rand(-34, 34) + 'px)', opacity: 0 }
+      ], { duration: rand(2600, 4600), easing: 'cubic-bezier(.25,.6,.4,1)' })
+        .onfinish = () => w.remove();
+    }
+    // partikel halus
+    const m = isMobile() ? 4 : Math.round(rand(8, 14) * strength);
+    for (let i = 0; i < m; i++){
+      const mote = document.createElement('span');
+      mote.className = 'hp-mote';
+      mote.style.left = (dir > 0 ? rand(-40, -10) : rand(10, 40)) + 'px';
+      mote.style.top = Math.round(rand(0.05, 0.9) * h) + 'px';
+      layer.appendChild(mote);
+      const drift = layer.parentElement.offsetWidth + 120;
+      mote.animate([
+        { transform: 'translate(0,0)', opacity: 0 },
+        { opacity: .5 * strength, offset: .3 },
+        { transform: 'translate(' + (dir * drift * rand(.5, 1)) + 'px,' + rand(-50, 40) + 'px)', opacity: 0 }
+      ], { duration: rand(3400, 6200), easing: 'ease-in-out' })
+        .onfinish = () => mote.remove();
+    }
+  }
+
+  function gust(){
+    const dir = Math.random() < .5 ? 1 : -1;                 // kiri->kanan atau sebaliknya
+    const strength = rand(.45, 1);                            // kekuatan bervariasi halus
+    spawnWisps(dir, strength);
+    // foto bereaksi: delay per jarak dari sisi datang angin
+    document.querySelectorAll('.hl-panel').forEach((p, idx) => {
+      const order = dir > 0 ? idx : (4 - idx);                // jarak dari sisi angin datang
+      const delay = order * rand(90, 190);                    // makin jauh makin telat
+      const rot = (rand(1.1, 2.4) * strength * dir).toFixed(2) + 'deg';
+      const shift = (rand(4, 11) * strength * dir).toFixed(1) + 'px';
+      p.style.setProperty('--gust-r', rot);
+      p.style.setProperty('--gust-x', shift);
+      clearTimeout(p.__gustReset);
+      p.__gustReset = setTimeout(() => {                      // kembali lembut setelah hembusan
+        p.style.setProperty('--gust-r', '0deg');
+        p.style.setProperty('--gust-x', '0px');
+      }, 1400 + delay);
+    });
+  }
+
+  function schedule(){
+    gustTimer = setTimeout(() => {
+      gust();
+      schedule();
+    }, rand(4200, 9500));                                     // jeda acak terkontrol
+  }
+
+  function startIfVisible(){
+    const hero = document.querySelector('.gallery-hero');
+    if (!hero) return;
+    running = true;
+    schedule();
+  }
+
+  const io = ('IntersectionObserver' in window)
+    ? new IntersectionObserver(es => {
+        es.forEach(en => {
+          if (en.isIntersecting && !running) startIfVisible();
+          else if (!en.isIntersecting && running){ running = false; clearTimeout(gustTimer); }
+        });
+      }, { threshold: .15 })
+    : null;
+  if (io){
+    const hero = document.querySelector('.gallery-hero');
+    if (hero) io.observe(hero);
+    else new MutationObserver((m, obs) => {
+      const h = document.querySelector('.gallery-hero');
+      if (h){ obs.disconnect(); io.observe(h); }
+    }).observe(document.body, { childList: true, subtree: true });
+  } else {
+    setTimeout(startIfVisible, 1500);
+  }
+  window.addEventListener('pagehide', () => clearTimeout(gustTimer));
+})();

@@ -118,35 +118,9 @@ function home() {
  </div>
  <div class="feature-strip feature-checklist" role="list"><div class="feature feature-check" role="listitem"><span class="check-ind" aria-hidden="true"><svg viewBox="0 0 16 16" width="10" height="10" fill="none"><path d="M2.5 8.5l3.5 3.5 7-8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div class="check-copy"><strong>${t('home.f1')}</strong><span>${t('home.f1s')}</span></div></div><div class="feature feature-check" role="listitem"><span class="check-ind" aria-hidden="true"><svg viewBox="0 0 16 16" width="10" height="10" fill="none"><path d="M2.5 8.5l3.5 3.5 7-8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div class="check-copy"><strong>${t('home.f2')}</strong><span>${t('home.f2s')}</span></div></div><div class="feature feature-check" role="listitem"><span class="check-ind" aria-hidden="true"><svg viewBox="0 0 16 16" width="10" height="10" fill="none"><path d="M2.5 8.5l3.5 3.5 7-8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div class="check-copy"><strong>${t('home.f3')}</strong><span>${t('home.f3s')}</span></div></div><div class="feature feature-check" role="listitem"><span class="check-ind" aria-hidden="true"><svg viewBox="0 0 16 16" width="10" height="10" fill="none"><path d="M2.5 8.5l3.5 3.5 7-8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div class="check-copy"><strong>${t('home.f4')}</strong><span>${t('home.f4s')}</span></div></div></div></section>
 
-<section class="story-ed" id="storyline" aria-label="${t('story.h')}">
- <div class="story-ed-inner">
- <div class="story-ed-chapter story-ch1" data-reveal-step>
- <p class="eyebrow accent-green">${t('story.kicker')}</p>
- <h2 class="story-ed-title" data-parallax="0.03">${t('story.h')}</h2>
- <p class="story-ed-lede" data-reveal-step>${t('story.lead')}</p>
- </div>
- <figure class="story-ed-photo" data-parallax="0.07">
- <img src="${photos.training}" alt="${t('ui.illust.basket')}" loading="lazy">
- </figure>
- <div class="story-ed-chapter story-ch2">
- <div class="story-circle story-circle-ladies" data-reveal-step>
- <p class="story-circle-name">TOBALADIES</p>
- <h3>${t('story.ladies.name')}</h3>
- <p>${t('story.ladies.d')}</p>
- </div>
- <div class="story-circle story-circle-deli" data-reveal-step>
- <p class="story-circle-name">TOBADELI</p>
- <h3>${t('story.deli.name')}</h3>
- <p>${t('story.deli.d')}</p>
- </div>
- <p class="story-circle-lede" data-reveal-step>${t('story.circle.lede')}</p>
- </div>
- <div class="story-ed-chapter story-ch3" data-reveal-step>
- <h3 class="story-bridge-title">${t('story.bridge.h')}</h3>
- <p class="story-bridge-p">${t('story.bridge.p')}</p>
- </div>
- </div>
-</section>
+<!-- Task 7: section "Dari Lapangan, Jadi Keluarga" (story-ed) dihapus
+ sesuai permintaan. Informasi Tobaladies & Tobadeli tetap ada di
+ comm-cards di atas dan halaman komunitas masing-masing. -->
 
 <section class="section-wrap founder-story founder-block founder-parallax"><div class="founder-grid">
  <div class="photo-frame founder-photo"><img src="${photos.founder}" alt="${t('founder.name')}, ${t('founder.role')}" onerror="this.parentElement.classList.add('img-broken')"></div>
@@ -197,7 +171,7 @@ function home() {
 
 <section class="section-wrap merch-section"><div class="section-heading"><div><p class="eyebrow">${t('home.merch.eyebrow')}</p><h2><span class="mw-ink">TOBA</span> <span class="accent-orange">MERCH.</span></h2></div><a class="text-link" href="merchandise.html">${t('home.merch.link')}</a></div><div class="product-grid">${products.slice(0, 4).map(productCard).join('')}</div></section>
 
-<section class="section-wrap contact-section"><button class="contact-card part-card-inner" id="joinCtaBtn" type="button" aria-label="${t('home.call.btn')}"><div class="contact-copy"><p class="eyebrow">${t('home.call.label')}</p><h3>${t('home.call.h')}</h3><p class="lede">${t('home.call.d')}</p></div><span class="pill contact-cta">${t('home.call.btn')}</span></button></section>
+<section class="section-wrap contact-section"><button class="contact-card part-card-inner" id="joinCtaBtn" type="button" aria-label="${t('home.call.btn')}"><div class="contact-copy"><p class="eyebrow accent-green">${t('home.call.label')}</p><h3>${t('home.call.h')}</h3><p class="lede">${t('home.call.d')}</p></div><span class="pill contact-cta">${t('home.call.btn')}</span></button></section>
 
 `
 }
@@ -596,12 +570,32 @@ window.addEventListener('orientationchange', () => {
 /* ---------- toast ---------- */
 let toastTimer; function toast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2600) }
 
-/* ---------- filters (preserved behavior) ---------- */
-function setFilter(container, selector, filter) { container.querySelectorAll('[data-filter]').forEach(b => b.classList.toggle('active', b.dataset.filter === filter)); document.querySelectorAll(selector).forEach(card => { const category = card.dataset.category || ''; card.style.display = (filter === 'All' || filter === 'All Events' || category === filter || category.includes(filter) || card.textContent.includes(filter))? '' : 'none' }); }
-document.getElementById('eventFilters')?.addEventListener('click', e => { const b = e.target.closest('[data-filter]'); if (!b) return; setFilter(document.getElementById('eventFilters'), '.event-card', b.dataset.filter); if (b.dataset.filter === 'All Events') document.querySelectorAll('.event-card').forEach(c => c.style.display = '') });
-/* Prompt 9: filter agenda di homepage – pakai setFilter yang sama (compat dengan Events) */
-document.getElementById('agendaFilters')?.addEventListener('click', e => { const b = e.target.closest('[data-filter]'); if (!b) return; setFilter(document.getElementById('agendaFilters'), '#agendaGrid.event-card', b.dataset.filter); if (b.dataset.filter === 'All Events' || b.dataset.filter === 'Semua Event') document.querySelectorAll('#agendaGrid.event-card').forEach(c => c.style.display = '') });
-document.getElementById('productFilters')?.addEventListener('click', e => { const b = e.target.closest('[data-filter]'); if (!b) return; setFilter(document.getElementById('productFilters'), '.product-card', b.dataset.filter === 'All'? 'All' : b.dataset.filter) });
+/* ---------- filters (preserved behavior) ----------
+ Task 3 fix: filter kini di-scope per container (agenda vs events), pakai
+ closest() pada container itu sendiri, dan language re-render memasang ulang
+ listener lewat setFilterButtons() sehingga tombol tetap berfungsi. */
+const ALL_FILTERS = ['All', 'All Events', 'Semua Event', 'Semua Acara'];
+function setFilter(container, selector, filter) {
+  if (container) container.querySelectorAll('[data-filter]').forEach(b => b.classList.toggle('active', b.dataset.filter === filter));
+  const cards = container ? container.closest('section').querySelectorAll(selector) : document.querySelectorAll(selector);
+  cards.forEach(card => {
+    const category = (card.dataset.category || '').toLowerCase();
+    const f = filter.toLowerCase();
+    const show = ALL_FILTERS.includes(filter) || category === f || category.includes(f);
+    card.style.display = show ? '' : 'none';
+  });
+}
+function setFilterButtons() {
+  document.querySelectorAll('.filters').forEach(container => {
+    container.addEventListener('click', e => {
+      const b = e.target.closest('[data-filter]'); if (!b) return;
+      setFilter(container, '.event-card, .product-card', b.dataset.filter);
+    });
+  });
+}
+setFilterButtons();
+/* Prompt 9 / Task 3: semua filter (events, agenda, merch) kini pakai
+ setFilterButtons() di atas — satu mekanisme, re-bind aman setelah re-render. */
 
 /* ---------- P22: keranjang belanja + checkout WhatsApp ----------
  Nomor WA resmi TOBA yang sudah ada di konfigurasi (footer): 6281285704946.
@@ -718,7 +712,7 @@ function initFaq() {
 }
 
 /* ---------- language re-render (preserved) ---------- */
-document.addEventListener('toba:langchange', () => { if (page === 'game') return; appEl.innerHTML = (renderers[page] || home)(); document.querySelector(`[data-nav="${page}"]`)?.classList.add('active'); if (page === 'gallery') { galleryState === 'ok'? renderGalleryUI() : loadGallery(); } initReveal(); initStorySteps(); initParallax(); initKinetic(); initPointerScene(); initMerchTilt(); initFaq(); window.__cineReset && window.__cineReset(); window.__starsReset && window.__starsReset(); });
+document.addEventListener('toba:langchange', () => { if (page === 'game') return; appEl.innerHTML = (renderers[page] || home)(); document.querySelector(`[data-nav="${page}"]`)?.classList.add('active'); if (page === 'gallery') { galleryState === 'ok'? renderGalleryUI() : loadGallery(); } setFilterButtons(); initReveal(); initStorySteps(); initParallax(); initKinetic(); initPointerScene(); initMerchTilt(); initFaq(); window.__cineReset && window.__cineReset(); window.__starsReset && window.__starsReset(); });
 
 /* ---------- reveal system (preserved + clip reveal for images) ---------- */
 const revealObserver = ('IntersectionObserver' in window)? new IntersectionObserver(es => { es.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); revealObserver.unobserve(en.target) } }) }, { threshold:.12 }) : null;
@@ -1872,7 +1866,7 @@ initMerchTilt();
  es.forEach(en => { if (en.isIntersecting) { en.target.classList.add('cine-in'); rio.unobserve(en.target); } });
  }, { threshold:.18 }) : null;
  function bindReveal(){
- document.querySelectorAll('.cine-g-head,.cine-rheadline,.cine-rsub,.cine-m-sub,.comm-cards.section-heading,.story-ed.eyebrow').forEach(el => {
+ document.querySelectorAll('.cine-g-head,.cine-rheadline,.cine-rsub,.cine-m-sub,.comm-cards.section-heading').forEach(el => {
  el.classList.add('cine-focus');
  rio? rio.observe(el) : el.classList.add('cine-in');
  });
