@@ -99,7 +99,7 @@ function home() {
  <div class="hero-cut-slideshow" id="heroCutShow" aria-hidden="true"></div>
  <div class="hero-head"><p class="hero-identity brand-wordmark" translate="no"><span class="id-toba">TOBA</span><span class="id-comm">COMMUNITY</span></p><small class="hero-sub-identity">${t('hero.identity.sub')}</small></div>
  <div class="hero-body">
- <div class="hero-actions"><a class="pill" href="partnership.html">${t('hero.cta1')}</a><a class="pill secondary" href="events.html">${t('hero.cta2')}</a></div>
+ <div class="hero-actions"><button class="pill hero-join-btn" type="button">${t('hero.cta1')}</button><a class="pill secondary" href="events.html">${t('hero.cta2')}</a></div>
  <div class="hero-info"><div class="hero-info-item"><strong>${t('hero.info.game')}</strong><span>${t('hero.info.time')}</span></div><div class="hero-info-item"><strong>${t('hero.info.place')}</strong><span>${t('hero.info.place.v')}</span></div><div class="hero-info-item"><strong>${t('hero.info.comm')}</strong><span>${t('hero.info.comm.v')}</span></div></div>
  </div>
  <div class="hero-group-slideshow" id="heroGroupShow" aria-hidden="true"></div>
@@ -116,7 +116,56 @@ function home() {
  <div class="comm-copy"><span class="comm-flag" aria-hidden="true"></span><h3>TOBADELI</h3><p>${t('hero.sc.deli.d')}</p><span class="comm-link">${t('deli.meet')}</span></div>
  </a>
  </div>
- <div class="feature-strip feature-checklist" role="list"><div class="feature feature-check" role="listitem"><span class="check-ind" aria-hidden="true"><svg viewBox="0 0 16 16" width="10" height="10" fill="none"><path d="M2.5 8.5l3.5 3.5 7-8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div class="check-copy"><strong>${t('home.f1')}</strong><span>${t('home.f1s')}</span></div></div><div class="feature feature-check" role="listitem"><span class="check-ind" aria-hidden="true"><svg viewBox="0 0 16 16" width="10" height="10" fill="none"><path d="M2.5 8.5l3.5 3.5 7-8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div class="check-copy"><strong>${t('home.f2')}</strong><span>${t('home.f2s')}</span></div></div><div class="feature feature-check" role="listitem"><span class="check-ind" aria-hidden="true"><svg viewBox="0 0 16 16" width="10" height="10" fill="none"><path d="M2.5 8.5l3.5 3.5 7-8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div class="check-copy"><strong>${t('home.f3')}</strong><span>${t('home.f3s')}</span></div></div><div class="feature feature-check" role="listitem"><span class="check-ind" aria-hidden="true"><svg viewBox="0 0 16 16" width="10" height="10" fill="none"><path d="M2.5 8.5l3.5 3.5 7-8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div class="check-copy"><strong>${t('home.f4')}</strong><span>${t('home.f4s')}</span></div></div></div></section>
+  <div class="feature-strip feature-checklist" role="list">
+
+    <div class="feature feature-check" role="listitem">
+      <span class="check-ind" aria-hidden="true">
+        <svg viewBox="0 0 16 16" width="10" height="10" fill="none">
+          <path d="M2.5 8.5l3.5 3.5 7-8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      <div class="check-copy"><strong>${t('home.f1')}</strong></div>
+    </div>
+
+    <div class="feature feature-check" role="listitem">
+      <span class="check-ind" aria-hidden="true">
+        <svg viewBox="0 0 16 16" width="10" height="10" fill="none">
+          <path d="M2.5 8.5l3.5 3.5 7-8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      <div class="check-copy"><strong>${t('home.f2')}</strong></div>
+    </div>
+
+    <div class="feature feature-check" role="listitem">
+      <span class="check-ind" aria-hidden="true">
+        <svg viewBox="0 0 16 16" width="10" height="10" fill="none">
+          <path d="M2.5 8.5l3.5 3.5 7-8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      <div class="check-copy"><strong>${t('home.f3')}</strong></div>
+    </div>
+
+    <div class="feature feature-check" role="listitem">
+      <span class="check-ind" aria-hidden="true">
+        <svg viewBox="0 0 16 16" width="10" height="10" fill="none">
+          <path d="M2.5 8.5l3.5 3.5 7-8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      <div class="check-copy"><strong>${t('home.f4')}</strong></div>
+    </div>
+
+    <div class="feature feature-check" role="listitem">
+      <span class="check-ind" aria-hidden="true">
+        <svg viewBox="0 0 16 16" width="10" height="10" fill="none">
+          <path d="M2.5 8.5l3.5 3.5 7-8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      <div class="check-copy"><strong>${t('home.f5')}</strong></div>
+    </div>
+
+  </div>
+  </section>
+
 
 <!-- Task 7: section "Dari Lapangan, Jadi Keluarga" (story-ed) dihapus
  sesuai permintaan. Informasi Tobaladies & Tobadeli tetap ada di
@@ -129,7 +178,6 @@ function home() {
  <h2>${t('founder.name')}</h2>
  <p class="founder-role">${t('founder.role')}</p>
  <p class="story-copy">${t('founder.body')}</p>
- <p class="founder-note"><small>${t('founder.note')}</small></p>
  </div>
 </div></section>
 
@@ -171,7 +219,7 @@ function home() {
 
 <section class="section-wrap merch-section"><div class="section-heading"><div><p class="eyebrow">${t('home.merch.eyebrow')}</p><h2><span class="mw-ink">TOBA</span> <span class="accent-orange">MERCH.</span></h2></div><a class="text-link" href="merchandise.html">${t('home.merch.link')}</a></div><div class="product-grid">${products.slice(0, 4).map(productCard).join('')}</div></section>
 
-<section class="section-wrap contact-section"><button class="contact-card part-card-inner" id="joinCtaBtn" type="button" aria-label="${t('home.call.btn')}"><div class="contact-copy"><p class="eyebrow accent-green">${t('home.call.label')}</p><h3>${t('home.call.h')}</h3><p class="lede">${t('home.call.d')}</p></div><span class="pill contact-cta">${t('home.call.btn')}</span></button></section>
+<section class="section-wrap contact-section"><button class="contact-card part-card-inner" id="joinCtaBtn" type="button" aria-label="${t('home.call.btn')}"><div class="contact-copy"><p class="eyebrow">${t('home.call.label')}</p><h3>${t('home.call.h')}</h3><p class="lede">${t('home.call.d')}</p></div><span class="pill contact-cta">${t('home.call.btn')}</span></button></section>
 
 `
 }
@@ -1687,7 +1735,7 @@ initMerchTilt();
  document.body.insertAdjacentHTML('beforeend', `
  <div id="reviewModalWrap" hidden>
  <div class="rev-modal" role="dialog" aria-modal="true" aria-label="${t('reviews.modal.aria')}">
- <button class="rev-close" type="button" aria-label="Close">?</button>
+ <button class="rev-close" type="button" aria-label="Close">&#10005;</button>
  <h3>${t('reviews.modal.title')}</h3>
  <form id="reviewForm" novalidate>
  <label>${t('reviews.name')}<input id="revName" type="text" maxlength="40" autocomplete="name"></label>
@@ -1699,7 +1747,7 @@ initMerchTilt();
  <option value="Lainnya">Lainnya</option>
  </select></label>
  <div class="rev-stars" role="radiogroup" aria-label="${t('reviews.rating')}">
- ${[1,2,3,4,5].map(i=>`<span class="rev-star" role="radio" aria-checked="false" tabindex="0" data-v="${i}">?</span>`).join('')}
+ ${[1,2,3,4,5].map(i=>`<span class="rev-star" role="radio" aria-checked="false" tabindex="0" data-v="${i}">&#9733;</span>`).join('')}
  </div>
  <label>${t('reviews.text')}<textarea id="revText" rows="4" maxlength="500"></textarea><span class="rev-count" id="revCount">0/500</span></label>
  <label class="rev-consent"><input id="revConsent" type="checkbox"> ${t('reviews.consent')}</label>

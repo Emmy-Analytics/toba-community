@@ -20,11 +20,21 @@
     var curLang = function () { try { return localStorage.getItem('toba-lang') === 'en' ? 'en' : 'id'; } catch (_) { return 'id'; } };
 
     /* auto-select komunitas sesuai halaman (Prompt 16) */
+    /* Auto-select hanya pada halaman komunitas masing-masing */
     var radios = m.querySelectorAll('input[name="team"]');
-    if (radios.length) {
-      radios.forEach(function (r) { r.checked = false; });
-      var auto = m.querySelector('input[name="team"][value="' + (page === 'tobaladies' ? 'Tobaladies' : 'Tobadeli') + '"]');
-      if (auto) auto.checked = true;
+
+    if (page === 'tobaladies' || page === 'tobadeli') {
+      if (radios.length) {
+        radios.forEach(function (r) { r.checked = false; });
+
+        var auto = m.querySelector(
+          'input[name="team"][value="' +
+          (page === 'tobaladies' ? 'Tobaladies' : 'Tobadeli') +
+          '"]'
+        );
+
+        if (auto) auto.checked = true;
+      }
     }
 
     var openJoin = function () {
@@ -48,7 +58,9 @@
     /* tombol Gabung di halaman komunitas dirender dinamis oleh script.js:
        .callout a.pill (CTA gabung) & .contact-card — buka modal, bukan pindah halaman */
     document.addEventListener('click', function (e) {
-      var t = e.target.closest('.callout a.pill, .contact-card, #joinCtaBtn');
+      var t = e.target.closest(
+        '.callout a.pill, .contact-card, #joinCtaBtn, .header-cta, .drawer-cta'
+      );
       if (!t) return;
       /* .contact-card hanya pada homepage; di halaman komunitas callout CTA gabung
          adalah <a class="pill"> ke partnership.html — ubah perilakunya jadi modal */

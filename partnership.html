@@ -123,7 +123,71 @@
     aria-hidden="true"
   ></a></span></div>
   </footer>
+
+  <div class="join-modal" id="joinModal" hidden
+    role="dialog" aria-modal="true" aria-labelledby="joinTitle">
+
+    <div class="join-backdrop" data-join-close></div>
+
+    <div class="join-panel">
+      <button class="join-x" type="button"
+        data-join-close aria-label="Close">&times;</button>
+
+      <p class="eyebrow">TOBA COMMUNITY</p>
+      <h3 id="joinTitle" data-i18n="join.title">Gabung TOBA</h3>
+
+      <form id="joinForm" novalidate>
+        <label>
+          <span data-i18n="join.f.name">Nama</span>
+          <input type="text" name="nama" required autocomplete="name">
+        </label>
+
+        <label>
+          <span data-i18n="join.f.phone">No. Telp / WhatsApp</span>
+          <input type="tel" name="phone" required
+            autocomplete="tel" placeholder="08xxxxxxxxxx">
+        </label>
+
+        <label>
+          <span data-i18n="join.f.ig">Instagram</span>
+          <input type="text" name="ig" required placeholder="@username">
+        </label>
+
+        <label>
+          <span data-i18n="join.f.city">Domisili Saat Ini</span>
+          <input type="text" name="domisili" required
+            data-i18n-ph="join.f.city.ph"
+            placeholder="contoh: Jakarta Timur">
+        </label>
+
+        <fieldset class="join-team">
+          <legend data-i18n="join.f.team">Pilihan Komunitas</legend>
+
+          <label class="join-radio">
+            <input type="radio" name="team" value="Tobaladies" required>
+            <span>Tobaladies</span>
+          </label>
+
+          <label class="join-radio">
+            <input type="radio" name="team" value="Tobadeli">
+            <span>Tobadeli</span>
+          </label>
+        </fieldset>
+
+        <p class="join-err" id="joinErr" role="alert" hidden></p>
+
+        <button class="btn join-submit" type="submit"
+          data-i18n="join.submit">Lanjut ke WhatsApp</button>
+
+        <p class="join-note" data-i18n="join.note">
+          Data akan diteruskan ke admin TOBA melalui WhatsApp setelah kamu melanjutkan.
+        </p>
+      </form>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="join-community.js"></script>
   <script src="i18n.js"></script>
   <script src="court-geometry.js"></script>
   <script src="script.js"></script>
