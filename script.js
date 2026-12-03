@@ -1113,7 +1113,53 @@ initMerchTilt();
     document.body.appendChild(script);
   }
 
-  window.tobaHeroCallback = function (res) {
+
+  let heroSvgRequestSeq = 0;
+
+  function heroFetchSvg(photoId) {
+    return new Promise(resolve => {
+      const callbackName =
+        'tobaHeroSvgCallback_' + Date.now() + '_' + (++heroSvgRequestSeq);
+
+      const script = document.createElement('script');
+      let finished = false;
+
+      function cleanup(result) {
+        if (finished) return;
+        finished = true;
+        clearTimeout(timeout);
+        script.remove();
+        delete window[callbackName];
+        resolve(result);
+      }
+
+      window[callbackName] = function(res) {
+        const photo = res && res.success &&
+          Array.isArray(res.photos)
+          ? res.photos.find(p =>
+              p.photoId === photoId && p.imageDataUrl
+            )
+          : null;
+
+        cleanup(photo || null);
+      };
+
+      script.onerror = () => cleanup(null);
+
+      const timeout = setTimeout(() => cleanup(null), 20000);
+
+      script.src = HERO_API +
+        '?api=hero&photoId=' + encodeURIComponent(photoId) +
+        '&callback=' + callbackName +
+        '&_=' + Date.now();
+
+      document.body.appendChild(script);
+    });
+  }
+
+
+
+  window.tobaHeroCallback = async function (res) {
     if (heroJsonp) {
       clearTimeout(heroJsonp.timeout);
       heroJsonp.script.remove();
@@ -1129,11 +1175,17 @@ initMerchTilt();
           p.active === true ||
           p.active === 'TRUE' ||
           p.active === 'true') &&
-        p.photoId &&
-        p.imageUrl
+        p.photoId
       );
 
-      photos.forEach(p => {
+      for (const p of photos) {
+        const imageDataUrl = await heroFetchSvg(p.photoId);
+
+        if (!imageDataUrl) {
+          console.warn('[TOBA Hero] SVG gagal:', p.photoId);
+          continue;
+        }
+
         out.push({
           id: p.photoId,
           title: String(p.title || '').trim(),
@@ -1141,9 +1193,9 @@ initMerchTilt();
           role: (p.displayRole || 'SECONDARY').toUpperCase(),
           order: Number(p.displayOrder) || 99,
           alt: p.altText || p.title || 'Foto TOBA Community',
-          url: p.imageUrl
+          url: imageDataUrl
         });
-      });
+      }
 
       out.sort((a, b) => a.order - b.order);
       heroCacheWrite(out);
@@ -1157,30 +1209,79 @@ initMerchTilt();
     }
   };
 
+
+
  let heroApiDone = null;
 
  /* preload + validasi gambar; gagal load ? dibuang */
- function validatePhotos(list, cb) {
- if (!list ||!list.length) { cb([]); return; }
- let left = list.length;
- const ok = [];
- list.forEach(p => {
- const im = new Image();
- im.decoding = 'async';
- let settled = false;
- const done = good => {
- if (settled) return;
- settled = true;
- if (good) ok.push(Object.assign(p, { img: im }));
- else console.warn('[TOBA Hero] gambar gagal dimuat:', p.id, p.title, p.url);
- if (--left === 0) cb(ok.sort((a, b) => a.order - b.order));
- };
- im.onload = () => done(true);
- im.onerror = () => done(false);
- im.src = p.url;
- setTimeout(() => { if (!im.complete) done(false); }, 12000);
- });
- }
+
+function validatePhotos(list, cb) {
+  if (!list || !list.length) {
+    cb([]);
+    return;
+  }
+
+  let left = list.length;
+  const ok = [];
+
+  list.forEach(p => {
+    const im = new Image();
+    im.decoding = 'async';
+
+    let settled = false;
+
+    // Pastikan sumber gambar berupa string.
+    let src = p.url;
+
+    if (typeof src !== 'string') {
+      if (typeof p.imageDataUrl === 'string') {
+        src = p.imageDataUrl;
+      } else if (src && typeof src === 'object') {
+        src = src.imageDataUrl || src.url || src.src || '';
+      } else {
+        src = '';
+      }
+    }
+
+    const done = good => {
+      if (settled) return;
+      settled = true;
+
+      if (good) {
+        ok.push(Object.assign({}, p, { img: im, url: src }));
+      } else {
+        console.warn(
+          '[TOBA Hero] gambar gagal dimuat:',
+          p.id,
+          p.title,
+          'Sumber:',
+          typeof src === 'string' ? src.slice(0, 100) : src
+        );
+      }
+
+      left--;
+
+      if (left === 0) {
+        cb(ok.sort((a, b) => a.order - b.order));
+      }
+    };
+
+    im.onload = () => done(true);
+    im.onerror = () => done(false);
+
+    if (!src || typeof src !== 'string') {
+      done(false);
+      return;
+    }
+
+    im.src = src;
+
+    setTimeout(() => {
+      if (!im.complete) done(false);
+    }, 12000);
+  });
+}
+
 
  /* fallback aset lokal (dipakai bila API gagal/kosong) */
  const PLAYER_PLAN = [
