@@ -1113,62 +1113,49 @@ initMerchTilt();
     document.body.appendChild(script);
   }
 
- let heroImageRequestId = 0;
- function heroFetchSvg(photoId) {
- return new Promise(resolve => {
- const callbackName = 'tobaHeroImageCallback' + (++heroImageRequestId);
- const script = document.createElement('script');
- let finished = false;
- const cleanup = result => {
- if (finished) return;
- finished = true;
- clearTimeout(timer);
- script.remove();
- delete window[callbackName];
- resolve(result);
- };
- window[callbackName] = res => {
- const photo = res?.photos?.find(item => item.photoId === photoId);
- const dataUrl = photo?.imageDataUrl;
- if (res?.success && typeof dataUrl === 'string' && dataUrl.startsWith('data:image/svg+xml;base64,')) {
- cleanup(dataUrl);
- } else {
- console.warn('[TOBA Hero] SVG tidak tersedia:', photoId, res);
- cleanup(null);
- }
- };
- const timer = setTimeout(() => { console.warn('[TOBA Hero] timeout SVG:', photoId); cleanup(null); }, 20000);
- script.onerror = () => cleanup(null);
- script.src = HERO_API + '?api=hero&callback=' + callbackName + '&photoId=' + encodeURIComponent(photoId);
- document.body.appendChild(script);
- });
- }
+  window.tobaHeroCallback = function (res) {
+    if (heroJsonp) {
+      clearTimeout(heroJsonp.timeout);
+      heroJsonp.script.remove();
+      heroJsonp = null;
+    }
 
- window.tobaHeroCallback = async function (res) {
- if (heroJsonp) { clearTimeout(heroJsonp.timeout); heroJsonp.script.remove(); heroJsonp = null; }
- const out = [];
- if (res && res.success && Array.isArray(res.photos)) {
- const photos = res.photos.filter(p =>
- p && (p.active === undefined || p.active === true || p.active === 'TRUE' || p.active === 'true') && p.photoId
- );
- for (const p of photos) {
- const imageDataUrl = await heroFetchSvg(p.photoId);
- if (!imageDataUrl) { console.warn('[TOBA Hero] SVG gagal:', p.photoId); continue; }
- out.push({
- id: p.photoId,
- title: String(p.title || '').trim(),
- type: (p.photoType || 'PLAYER').toUpperCase(),
- role: (p.displayRole || 'SECONDARY').toUpperCase(),
- order: Number(p.displayOrder) || 99,
- alt: p.altText || p.title || 'Foto TOBA Community',
- url: imageDataUrl
- });
- }
- out.sort((a, b) => a.order - b.order);
- heroCacheWrite(out);
- }
- if (heroApiDone) heroApiDone(out.length? out : null, out.length? 'api' : 'empty');
- };
+    const out = [];
+
+    if (res && res.success && Array.isArray(res.photos)) {
+      const photos = res.photos.filter(p =>
+        p &&
+        (p.active === undefined ||
+          p.active === true ||
+          p.active === 'TRUE' ||
+          p.active === 'true') &&
+        p.photoId &&
+        p.imageUrl
+      );
+
+      photos.forEach(p => {
+        out.push({
+          id: p.photoId,
+          title: String(p.title || '').trim(),
+          type: (p.photoType || 'PLAYER').toUpperCase(),
+          role: (p.displayRole || 'SECONDARY').toUpperCase(),
+          order: Number(p.displayOrder) || 99,
+          alt: p.altText || p.title || 'Foto TOBA Community',
+          url: p.imageUrl
+        });
+      });
+
+      out.sort((a, b) => a.order - b.order);
+      heroCacheWrite(out);
+    }
+
+    if (heroApiDone) {
+      heroApiDone(
+        out.length ? out : null,
+        out.length ? 'api' : 'empty'
+      );
+    }
+  };
 
  let heroApiDone = null;
 
@@ -1232,42 +1219,87 @@ initMerchTilt();
  let playerTimer = 0;
 
  const AUTO_MS = 4500; /* autoplay player carousel */
- const GROUP_MS = 7000; /* slideshow foto grup */
+ const GROUP_MS = 4500; /* slideshow foto grup */
  const isDesktop = () => window.matchMedia('(min-width: 761px)').matches;
 
  /* ---------- GROUP SLIDESHOW (landscape, timer terpisah 7s) ---------- */
- function renderGroupSlideshow(list) {
- if (!groupBox) return;
- clearTimeout(groupTimer);
- groupTimer = 0;
- groupIndex = 0;
- groupBox.innerHTML = '';
- if (!list ||!list.length) return;
- const nodes = list.map(photo => {
- const img = photo.img.cloneNode(false);
- img.className = 'hero-group-img';
- img.alt = photo.alt || 'Foto kegiatan TOBA Community';
- img.setAttribute('aria-hidden', 'true');
- groupBox.appendChild(img);
- return img;
- });
- nodes.forEach((img, i) => {
- img.decoding = 'async';
- /* FIX foto grup Karel: gambar gagal load tidak boleh bikin slideshow
- kosong — onerror memindahkan fokus ke foto berikutnya yang valid. */
- img.addEventListener('error', () => { img.style.opacity = '0'; }, { once: true });
- img.style.opacity = i === 0? '1' : '0';
- });
- if (reduce || nodes.length < 2) return;
- function rotateGroup() {
- const prev = groupIndex;
- groupIndex = (groupIndex + 1) % nodes.length;
- nodes[prev].style.opacity = '0';
- nodes[groupIndex].style.opacity = '1';
- groupTimer = setTimeout(rotateGroup, GROUP_MS);
- }
- groupTimer = setTimeout(rotateGroup, GROUP_MS);
- }
+ /* ---------- GROUP SLIDESHOW (landscape, timer terpisah 7s) ---------- */
+function renderGroupSlideshow(list) {
+  if (!groupBox) return;
+
+  clearTimeout(groupTimer);
+  groupTimer = 0;
+
+  if (!list || !list.length) {
+    groupBox.innerHTML = '';
+    return;
+  }
+
+  groupBox.innerHTML = '';
+
+  const nodes = list.map(photo => {
+    const img = photo.img.cloneNode(false);
+
+    img.className = 'hero-group-img';
+    img.alt = photo.alt || 'Foto kegiatan TOBA Community';
+    img.setAttribute('aria-hidden', 'true');
+    img.style.opacity = '0';
+
+    img.addEventListener('error', () => {
+      img.style.opacity = '0';
+      img.dataset.failed = 'true';
+    }, { once: true });
+
+    groupBox.appendChild(img);
+    return img;
+  });
+
+  if (!nodes.length) return;
+
+  // Pertahankan indeks agar slideshow tidak selalu kembali ke foto pertama.
+  groupIndex = ((groupIndex % nodes.length) + nodes.length) % nodes.length;
+
+  // Tampilkan foto sesuai indeks aktif.
+  nodes.forEach((img, i) => {
+    img.decoding = 'async';
+    img.style.transition = 'opacity 700ms ease';
+    img.style.opacity = i === groupIndex ? '1' : '0';
+  });
+
+  if (reduce || nodes.length < 2) return;
+
+  function rotateGroup() {
+    if (!groupBox || !groupBox.isConnected) {
+      clearTimeout(groupTimer);
+      return;
+    }
+
+    let next = groupIndex;
+    let attempts = 0;
+
+    // Lewati foto yang gagal dimuat.
+    do {
+      next = (next + 1) % nodes.length;
+      attempts++;
+    } while (
+      nodes[next].dataset.failed === 'true' &&
+      attempts < nodes.length
+    );
+
+    if (attempts >= nodes.length) return;
+
+    if (nodes[groupIndex]) {
+      nodes[groupIndex].style.opacity = '0';
+    }
+
+    nodes[next].style.opacity = '1';
+    groupIndex = next;
+
+    groupTimer = setTimeout(rotateGroup, GROUP_MS);
+  }
+
+  groupTimer = setTimeout(rotateGroup, GROUP_MS);
+}
 
  /* ---------- CENTER STAGE PLAYER CAROUSEL ---------- */
  function makePlayerNode(src) {
@@ -1319,9 +1351,26 @@ initMerchTilt();
  box.appendChild(ballLayer);
  }
 
- const bs = findBallSource(currentList);
- if (bs) { ball = makeBallNode(bs); ballLayer.innerHTML = ''; ballLayer.appendChild(ball); }
+  const bs = findBallSource(currentList);
+  const existingBall = ballLayer.querySelector('.hero-cut-img.cut-ball');
 
+  if (bs) {
+    if (existingBall) {
+      // Pertahankan elemen agar listener animasi dan drag tidak terputus.
+      ball = existingBall;
+
+      // Perbarui gambar hanya jika sumbernya memang berubah.
+      if (ball.src !== bs.img.src) {
+        ball.src = bs.img.src;
+      }
+    } else {
+      ball = makeBallNode(bs);
+      ballLayer.appendChild(ball);
+    }
+  } else {
+    ball = null;
+    if (existingBall) existingBall.remove();
+  }
  applyCarousel(true);
  }
 
@@ -1446,8 +1495,13 @@ initMerchTilt();
  }
 
  function prepareApiPhotos(list) {
- groupPhotos = list.filter(p => p.type === 'GROUP');
- if (groupPhotos.length) renderGroupSlideshow(groupPhotos);
+  groupPhotos = list
+    .filter(p => p.type === 'GROUP')
+    .sort((a, b) => a.order - b.order);
+
+  if (groupPhotos.length) {
+    renderGroupSlideshow(groupPhotos);
+  }
  const players = list.filter(p => p.type === 'PLAYER');
  if (players.length) {
  /* PRIMARY dari Sheet jadi titik awal carousel */
@@ -1500,6 +1554,31 @@ initMerchTilt();
  if (isDesktop() &&!box.classList.contains('hero-cut-desktop')) box.classList.add('hero-cut-desktop');
  startComposition();
  }
+
+ // AUTO REFRESH HERO DARI GOOGLE SHEETS SETIAP 60 DETIK
+let heroRefreshBusy = false;
+
+setInterval(() => {
+  if (document.hidden || heroRefreshBusy) return;
+
+  heroRefreshBusy = true;
+
+  heroFetchApi(list => {
+    if (!list || !list.length) {
+      heroRefreshBusy = false;
+      return;
+    }
+
+    validatePhotos(list, validPhotos => {
+      if (validPhotos.length) {
+        prepareApiPhotos(validPhotos);
+        console.info('[TOBA Hero] Data terbaru berhasil dimuat dari Sheets');
+      }
+
+      heroRefreshBusy = false;
+    });
+  });
+}, 60000);
 
  document.addEventListener('toba:langchange', () => {
  if (document.body.dataset.page === 'home') restartHeroCut();
@@ -2148,6 +2227,9 @@ initMerchTilt();
  let lastPX = 0, lastPY = 0, lastT = 0, velX = 0, velY = 0;
  let idleTimer = 0, idleKick = Math.random() < 0.5? 1 : -1;
  let rafId = 0, running = false, userTouched = false;
+ ballEl.style.pointerEvents = 'auto';
+ ballEl.style.touchAction = 'none';
+ ballEl.draggable = false;
 
  const size = () => {
  const r = box.getBoundingClientRect();
@@ -2163,16 +2245,38 @@ initMerchTilt();
  window.addEventListener('resize', () => { size(); }, { passive: true });
  if ('ResizeObserver' in window) new ResizeObserver(size).observe(box);
 
- const apply = () => {
- if (!ballEl.isConnected) { running = false; cancelAnimationFrame(rafId); return; }
- /* CSS menempatkan bola via right/bottom; transform harus RELATIF
- dari posisi layout itu - offsetLeft/Top mengabaikan transform */
- const baseX = ballEl.offsetLeft + ballEl.offsetWidth / 2;
- const baseY = ballEl.offsetTop + ballEl.offsetHeight / 2;
- ballEl.style.setProperty('--bx', (x - baseX) + 'px');
- ballEl.style.setProperty('--by', (y - baseY) + 'px');
- ballEl.style.setProperty('--br', rot + 'deg');
- };
+
+const apply = () => {
+  if (!ballEl || !ballEl.isConnected) {
+    running = false;
+    cancelAnimationFrame(rafId);
+    return;
+  }
+
+  // Posisikan bola langsung berdasarkan koordinat area Hero.
+  const layer = ballEl.parentElement;
+  if (layer) {
+    layer.style.position = 'absolute';
+    layer.style.inset = '0';
+    layer.style.width = '100%';
+    layer.style.height = '100%';
+    layer.style.pointerEvents = 'none';
+    layer.style.overflow = 'visible';
+  }
+
+  ballEl.style.position = 'absolute';
+  ballEl.style.left = x + 'px';
+  ballEl.style.top = y + 'px';
+  ballEl.style.right = 'auto';
+  ballEl.style.bottom = 'auto';
+  ballEl.style.margin = '0';
+  ballEl.style.pointerEvents = 'auto';
+  ballEl.style.touchAction = 'none';
+  ballEl.style.zIndex = '20';
+  ballEl.style.transform =
+    `translate(-50%, -50%) rotate(${rot}deg)`;
+};
+
 
  /* --- loop fisika --- */
  function step(){
@@ -2204,6 +2308,7 @@ initMerchTilt();
  idleTimer++;
  if (idleTimer > 150 + Math.random() * 180) { /* ~3-5.5s */
  idleTimer = 0;
+ ensureRun();
  vx = idleKick * (1.6 + Math.random() * 1.8);
  vy = -(3.4 + Math.random() * 2.2);
  vrot = vx * 2;
