@@ -1,4 +1,4 @@
-/* TOBA COMMUNITY — PROMPT 72 · MAIN INTRO (restored, approved design)
+/* TOBA COMMUNITY - PROMPT 72 ? MAIN INTRO (restored, approved design)
    "THE COURT IS OPEN" (~4.2s desktop, ~3s mobile)
    Bright ivory + sage atmosphere (matches the approved homepage gradient),
    basketball court geometry draws itself around the mascot, the croc head
@@ -6,7 +6,7 @@
    into the real hero. Session-based, skippable, reduced-motion pass-through.
 
    NOTE: this intro is deliberately KEPT SEPARATE from the in-homepage
-   welcome invitation (script.js · PROMPT 75). Two experiences, one screen
+   welcome invitation (script.js ? PROMPT 75). Two experiences, one screen
    opening only: intro here, invitation inside the homepage after the hero. */
 (function () {
   const KEY = 'toba-intro-seen';
@@ -50,7 +50,7 @@
 
   const D = small
     ? { court: 400, mascot: 1400, copy: 2200, out: 4400 }   /* PROMPT 5: mobile +0.2-0.4s delay antar-elemen */
-    : { court: 500, mascot: 1800, copy: 2700, out: 5600 };   /* PROMPT 5: desktop — entrance 0.5s, delay 0.3-0.4s,
+    : { court: 500, mascot: 1800, copy: 2700, out: 5600 };   /* PROMPT 5: desktop - entrance 0.5s, delay 0.3-0.4s,
                                                                 elemen terlihat 2-3s, fade-out 0.55s */
 
   let done = false, timers = [];

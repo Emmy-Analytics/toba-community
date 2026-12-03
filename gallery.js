@@ -12,7 +12,7 @@ let jsonpToken=0;                       /* anti stale-response: token tiap reque
 let galleryCommunityFilter='All';
 let gallerySearch='',gallerySearchRaw='';
 let galleryPhotographer='';           /* '' = Semua Fotografer */
-let galleryPage=1,galleryPerPage=12;
+let galleryPage=1,galleryPerPage=100; /* default 100 foto/hal */
 let galleryFiltered=[];               /* hasil filter aktif (tanpa pagination) */
 
 function tobaGalleryCallback(res){
@@ -38,7 +38,7 @@ function tobaGalleryCallback(res){
       }))
       .filter(p=>p.url)
       .sort((a,b)=>a.order-b.order);
-    /* MASTER COLLECTION disimpan penuh â€” filter komunitas adalah view di
+    /* MASTER COLLECTION disimpan penuh — filter komunitas adalah view di
        atasnya, sehingga tab Semua tidak pernah kehilangan foto. */
     console.log('TOBA GALLERY CB', mapped.length, res.photos.length);
     galleryPhotos=mapped;
@@ -49,7 +49,7 @@ function tobaGalleryCallback(res){
   }
   if(document.body.dataset.page==='gallery'){
     /* guard re-render (Prompt 7): JSONP ganda/duplikat jangan merender ulang
-       hero saat aliran sedang aktif � render ulang menghancurkan panel hover
+       hero saat aliran sedang aktif ? render ulang menghancurkan panel hover
        dan layer flow ikut hilang/ter-reset di tengah interaksi */
     const sig=(Array.isArray(res.photos)?res.photos:[]).map(p=>String(p.photoId||p.photo_id||p.id||'')+':'+String(p.displayOrder||p.display_order||0)).join('|');
     if(window.__gallerySig!==sig){
@@ -108,30 +108,38 @@ function syncPhotographerDropdown(){
 }
 
 /* ---------- card ---------- */
-function galleryAlt(p){return (p.caption||p.title)+' â€” '+(p.photographer?('by '+p.photographer+', '):'')+t('gallery.alt');}
+/* Prompt 6: caption/alt harus di-escape sebelum masuk atribut HTML —
+   karakter <, >, " dari Sheets jangan merusak markup (encoding aman UTF-8). */
+function escAttr(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function escText(s){return String(s||'').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function galleryAlt(p){return escAttr((p.caption||p.title)+' — '+(p.photographer?('by '+p.photographer+', '):'')+t('gallery.alt'));}
 function downloadName(p){
   const comm=(p.community||'TOBA').replace(/[^A-Za-z]+/g,'');
   const n=String(p.order||0).padStart(3,'0');
   return `TOBA-${comm||'Community'}-${n}.jpg`;
 }
 function galleryCard(p,i){
-  return `<article class="gallery-item api-photo img-reveal" data-category="${p.community}" data-index="${i}" tabindex="0" role="button" aria-label="${galleryAlt(p)}">
+  /* Prompt 5: kategori (data tetap ada di atribut) tidak lagi ditulis sebagai
+     label di bawah foto. Prompt 6: caption di-escape — hanya caption valid
+     yang tampil, tanpa teks fallback palsu. */
+  const cap=(p.caption||p.title||'').trim();
+  return `<article class="gallery-item api-photo img-reveal" data-category="${escAttr(p.community)}" data-index="${i}" tabindex="0" role="button" aria-label="${galleryAlt(p)}">
     <img src="${p.url}" alt="${galleryAlt(p)}" loading="lazy" data-api-photo>
-    ${(p.caption||p.title)?`<div class="pad">${p.caption||p.title}</div>`:''}
+    ${cap?`<div class="pad">${escText(cap)}</div>`:''}
   </article>`;
 }
 /* ---------- card & grid binding ---------- */
 const DL_ICON='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg>';
 
-/* reveal-on-scroll + tilt + lightbox + download â€” sekali bind per render */
+/* reveal-on-scroll + tilt + lightbox + download — sekali bind per render */
 let galleryRevealIO=null;
 function bindGalleryGrid(grid){
   grid.querySelectorAll('img[data-api-photo]').forEach(img=>{
-    /* decoding async + partial loading: foto yang gagal â†’ fallback per item,
+    /* decoding async + partial loading: foto yang gagal → fallback per item,
        foto lain tetap tampil (jangan kosongkan grid) */
     img.decoding='async';
-    img.addEventListener('error',()=>{img.closest('.gallery-item').classList.add('img-failed');img.replaceWith(Object.assign(document.createElement('div'),{className:'gallery-fallback',textContent:'âœ³'}))});
-    /* FIX loading bug: pastikan reveal clip-path terbuka saat foto selesai dimuat â€”
+    img.addEventListener('error',()=>{img.closest('.gallery-item').classList.add('img-failed');img.replaceWith(Object.assign(document.createElement('div'),{className:'gallery-fallback',textContent:'✳'}))});
+    /* FIX loading bug: pastikan reveal clip-path terbuka saat foto selesai dimuat —
        mengatasi race IO threshold vs layout (foto "hilang" sampai refresh) */
     if(img.complete&&img.naturalWidth>0)img.closest('.gallery-item').classList.add('in');
     else img.addEventListener('load',()=>{img.closest('.gallery-item')?.classList.add('in');},{once:true});
@@ -167,22 +175,22 @@ function bindGalleryGrid(grid){
 
 /* ---------- hero featured photos + featured editorial section ---------- */
 let heroPhotosBound=false;
-/* Five Interactive Glass Highlight Panels â€” kategori: nama saja, tanpa nomor.
+/* Five Interactive Glass Highlight Panels — kategori: nama saja, tanpa nomor.
  Foto dari kategori terkait di master collection (API asli); kategori tanpa
- foto memakai fallback foto lokal TOBA yang relevan â€” tidak ada metadata palsu. */
+ foto memakai fallback foto lokal TOBA yang relevan — tidak ada metadata palsu. */
 const HL_CATS=[
  {key:'fun', label:['Weekly Fun Game'], comms:['all'], fallback:'assets/img/web/toba-015.jpg'},
  {key:'deli', label:['Tobadeli'], comms:['tobadeli'], fallback:'assets/img/web/toba-060.jpg'},
  {key:'ladies',label:['Tobaladies'], comms:['tobaladies'], fallback:'assets/img/web/toba-052.jpg'},
  {key:'events',label:['Events'], comms:['all'], fallback:'assets/img/web/toba-026.jpg'},
- {key:'community',label:['Community'], comms:['all'], fallback:'assets/img/web/toba-047.jpg'} /* toba-045 diganti: terrotasi 90Â° (Prompt 19) */
+ {key:'community',label:['Community'], comms:['all'], fallback:'assets/img/web/toba-047.jpg'} /* toba-045 diganti: terrotasi 90? (Prompt 19) */
 ];
-let hlActive=-1; /* default: belum ada foto aktif â€” semua grayscale */
+let hlActive=-1; /* default: belum ada foto aktif — semua grayscale */
 let hlBound=false;
 let hlInteracted=false; /* Prompt 16: sinkronisasi snap hanya setelah interaksi nyata */
 function hlPickPhoto(cat,used){
   /* 1) foto asli dari kategori terkait (urutan arsip), 2) foto lain yang belum terpakai,
-     3) fallback lokal yang valid â€” dipilih sekali, tidak diacak tiap render. */
+     3) fallback lokal yang valid — dipilih sekali, tidak diacak tiap render. */
   const cands=cat.comms.map(c=>c==='all'?galleryPhotos:galleryPhotos.filter(p=>String(p.community||'').toLowerCase()===c)).flat();
   /* foto utama kategori = yang belum terpakai; jika habis, ambil foto unik lain
   dari master collection (anti duplikat), baru fallback lokal. */
@@ -191,11 +199,39 @@ function hlPickPhoto(cat,used){
   if(pick)used.add(pick.id);
   return {url,isApi:!!pick,alt:pick?galleryAlt(pick):('TOBA '+cat.label[0])};
 }
+/* ---------- MOMEN SERU Highlight: satu foto dinamis ----------
+   Foto terbaru dari API (urutan arsip sudah by displayOrder asc — terakhir
+   = terbaru), dipilih ACAK tiap load, fallback ke kandidat berikutnya jika
+   gagal dimuat, dan fallback lokal bila API gagal. Foto samping hero lama
+   tidak dirender lagi. */
+function renderHeroHighlight(){
+  const box=document.getElementById('ghHighlight');
+  if(!box)return;
+  const pool=galleryState==='ok'&&galleryPhotos.length
+    ?galleryPhotos.slice(-10).reverse()   /* 10 foto terbaru */
+    :[{url:photos_galleryFallback(),alt:'TOBA Community',title:''}];
+  const pick=pool[Math.floor(Math.random()*pool.length)];
+  /* caption hanya jika title bermakna (bukan nama file mentah Drive) */
+  const capRaw=String(pick.title||'').trim();
+  const capOk=capRaw&&!/\.(jpe?g|png|webp)$/i.test(capRaw);
+  box.innerHTML=`<figure class="gh-hl"><img src="${pick.url}" alt="${escText(pick.alt||capRaw||'TOBA Community')}" loading="lazy" decoding="async">${capOk?`<figcaption>${escText(capRaw)}</figcaption>`:''}</figure>`;
+  const img=box.querySelector('img');
+  img.addEventListener('error',()=>{
+    const next=pool[(pool.indexOf(pick)+1)%pool.length];
+    if(next&&next!==pick){img.src=next.url;img.alt=escText(next.alt||next.title||'TOBA Community');}
+    else{img.src=photos_galleryFallback();}
+  },{once:true});
+}
+function photos_galleryFallback(){return 'assets/img/web/toba-015.jpg';}
+/* Highlight harus tampil SEGERA dengan fallback lokal — tidak menunggu API.
+   Saat API sukses, foto diganti kandidat acak terbaru (renderGalleryHero). */
+if(document.body.dataset.page==='gallery'&&document.getElementById('ghHighlight'))renderHeroHighlight();
 function renderGalleryHero(){
+  renderHeroHighlight(); /* MOMEN SERU: satu foto di bawah teks */
   const carousel=document.getElementById('hlCarousel');
   const box=document.getElementById('galleryHeroPhotos');
   if(box&&!box.dataset.dead){box.dataset.dead='1';box.remove();} /* strip lama (legacy) tidak dipakai lagi */
-  if(!carousel||hlBound)return;
+  if(!carousel||hlBound){return;}
   if(galleryState!=='ok'||!galleryPhotos.length)return; /* tunggu data */
   const used=new Set();
   const panels=HL_CATS.map((cat,i)=>{
@@ -264,13 +300,13 @@ function hlStep(dir){
   hlSetActive(hlOrder[dir>0?1:n-1]);
 }
 /* ---------- interaksi warna headline hero gallery ----------
-  Prompt 12-18 (diperluas Prompt 4): mapping warna pemicu liquid per panel â€”
+  Prompt 12-18 (diperluas Prompt 4): mapping warna pemicu liquid per panel —
   lima warna TOBA liquid palette:
-  1. Weekly Fun Game â†’ TOBA Orange
-  2. Tobadeli        â†’ TOBA Dark Green
-  3. Tobaladies      â†’ TOBA Pink
-  4. Events          â†’ Soft Purple
-  5. Community       â†’ Soft Blue */
+  1. Weekly Fun Game → TOBA Orange
+  2. Tobadeli        → TOBA Dark Green
+  3. Tobaladies      → TOBA Pink
+  4. Events          → Soft Purple
+  5. Community       → Soft Blue *
 
 
 
@@ -298,16 +334,32 @@ function openHlCollection_unused(i){
 /* featured section: komposisi asimetris dari foto asli terpilih */
 let featuredBound=false;
 function renderGalleryFeatured(){
-  const sec=document.getElementById('galleryFeatured'),grid=document.getElementById('gfGrid');
-  if(!sec||!grid||featuredBound)return;
+  /* Bagian Momen Pilihan dihapus — no-op agar tidak menampilkan 5 foto
+    kanan; foto tetap utuh di master collection (API tetap dipakai). */
+  const sec=document.getElementById('galleryFeatured');
+  if(sec)sec.hidden=true;
+  return;
+  const sec2=document.getElementById('gfGrid');
+  const grid=sec2;
+  if(!grid||featuredBound)return;
   if(galleryState!=='ok'||galleryPhotos.length<4)return;
   const REDUCE=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const FINE=window.matchMedia('(pointer: fine)').matches;
-  const picks=galleryPhotos.slice(0,5);
+  /* Prompt 4: MOMEN PILIHAN ACAK BULANAN — rotasi deterministik per bulan.
+     Seed = YYYY-MM: hasil shuffle konsisten selama bulan berjalan (tidak
+     berubah tiap refresh), berganti otomatis tiap awal bulan. Anti duplikat:
+     seluruh kumpulan di-shuffle lalu diambil 5 foto unik. Jika foto < 5,
+     yang tersedia saja (tanpa error). */
+  const now=new Date();
+  const seedStr=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+  let seed=0;for(let i=0;i<seedStr.length;i++)seed=(seed*31+seedStr.charCodeAt(i))>>>0;
+  const picks=galleryPhotos.slice();
+  for(let i=picks.length-1;i>0;i--){seed=(seed*1664525+1013904223)>>>0;const j=seed%(i+1);[picks[i],picks[j]]=[picks[j],picks[i]];}
+  picks.length=Math.min(5,picks.length);
   grid.innerHTML=picks.map((p,i)=>`
     <figure class="gf-shot gf-${i+1}${i===0?' gf-lead':''}" data-idx="${galleryPhotos.indexOf(p)}" tabindex="0" role="button" aria-label="${galleryAlt(p)}">
       <img src="${p.url}" alt="${galleryAlt(p)}" loading="lazy">
-      <figcaption><span class="gf-cap">${(p.caption||p.title||'').replace(/</g,'&lt;')}</span>${p.photographer?`<span class="gf-ph">Â© ${p.photographer.replace(/</g,'&lt;')}</span>`:''}</figcaption>
+      <figcaption><span class="gf-cap">${escText(p.caption||p.title||'')}</span>${p.photographer?`<span class="gf-ph">© ${escText(p.photographer)}</span>`:''}</figcaption>
     </figure>`).join('');
   sec.hidden=false;
   requestAnimationFrame(()=>sec.classList.add('in'));
@@ -323,7 +375,7 @@ function renderGalleryFeatured(){
   featuredBound=true;
 }
 
-/* download via fetch blob â€” nama file rapi, kualitas arsip terbaik */
+/* download via fetch blob — nama file rapi, kualitas arsip terbaik */
 
 
 function downloadPhoto(idx){
@@ -357,6 +409,12 @@ function downloadPhoto(idx){
 
 
 /* ---------- render ---------- */
+/* closeLightbox global (dipakai tombol X, klik backdrop, Escape) */
+function closeLightbox(){
+  document.getElementById('tobaLightbox')?.classList.remove('open');
+  document.documentElement.style.overflow='';
+  lightboxIndex=-1;
+}
 function pageSlice(){
   const start=(galleryPage-1)*galleryPerPage;
   return galleryFiltered.slice(start,start+galleryPerPage);
@@ -423,7 +481,7 @@ function renderGalleryUI(){
   grid.innerHTML=slice.map((p,i)=>galleryCard(p,base+i)).join('');
   bindGalleryGrid(grid);
   /* safety net anti-foto-hilang: item yang jatuh di viewport pertama
-     langsung di-reveal â€” tidak bergantung IO/timing sama sekali */
+     langsung di-reveal — tidak bergantung IO/timing sama sekali */
   requestAnimationFrame(()=>{
     grid.querySelectorAll('.gallery-item:not(.in)').forEach(el=>{
       if(el.getBoundingClientRect().top<window.innerHeight*1.2)el.classList.add('in');
@@ -456,14 +514,14 @@ let lightboxList=null;
 function openLightbox(i,list){
   lightboxList=list||galleryFiltered;
   if(!lightboxList.length)return;
-  lightboxIndex=i;showLightboxImage();
+  lightboxIndex=i;
   let lb=document.getElementById('tobaLightbox');
   if(!lb){
     lb=document.createElement('div');lb.id='tobaLightbox';lb.className='lightbox';
-    lb.innerHTML=`<button class="lightbox-x" id="lbClose" aria-label="Close">âœ•</button>
-      <button class="lightbox-nav lb-prev" id="lbPrev" aria-label="Previous">â†</button>
+    lb.innerHTML=`<button class="lightbox-x" id="lbClose" aria-label="Close">✕</button>
+      <button class="lightbox-nav lb-prev" id="lbPrev" aria-label="Previous">←</button>
       <img src="" alt="">
-      <button class="lightbox-nav lb-next" id="lbNext" aria-label="Next">â†’</button>
+      <button class="lightbox-nav lb-next" id="lbNext" aria-label="Next">→</button>
       <button class="lightbox-dl" id="lbDownload" aria-label="Download photo">${DL_ICON}</button>
       <div class="lightbox-cap"></div>`;
     document.body.appendChild(lb);
@@ -492,9 +550,22 @@ function openLightbox(i,list){
     });
   }
   lb.classList.add('open');document.documentElement.style.overflow='hidden';
+  /* FIX akar bug tombol galeri: closeLightbox sebelumnya TIDAK PERNAH
+     didefinisikan — ReferenceError menghentikan openLightbox sebelum
+     .open dipasang (lightbox tak pernah terbuka, X/Escape error). */
+  if(typeof closeLightbox!=='function'){
+    window.closeLightbox=closeLightbox=function closeLightbox(){
+      document.getElementById('tobaLightbox')?.classList.remove('open');
+      document.documentElement.style.overflow='';
+      lightboxIndex=-1;
+    };
+  }
+  /* render foto SETELAH lightbox benar-benar ada & terbuka
+     (bug: showLightboxImage dipanggil sebelum elemen dibuat — foto tak pernah tampil) */
+  showLightboxImage();
 }
 
-/* ---------- PHOTO STACK � drag/swipe & tap ----------
+/* ---------- PHOTO STACK ? drag/swipe & tap ----------
    Desktop: drag horizontal menggeser tumpukan (offset live mengikuti kursor,
    snap kembali setelah lepas). Klik/tap kartu mana pun membawanya ke depan.
    Mobile: swipe horizontal = pindah foto berikutnya/sebelumnya; tap = angkat
@@ -542,7 +613,7 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- interactions (single listener set) ---------- */
-/* filter komunitas � reset pagination + filter lain, tanpa reload */
+/* filter komunitas ? reset pagination + filter lain, tanpa reload */
 document.addEventListener('click',e=>{
   const b=e.target.closest('#galleryFilters [data-filter]');if(!b)return;
   const raw=b.dataset.filter||'';
@@ -555,7 +626,7 @@ document.addEventListener('click',e=>{
   const sel=document.getElementById('galleryPhotographer');if(sel)sel.value='';
   renderGalleryUI();
 });
-/* pencarian caption � debounce 300ms */
+/* pencarian caption ? debounce 300ms */
 let gallerySearchTimer=0;
 document.addEventListener('input',e=>{
   if(e.target.id!=='gallerySearch')return;
@@ -567,7 +638,7 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{
   if(e.target.id==='galleryPhotographer'){galleryPhotographer=e.target.value;galleryPage=1;renderGalleryUI();}
   if(e.target.id==='galleryPerPage'){
-    galleryPerPage=Number(e.target.value)||12;
+    galleryPerPage=Number(e.target.value)||100;
     galleryPage=1;renderGalleryUI();
   }
   if(e.target.id==='galleryJump'){galleryGoPage(Number(e.target.value)||1);}
@@ -586,7 +657,9 @@ function showLightboxImage(){
   img.onload=()=>{img.style.opacity='1';img.style.transform='none'};
   img.src=p.url;
   img.alt=galleryAlt(p);
-  lb.querySelector('.lightbox-cap').textContent=[p.caption||p.title,p.community,p.photographer?('Â© '+p.photographer):''].filter(Boolean).join(' â€” ');
+  /* Prompt 5/6: label kategori (p.community) dihapus dari overlay caption —
+     caption + fotografer saja, tanpa tulisan kategori di bawah foto. */
+  lb.querySelector('.lightbox-cap').textContent=[p.caption||p.title,p.photographer?('© '+p.photographer):''].filter(Boolean).join(' — ');
 }
 function stepLightbox(d){
   const n=(lightboxList||galleryFiltered).length;if(!n)return;
@@ -595,23 +668,23 @@ function stepLightbox(d){
 /* ---------- Prompt 16-18: kondisi awal netral & interaksi mobile ----------
    Tidak ada panel aktif saat load: `hlActive=-1` (default). Liquid HANYA
    berjalan setelah interaksi nyata (hover di desktop, tap di mobile).
-   Foto dipilih dari API TOBA yang sudah berjalan â€” tidak ada sistem kedua.
+   Foto dipilih dari API TOBA yang sudah berjalan — tidak ada sistem kedua.
    Panel adalah <figure> (bukan <a href>) dan TIDAK ada scrollIntoView/scrollTo
-   di interaksi panel â€” tap tidak pernah memindahkan posisi scroll halaman.
+   di interaksi panel — tap tidak pernah memindahkan posisi scroll halaman.
 
    Mobile horizontal swipe (Prompt 18): native CSS scroll-snap di .hl-carousel
-   (overflow-x auto) â€” kelima panel bisa di-swipe tanpa JS gesture tambahan.
+   (overflow-x auto) — kelima panel bisa di-swipe tanpa JS gesture tambahan.
    Scroll vertikal halaman tidak terganggu dan swipe TIDAK memicu liquid:
    perubahan panel via swipe tidak memanggil heroAccent, hanya tap yang memicu. */
-/* sinkronisasi panel aktif saat swipe (tanpa memicu liquid â€” liquid hanya
+/* sinkronisasi panel aktif saat swipe (tanpa memicu liquid — liquid hanya
    dari tap/hover nyata) */
 function bindHlSnap(carousel){
   if(!('IntersectionObserver' in window)||carousel.dataset.snapBound)return;
   carousel.dataset.snapBound='1';
   const io=new IntersectionObserver(entries=>{
-    /* Prompt 19: foto yang paling terlihat â†’ otomatis jadi foto aktif
+    /* Prompt 19: foto yang paling terlihat → otomatis jadi foto aktif
        (liquid ikut berpindah ke warna kategori foto terbaru).
-       Callback PERTAMA setelah observe() diabaikan â€” hanya swipe nyata
+       Callback PERTAMA setelah observe() diabaikan — hanya swipe nyata
        (scroll position berubah setelah init) yang boleh mengubah aktif.
        Ini mencegah foto aktif otomatis di desktop saat load. */
     if(!carousel.dataset.swiped){
@@ -634,7 +707,7 @@ function initHlMobile(){
   const carousel=document.getElementById('hlCarousel');
   if(!carousel)return;
   bindHlSnap(carousel);
-  /* Prompt 19: foto pertama otomatis aktif saat halaman dibuka (mobile) â€”
+  /* Prompt 19: foto pertama otomatis aktif saat halaman dibuka (mobile) —
      delay 1 frame agar observer tidak menimpanya dengan event threshold 0 */
   if(!FINE_POINTER())requestAnimationFrame(()=>{
     if(hlActive<0)hlSetActive(0);
@@ -643,7 +716,7 @@ function initHlMobile(){
 
 
 /* ============================================================
-   Prompt 8+: HANGING PHOTOGRAPHY � interaksi & angin
+   Prompt 8+: HANGING PHOTOGRAPHY ? interaksi & angin
    ============================================================ */
 /* hover foto: ayunan sedikit lebih terasa (turunkan durasi via class) */
 function hpHover(el){
@@ -660,7 +733,7 @@ function hpHover(el){
    diagonal, kekuatan bervariasi. Visual: garis udara (wisps) lengkung
    transparan + partikel halus (motes). Foto bereaksi lewat --gust-r/--gust-x
    dengan delay per jarak dari sisi datangnya angin. Reuse struktur foto
-   gantung � bukan sistem animasi kedua. Hormati prefers-reduced-motion. */
+   gantung ? bukan sistem animasi kedua. Hormati prefers-reduced-motion. */
 (function hpWind(){
   const REDUCE = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const FINE = window.matchMedia('(pointer: fine)').matches;
@@ -697,7 +770,7 @@ function hpHover(el){
       w.style.left = (dir > 0 ? -len : layer.parentElement.offsetWidth) + 'px';
       w.style.top = '0';
       layer.appendChild(w);
-      // animate via WAAPI � ringan, auto-remove
+      // animate via WAAPI ? ringan, auto-remove
       const drift = layer.parentElement.offsetWidth + len + 60;
       w.animate([
         { transform: 'translateX(0) translateY(' + rand(-18, 18) + 'px)', opacity: 0 },

@@ -1,5 +1,5 @@
 /* =====================================================================
-   TOBA COMMUNITY — BACKGROUND MUSIC PLAYER (music.js)
+   TOBA COMMUNITY - BACKGROUND MUSIC PLAYER (music.js)
    Data  : Apps Script ?api=music (Google Sheets tab "Music")
    Audio : Google Drive (audioUrl dari Sheets; fallback drive.usercontent)
    Aturan: autoplay DIBLOKIR sampai interaksi pertama pengunjung.
@@ -10,10 +10,10 @@
    - URL stream langsung (uc?export=download / drive.usercontent...download)
      GAGAL di elemen <audio> Chromium: MEDIA_ELEMENT_ERROR code=4 (format).
      Penyebab: file .mp3 di Drive tersimpan sebagai kontainer ISO-BMFF/DASH
-     ("major_brand dash"), bukan MPEG-1 murni — demuxer Chromium menolaknya
+     ("major_brand dash"), bukan MPEG-1 murni - demuxer Chromium menolaknya
      saat streaming; DAN drive.usercontent mengirim Content-Disposition:
      attachment (403 utk subresource tanpa sandbox).
-   - Solusi terbukti: unduh penuh via fetch() → Blob → blob: URL → <audio>.
+   - Solusi terbukti: unduh penuh via fetch() ? Blob ? blob: URL ? <audio>.
      SEMUA track lolos (durasi terbaca, audio terputar).
    - Jika fetch() diblokir CORS di produksi, player memakai proxy Apps Script
      (action=musicproxy) yang dikonfigurasi admin; jika proxy juga gagal,
@@ -108,7 +108,7 @@
         audio.currentTime = (this.value / 1000) * audio.duration;
       }
     });
-    /* SEMUA kontrol dikunci sampai interaksi pertama — kepatuhan autoplay */
+    /* SEMUA kontrol dikunci sampai interaksi pertama - kepatuhan autoplay */
     ['pointerdown', 'keydown'].forEach(function (ev) {
       document.addEventListener(ev, firstInteraction, { once: true, passive: true });
     });
@@ -194,7 +194,7 @@
       if (st.open) togglePanel();
       if (st.playing) {
         wantPlay = true;                    /* browser MUNGKIN memblokir autoplay
-                                               tanpa gesture baru — aman: kalau
+                                               tanpa gesture baru - aman: kalau
                                                diblokir, ikon tetap Play & status
                                                menjelaskan cara lanjut */
         ensureAudio();
@@ -236,7 +236,7 @@
       setPlayIcon(false);
     });
     audio.addEventListener('waiting', function () { showStatus('Buffering\u2026'); });
-    /* status ikon SELALU mengikuti kondisi audio asli — tidak bisa salah
+    /* status ikon SELALU mengikuti kondisi audio asli - tidak bisa salah
        tampil walau autoplay ditolak browser atau tab pindah/aktif kembali */
     audio.addEventListener('play', function () { setPlayIcon(true); showStatus('\u25B6 ' + (tracks[cur] ? tracks[cur].title : '')); });
     audio.addEventListener('pause', function () { setPlayIcon(false); });
@@ -251,20 +251,20 @@
 
   /* ---- RESOLUSI SUMBER AUDIO (hasil audit nyata, Chromium) ----
      MASALAH: (1) file .mp3 di Drive tersimpan sbg kontainer ISO-BMFF/DASH
-     → Chromium menolak STREAM langsung (code=4); (2) fetch() ke Drive
+     ? Chromium menolak STREAM langsung (code=4); (2) fetch() ke Drive
      diblokir CORS (tanpa Access-Control-Allow-Origin); (3) proxy Apps
-     Script action=musicproxy TIDAK ADA — semua varian mengembalikan HTML
+     Script action=musicproxy TIDAK ADA - semua varian mengembalikan HTML
      interstitial Google, bukan binary audio.
      BUKTI: blob dari file yang sama diputar via server lokal Range-capable
-     → STREAM-OK + PLAYBACK aktif. Jadi solusi butuh PROXY BINER + CORS
+     ? STREAM-OK + PLAYBACK aktif. Jadi solusi butuh PROXY BINER + CORS
      header, yang hanya bisa disediakan admin di Apps Script.
-     URUTAN COBA: proxy admin (action=musicproxy, ct binary) → gagal →
+     URUTAN COBA: proxy admin (action=musicproxy, ct binary) ? gagal ?
      pesan error jelas (tanpa hardcoded playlist). */
   var PROXY_BASE = null;   /* diisi admin, mis. URL Apps Script deploy lain */
   function resolveSrc(t, cb) {
     var candidates = [];
     if (PROXY_BASE) candidates.push(PROXY_BASE + '?api=musicproxy&fileId=' + encodeURIComponent(t.fileId || ''));
-    candidates.push(t.audioUrl);   /* drive langsung — biasanya gagal CORS/format */
+    candidates.push(t.audioUrl);   /* drive langsung - biasanya gagal CORS/format */
 
     function tryNext(i) {
       if (i >= candidates.length) { cb(null); return; }
@@ -275,7 +275,7 @@
         if (ct.indexOf('text/html') !== -1) throw new Error('interstitial');  /* proxy palsu / halaman Google */
         return r.blob();
       }).then(function (b) {
-        /* validasi magic byte: MP3 (ID3/0xFFEx) atau ISO-BMFF (ftyp) —
+        /* validasi magic byte: MP3 (ID3/0xFFEx) atau ISO-BMFF (ftyp) -
            bukan HTML yang menyamar */
         return b.slice(0, 16).arrayBuffer().then(function (ab) {
           var h = new Uint8Array(ab);
@@ -383,7 +383,7 @@
     if (!document.documentElement.classList.contains('intro-running')) { cb(); return; }
     document.addEventListener('toba:introdone', cb, { once: true });
     /* safety net: jika event tidak pernah datang (script intro gagal),
-       tampilkan setelah jeda maksimal — halaman tidak boleh kosong */
+       tampilkan setelah jeda maksimal - halaman tidak boleh kosong */
     setTimeout(cb, 9000);
   }
 

@@ -1,4 +1,4 @@
-/* TOBA COMMUNITY — Prompt 16/19: shared member join form untuk halaman komunitas.
+/* TOBA COMMUNITY - Prompt 16/19: shared member join form untuk halaman komunitas.
    Satu mekanisme dengan homepage: WA admin 6281285704946, template pesan sama,
    validasi sama. Perbedaan hanya aksen tema (pink Tobaladies / orange Tobadeli)
    dan auto-select komunitas sesuai halaman. Tanpa nomor/link baru. */
@@ -40,7 +40,7 @@
     var openJoin = function () {
       if (!m.hidden) return;
       /* Prompt 1 mobile: pastikan intro halaman komunitas sudah tidak menutup modal
-         (intro z-index lebih tinggi) — tutup intro jika masih tampil */
+         (intro z-index lebih tinggi) - tutup intro jika masih tampil */
       var intro = document.querySelector('.tld-intro,.tdl-intro,.tld-intro,#tobaIntro');
       if (intro) {
         var skip = intro.querySelector('.tld-skip,.tdl-skip,.obi-skip,[class*="skip"]');
@@ -56,14 +56,14 @@
     };
 
     /* tombol Gabung di halaman komunitas dirender dinamis oleh script.js:
-       .callout a.pill (CTA gabung) & .contact-card — buka modal, bukan pindah halaman */
+       .callout a.pill (CTA gabung) & .contact-card - buka modal, bukan pindah halaman */
     document.addEventListener('click', function (e) {
       var t = e.target.closest(
         '.callout a.pill, .contact-card, #joinCtaBtn, .header-cta, .drawer-cta'
       );
       if (!t) return;
       /* .contact-card hanya pada homepage; di halaman komunitas callout CTA gabung
-         adalah <a class="pill"> ke partnership.html — ubah perilakunya jadi modal */
+         adalah <a class="pill"> ke partnership.html - ubah perilakunya jadi modal */
       if (t.classList && t.classList.contains('contact-card') && page === 'home') return;
       e.preventDefault();
       openJoin();

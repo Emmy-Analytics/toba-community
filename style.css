@@ -1824,7 +1824,7 @@ section:first-child {
   }
 }
 
-/* tombol download TIDAK ada di thumbnail — hanya di lightbox (#lbDownload).
+/* tombol download TIDAK ada di thumbnail - hanya di lightbox (#lbDownload).
    Klik kartu membuka detail foto, bukan mengunduh. */
 
 .gallery-item .pad {
@@ -5105,7 +5105,7 @@ body:not([data-page="home"]) .hero-court path { animation: obiDraw 1.6s var(--ea
   position: relative;
 }
 
-/* Prompt 10: Photography Partner — hanya deretan logo (gaya .hp-logos di
+/* Prompt 10: Photography Partner - hanya deretan logo (gaya .hp-logos di
    halaman Partnership), tanpa card/judul/CTA. Partner asli di array JS. */
 .photo-partner {
   width: min(var(--container), calc(100% - 48px));
@@ -6535,7 +6535,7 @@ h3 { letter-spacing: -.015em }
 }
 
 /* FIX orientasi EXIF (Prompt 3): semua foto dinamis dari Photo Admin/Drive
-   mengikuti metadata EXIF Orientation aslinya — portrait tetap portrait,
+   mengikuti metadata EXIF Orientation aslinya - portrait tetap portrait,
    foto yang sudah diputar tidak kembali menyamping, tanpa rotasi ganda.
    Berlaku untuk foto lama maupun baru, tanpa mengubah file aslinya. */
 .gallery-item img,
@@ -8106,7 +8106,7 @@ body.tm-playing .tm-eq { display: flex; }
 .tm-progress { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
 .tm-progress input[type=range] { flex: 1; accent-color: #7fd8a0; height: 4px; }
 .tm-time { font-size: 10.5px; color: #9db8a5; white-space: nowrap; font-variant-numeric: tabular-nums; }
-/* kontrol musik: grid 3 kolom simetris (1fr auto 1fr) — tombol Play/Pause
+/* kontrol musik: grid 3 kolom simetris (1fr auto 1fr) - tombol Play/Pause
    SELALU tepat di tengah panel; prev di kolom kiri (akhir), next + repeat
    di kolom kanan (awal). Ikon Play & Pause berada di titik tengah yang sama
    karena tombol memakai display:grid + place-items:center. */
@@ -9558,9 +9558,9 @@ html[lang='en'] .hp-inner h1 {
 
 
 /* =====================================================
-   FIVE INTERACTIVE PHOTO PANELS (GALLERY HERO) — GALLAX STYLE
+   FIVE INTERACTIVE PHOTO PANELS (GALLERY HERO) - GALLAX STYLE
    Lima panel foto vertikal menyatu: TANPA gap, TANPA rounded
-   corner, TANPA border. Ukuran identik. Grayscale → color on
+   corner, TANPA border. Ukuran identik. Grayscale ? color on
    hover/klik. Posisi & urutan kelima panel TIDAK PERNAH berubah.
    ===================================================== */
 .gallery-hero { display: grid; grid-template-columns: 42% minmax(0, 1fr); gap: clamp(28px, 4.5vw, 72px); align-items: center; }
@@ -9576,14 +9576,14 @@ html[lang='en'] .hp-inner h1 {
   position: relative; /* anchor untuk layer liquid .gh-flow */
   -webkit-user-select: none; user-select: none;
 }
-/* Prompt 8 (Redesign): konsep HANGING PHOTOGRAPHY — liquid flow dihapus.
+/* Prompt 8 (Redesign): konsep HANGING PHOTOGRAPHY - liquid flow dihapus.
    Headline selalu charcoal murni, tanpa gradient, tanpa layer animasi. */
 .gallery-hero .gallery-hero-copy h1.gallery-hero-title .gh-accent {
   color: inherit;
 }
 .gallery-hero .gallery-hero-copy .hero-subtitle { max-width: 52ch; margin-top: clamp(14px, 2vw, 22px); }
 
-/* GALLAX-style statis: showcase tetap di dalam container — semua foto terlihat,
+/* GALLAX-style statis: showcase tetap di dalam container - semua foto terlihat,
    tidak ada overflow viewport di sisi mana pun */
 .hl-arrows { display: none !important; }
 .hl-wrap {
@@ -9603,7 +9603,7 @@ html[lang='en'] .hp-inner h1 {
   position: relative;
   flex: 1;
   min-width: 0;
-  height: auto; /* tinggi mengikuti tinggi panel — tanpa ruang kosong berlebih */
+  height: auto; /* tinggi mengikuti tinggi panel - tanpa ruang kosong berlebih */
   overflow: visible;
   border-radius: 24px;
 }
@@ -9615,7 +9615,7 @@ html[lang='en'] .hp-inner h1 {
   height: 100%;
 }
 
-/* ===== Prompt 8: HANGING PHOTOGRAPHY — lima foto terpisah di tali jemuran =====
+/* ===== Prompt 8: HANGING PHOTOGRAPHY - lima foto terpisah di tali jemuran =====
    Setiap foto = frame portrait 4:5 tersendiri, digantung pada tali horizontal
    dengan benang vertikal + penjepit. Ayunan lembut per-panel (durasi & delay
    beda supaya tidak robotik). Grayscale -> color pada hover tetap dipertahankan. */
@@ -9755,14 +9755,14 @@ html[lang='en'] .hp-inner h1 {
   0%, 100% { transform: rotate(calc(var(--swing-amp, 1.6deg) * 1)) translateY(0); }
   50%      { transform: rotate(calc(var(--swing-amp, 1.6deg) * -1)) translateY(calc(var(--swing-lift, 3px) * .6)); }
 }
-/* variasi per panel — arah, waktu & amplitudo berbeda-beda */
+/* variasi per panel - arah, waktu & amplitudo berbeda-beda */
 .hl-panel:nth-child(1) { --swing-dur: 7.2s;  --swing-delay: -.6s;  --swing-amp: 1.5deg; --hang-tilt: .8deg; }
 .hl-panel:nth-child(2) { --swing-dur: 8.1s;  --swing-delay: -2.2s; --swing-amp: 1.9deg; --hang-tilt: -1.1deg; }
 .hl-panel:nth-child(3) { --swing-dur: 6.8s;  --swing-delay: -1.1s; --swing-amp: 1.3deg; --hang-tilt: .4deg; }
 .hl-panel:nth-child(4) { --swing-dur: 8.6s;  --swing-delay: -3s;   --swing-amp: 2.1deg; --hang-tilt: -.7deg; }
 .hl-panel:nth-child(5) { --swing-dur: 7.6s;  --swing-delay: -4.4s; --swing-amp: 1.6deg; --hang-tilt: 1.2deg; }
 
-/* respons angin (gust) — dikendalikan JS via --gust-r/--gust-x; menumpuk di atas
+/* respons angin (gust) - dikendalikan JS via --gust-r/--gust-x; menumpuk di atas
    ayunan dasar lewat wrapper agar tidak menimpa keyframes */
 .hl-panel .hp-gust {
   position: absolute;
@@ -9826,13 +9826,13 @@ html[lang='en'] .hp-inner h1 {
 .hl-arrow:active { transform: translateY(0); }
 .hl-arrow:focus-visible { outline: 2px solid var(--accent, #2E7D46); outline-offset: 2px; }
 
-/* ---------- DESKTOP (≥769px): transform track, tanpa scroll ---------- */
+/* ---------- DESKTOP (?769px): transform track, tanpa scroll ---------- */
 @media (min-width: 769px) {
   .hl-carousel { overflow: visible; }
 }
 
 /* ==========================================
-   Prompt 8: MOBILE — foto gantung responsif
+   Prompt 8: MOBILE - foto gantung responsif
    2 kolom wrap (foto ke-3 memenuhi barisnya),
    tali & penjepit tetap terlihat, ayunan dipelankan.
    ========================================== */
@@ -9887,7 +9887,7 @@ html[lang='en'] .hp-inner h1 {
 
 }
 
-/* GALLERY DESKTOP — SAFE CONTAINER */
+/* GALLERY DESKTOP - SAFE CONTAINER */
 @media (min-width: 769px) {
   .gallery-hero-blur > .gallery-hero.section-wrap {
     width: min(1680px, calc(100% - 96px));
@@ -9920,7 +9920,7 @@ html[lang='en'] .hp-inner h1 {
 }
 
 /* ==========================================
-   Prompt 9: GALLERY CLOSING CTA — singkat & ekspresif
+   Prompt 9: GALLERY CLOSING CTA - singkat & ekspresif
    ========================================== */
 .gallery-cta {
   width: min(var(--container), calc(100% - 48px));
@@ -9974,3 +9974,630 @@ html[lang='en'] .hp-inner h1 {
   background-position: right 15px center;
   background-size: 14px;
 }
+/* ==================================================================
+   MASTER TASK PROMPT 2/3/5/7/8/9/10 — blok perbaikan terarah
+   (ditambahkan di akhir file agar meng-override aturan lama yang
+   bermasalah; tidak ada aturan global diubah)
+   ================================================================== */
+
+/* ---------- PROMPT 2: footer desktop sejajar horizontal ----------
+   Struktur footer-main berisi 4 anak (brand+desc, nav, connect, dsb)
+   dalam grid 3 kolom sehingga info bertumpuk. Diberi 4 kolom proporsional;
+   mobile tetap vertikal. */
+@media (min-width: 901px) {
+  .footer-main {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, .9fr) minmax(0, 1fr) minmax(0, 1.1fr);
+    align-items: start;
+  }
+  .footer-main > * { min-width: 0 }
+}
+@media (min-width: 761px) and (max-width: 900px) {
+  .footer-main {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .footer-main .footer-brand { grid-column: 1 / -1 }
+}
+
+/* ---------- PROMPT 3: galeri ukuran & proporsi konsisten ----------
+   object-fit cover + aspect-ratio tetap, tapi kartu editorial jangan
+   merusak grid: tinggi dipaksa seragam per baris via grid-auto-rows. */
+.gallery-grid {
+  grid-auto-rows: 1fr;
+}
+.gallery-item {
+  height: 100%;
+}
+
+/* ---------- PROMPT 5: label kategori di bawah foto dihapus ----------
+   Kategori tidak lagi dirender; bar .pad hanya caption. Elemen kategori
+   lama (jika ada) disembunyikan tanpa hapus data. */
+.gallery-item .pad .cat,
+.gallery-item .pad [data-cat-label] { display: none }
+
+/* ---------- PROMPT 7: overlay text mobile lebih kecil ---------- */
+@media (max-width: 760px) {
+  .gallery-item .pad {
+    font-size: 10.5px;
+    padding: 26px 10px 8px;
+    line-height: 1.35;
+  }
+  .gf-shot figcaption {
+    font-size: 10px;
+  }
+  .gf-shot .gf-cap { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+}
+
+/* ---------- PROMPT 8: tombol panah dropdown & nav rapi ----------
+   Ukuran konsisten, di tengah vertikal & horizontal, jarak dari tepi
+   proporsional, hover/active state jelas. */
+.hl-arrows {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  align-items: center;
+  padding: 10px 0 0;
+}
+.hl-arrow {
+  width: 42px;
+  height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  line-height: 1;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background .25s var(--ease-out), transform .25s var(--ease-out), border-color .25s;
+}
+.hl-arrow:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+.hl-arrow:active { transform: scale(.94) }
+
+/* panah lightbox: center sempurna + jarak aman dari tepi */
+.lightbox-nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  top: calc(50% - 24px);       /* 48px tinggi → center pas */
+}
+.lb-prev { left: clamp(10px, 3vw, 24px) }
+.lb-next { right: clamp(10px, 3vw, 24px) }
+.lightbox-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  right: clamp(10px, 3vw, 24px);
+}
+
+/* ---------- PROMPT 9: galeri mobile tampil benar-benar 12 foto ----------
+   Grid 2 kolom ala galeri smartphone: thumbnail kecil & konsisten,
+   rasio tetap, pagination tidak berubah (12/halaman tetap 12 kartu). */
+@media (max-width: 760px) {
+  .gallery-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .gallery-item,
+  .gallery-item:nth-child(8n+1),
+  .gallery-item:nth-child(8n+5),
+  .gallery-item:nth-child(7n+1),
+  .gallery-item:nth-child(7n+4) {
+    grid-column: span 1;
+    aspect-ratio: 3 / 4;
+    border-radius: 8px;
+  }
+  .gallery-item img { object-fit: cover }
+}
+
+/* ---------- PROMPT 10: tombol download mobile tidak tertutup ----------
+   Chatbot (TOBI) & music FAB berada di sisi kanan-bawah; tombol download
+   lightbox dipindah ke kiri-bawah dengan safe-area perangkat. */
+@media (max-width: 760px) {
+  .lightbox-dl {
+    right: auto;
+    left: clamp(12px, 4vw, 24px);
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    width: 44px;
+    height: 44px;
+  }
+  .lightbox-cap {
+    bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+    max-width: 88vw;
+    padding: 0 12px;
+  }
+}
+
+/* ==================================================================
+   PROMPT 11 LANJUTAN — bagian LOKASI Events dengan embedded Google Maps
+   ================================================================== */
+.event-location {
+  margin-top: clamp(32px, 5vh, 56px);
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: clamp(20px, 3vw, 40px);
+  align-items: stretch;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.event-location-map {
+  min-height: 320px;
+  position: relative;
+}
+.event-location-map iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.event-location-info {
+  padding: clamp(24px, 4vw, 44px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  justify-content: center;
+  align-items: flex-start;
+}
+.event-location-info h2 {
+  font-size: clamp(1.5rem, 2.6vw, 2.1rem);
+  margin: 0;
+}
+.event-location-addr {
+  color: var(--muted);
+  margin: 0;
+  font-size: 15px;
+}
+.event-location-info .pill {
+  margin-top: 10px;
+}
+@media (max-width: 760px) {
+  .event-location {
+    grid-template-columns: 1fr;
+  }
+  .event-location-map {
+    min-height: 260px;
+    height: 60vw;
+    max-height: 340px;
+    min-height: 0;
+    height: auto;
+  }
+  .event-location-map iframe {
+    position: relative;
+    height: 56vw;
+    min-height: 220px;
+    max-height: 320px;
+  }
+}
+
+/* ==================================================================
+   FOOTER — top alignment konsisten semua halaman + deskripsi di bawah
+   logo TOBACOMMUNITY + mobile tak tertutup floating music player
+   ================================================================== */
+/* Deskripsi "Komunitas Basket di Jakarta Timur / PLAY, HUSTLE, ASOY."
+   dipindah ke bawah brand: aturan lama (p>brand) disembunyikan, dan teks
+   di brand column diposisikan vertikal satu kesatuan identitas. */
+.footer-main {
+  align-items: start;
+}
+.footer-main .footer-brand {
+  align-items: flex-start;
+  gap: 12px;
+}
+/* kolom pertama: logo+nama, lalu deskripsi lama disembunyikan dari
+   posisi kolomnya dan digambar ulang via ::after di bawah brand name */
+.footer-main .footer-brand > p {
+  display: contents; /* teks tag & strong ikut turun ke bawah brand-name */
+}
+.footer-main .footer-brand > p [data-i18n="footer.tag"],
+.footer-main .footer-brand > p br {
+  display: block;
+}
+.footer-main .footer-brand .brand-name { margin-bottom: 2px }
+/* mobile: jarak aman dari floating music player (kanan-bawah) */
+@media (max-width: 760px) {
+  .footer-credit {
+    padding-right: 96px; /* lebar FAB musik + gap aman */
+    padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+  .footer-bottom {
+    padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* ==================================================================
+   FIX BOLA BASKET HERO — pastikan bola bisa di-drag lancar
+   (pointer-events & touch-action di layer bola, bukan layer foto)
+   ================================================================== */
+.hero-cut-slideshow .cut-ball-layer {
+  pointer-events: none;            /* layer tidak menghalangi foto lain */
+}
+.hero-cut-slideshow .cut-ball-layer .hero-cut-img.cut-ball {
+  pointer-events: auto;            /* hanya bola yang interaktif */
+  touch-action: none;              /* drag lembut di mobile */
+  -webkit-user-drag: none;
+  user-select: none;
+  z-index: 6;
+}
+
+/* ==================================================================
+   FIX FOTO KAREL & GRUP KAREL — anti menghilang (race + animasi)
+   ================================================================== */
+/* Foto grup: selalu dirender, tidak bisa disembunyikan permanen oleh
+   transisi opacity yang gagal; crossfade tetap jalan via inline style. */
+.hero-group-slideshow {
+  min-height: 1px;                       /* jangan collapse saat loading */
+}
+.hero-group-slideshow .hero-group-img {
+  opacity: 1;
+  visibility: visible !important;
+  transition: opacity .8s var(--ease-out);
+}
+.hero-group-slideshow .hero-group-img[style*="opacity: 0"] {
+  opacity: 0;                            /* hanya crossfade eksplisit */
+}
+/* Foto pemain/tier: cut-on adalah satu-satunya pintu opacity; setelah
+   kelas ada, foto tidak boleh hilang walau animasi/frame sempat skip. */
+.hero-cut-slideshow .hero-cut-img {
+  will-change: opacity, transform;
+}
+.hero-cut-slideshow .hero-cut-img.cut-on {
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-cut-slideshow .hero-cut-img { opacity: 1 !important; transform: none !important; }
+}
+
+/* ==================================================================
+   GALERI REDESIGN — hero tengah, thumbnail grid padat, kontrol premium
+   (semua selector spesifik, meng-override aturan galeri lama)
+   ================================================================== */
+/* --- judul utama galeri di tengah --- */
+.gallery-hero { text-align: center; }
+.gallery-hero .hero-copy.gallery-hero-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: none;
+  margin: 0 auto;
+  text-align: center;
+}
+.gallery-hero .gallery-hero-title { max-width: 22ch; }
+
+/* --- judul section "Cerita dari lantai lapangan." dihapus --- */
+.gallery-shell .section-heading:has(h2) { display: none; }
+
+/* --- grid thumbnail padat: desktop 5, tablet 4, mobile 5 --- */
+.gallery-grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 18px;
+  grid-auto-rows: auto;
+}
+.gallery-item,
+.gallery-item:nth-child(8n+1),
+.gallery-item:nth-child(8n+5) {
+  aspect-ratio: 3 / 4;
+  height: auto;
+}
+@media (max-width: 1024px) {
+  .gallery-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15px; }
+}
+@media (max-width: 760px) {
+  .gallery-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .gallery-item { border-radius: 6px; }
+  .gallery-item .pad { display: none; }          /* caption hilang di thumbnail */
+  .gallery-item:hover img { transform: none }
+  .gallery-item:after { display: none }
+}
+
+/* --- kontrol premium: tinggi & radius konsisten --- */
+.gallery-tools {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.gallery-tools .gallery-search-wrap { flex: 1 1 260px; min-width: 220px }
+.gallery-search,
+.gallery-select {
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 14px;
+  padding: 0 40px 0 14px;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%236E7168' stroke-width='1.8' stroke-linecap='round'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+}
+.gallery-search {
+  padding-right: 14px;
+  background-image: none;
+}
+.gallery-select:hover,
+.gallery-select:focus,
+.gallery-search:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+.gallery-perpage {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.gallery-search-hint,
+.gallery-count { font-size: 11.5px; color: var(--muted); margin-top: 6px }
+
+/* --- pagination premium --- */
+.gallery-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 28px;
+}
+.gallery-pbtn {
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 20px;
+  cursor: pointer;
+  transition: border-color .2s, background .2s;
+}
+.gallery-pbtn:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft) }
+.gallery-pbtn:disabled { opacity: .4; cursor: default }
+.gallery-jump { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted) }
+.gallery-pageinfo { font-size: 13px; margin: 0; color: var(--muted) }
+.gallery-page-active { color: var(--accent); font-weight: 700 }
+
+/* --- tombol download lightbox: KIRI bawah, semua ukuran layar --- */
+.lightbox-dl {
+  right: auto;
+  left: clamp(12px, 3vw, 26px);
+  bottom: clamp(14px, 3vh, 26px);
+  bottom: calc(clamp(14px, 3vh, 26px) + env(safe-area-inset-bottom, 0px));
+  z-index: 305;
+}
+.lightbox-cap {
+  bottom: clamp(64px, 9vh, 88px);
+  max-width: 78vw;
+}
+
+/* --- footer: top alignment + deskripsi di bawah TOBACOMMUNITY --- */
+.footer-main {
+  align-items: start;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, .9fr) minmax(0, 1fr);
+}
+.footer-main > * { margin-top: 0 }
+.footer-main .footer-brand {
+  align-items: flex-start;
+  gap: 10px;
+}
+.footer-main .footer-brand > p {
+  margin: 0;
+  order: 2;                       /* deskripsi di bawah logo+nama */
+}
+.footer-main .footer-brand > a { order: 1 }
+.footer-main > div { align-self: start }
+@media (max-width: 900px) {
+  .footer-main { grid-template-columns: 1fr 1fr }
+  .footer-main .footer-brand { grid-column: 1 / -1 }
+}
+@media (max-width: 560px) {
+  .footer-main { grid-template-columns: 1fr }
+}
+
+/* --- fix tombol lightbox actionable: center pas, di atas foto --- */
+.lightbox-nav,
+.lightbox-x,
+.lightbox-dl {
+  z-index: 320;
+}
+.lightbox-nav {
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+}
+.lb-prev { left: clamp(10px, 2.5vw, 24px) }
+.lb-next { right: clamp(10px, 2.5vw, 24px) }
+
+/* --- fix: foto lightbox tidak boleh menutupi tombol (klik X/panah/download) --- */
+.lightbox img {
+  pointer-events: none;
+}
+
+/* ==================================================================
+   KOREKSI HASIL VISUAL: hero galeri di-tengah + footer grid-area eksplisit
+   ================================================================== */
+/* --- hero galeri: judul & copy benar-benar center --- */
+.gallery-hero .gallery-hero-copy,
+.gallery-hero .gallery-hero-copy * {
+  text-align: center !important;
+  margin-left: auto;
+  margin-right: auto;
+}
+.gallery-hero .gallery-hero-copy .hero-subtitle { max-width: 52ch }
+
+/* --- footer: 3 kolom, deskripsi TEPAT di bawah brand, semua top-aligned --- */
+.site-footer .footer-main {
+  grid-template-areas:
+    "brand nav connect"
+    "tag    nav connect";
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, .9fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+}
+.site-footer .footer-main .footer-brand { grid-area: brand }
+.site-footer .footer-main > p           { grid-area: tag; order: 0 }
+.site-footer .footer-main > div:not(.footer-connect) { grid-area: nav }
+.site-footer .footer-main .footer-connect { grid-area: connect }
+@media (max-width: 900px) {
+  .site-footer .footer-main {
+    grid-template-areas:
+      "brand"
+      "tag"
+      "nav"
+      "connect";
+    grid-template-columns: 1fr;
+    grid-template-rows: none;
+  }
+}
+
+/* ==================================================================
+   KOREKSI FINAL — dropdown sejajar, pagination angka, panah premium,
+   highlight MOMEN SERU di bawah teks
+   ================================================================== */
+/* --- dropdown Halaman: wrapper flex, tinggi identik dropdown lain --- */
+.gallery-perpage {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  margin: 0;
+}
+.gallery-tools .gallery-perpage span {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1;
+}
+.gallery-tools .gallery-select,
+.gallery-tools .gallery-search {
+  height: 44px;
+  vertical-align: middle;
+}
+.gallery-perpage .gallery-select { height: 44px }
+
+/* --- pagination: angka selalu terlihat di dalam lingkaran/di samping --- */
+.gallery-pager { flex-wrap: wrap }
+.gallery-pageinfo {
+  min-width: 64px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.gallery-page-active {
+  display: inline-block;
+  min-width: 34px;
+  height: 34px;
+  line-height: 34px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff !important;
+  font-weight: 700;
+  text-align: center;
+  vertical-align: middle;
+}
+
+/* --- panah lightbox premium: SVG-grade via font ikon + center pas --- */
+.lightbox-nav {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .22);
+  background: rgba(20, 37, 26, .62);
+  color: #fff;
+  font-size: 0;                    /* buang glyph tipis ← → */
+  cursor: pointer;
+  display: grid !important;
+  place-items: center;
+  padding: 0;
+  box-sizing: border-box;
+  transition: background .2s, transform .15s;
+}
+.lightbox-nav:before {
+  content: '';
+  width: 18px;
+  height: 18px;
+  background: #fff;
+  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M15 4 7 12l8 8' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/></svg>") center/contain no-repeat;
+  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M15 4 7 12l8 8' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/></svg>") center/contain no-repeat;
+}
+.lightbox-nav.lb-next:before {
+  transform: scaleX(-1);
+}
+.lightbox-nav:hover { background: rgba(46, 125, 70, .85) }
+.lightbox-nav:active { transform: translateY(calc(-50% - 1px)) scale(.94) }
+.lightbox-x, .lightbox-dl {
+  display: grid !important;
+  place-items: center;
+  padding: 0;
+  box-sizing: border-box;
+}
+@media (max-width: 760px) {
+  .lightbox-nav { width: 42px; height: 42px }
+}
+
+/* --- MOMEN SERU Highlight: satu foto di bawah teks --- */
+.gh-highlight { margin-top: 22px; display: flex; justify-content: center; width: 100% }
+.gh-highlight .gh-hl {
+  margin: 0;
+  width: min(560px, 88%);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  position: relative;
+}
+.gh-highlight .gh-hl img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  display: block;
+}
+.gh-highlight .gh-hl figcaption {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  padding: 30px 16px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #fff;
+  background: linear-gradient(transparent, rgba(8, 13, 9, .65));
+}
+@media (max-width: 760px) {
+  .gh-highlight .gh-hl { width: 78%; }           /* 75–85% container mobile */
+}
+
+/* --- akar masalah "tombol mati": .gallery-hero-blur menciptakan stacking
+   context yang menutupi tombol lightbox (z-index 300 < blur layer). Pastikan
+   lightbox selalu paling atas, dan overlay hero tidak mencegat klik. --- */
+.gallery-hero-blur { z-index: auto; }
+.gallery-hero-blur::before { pointer-events: none; }
+.lightbox { z-index: 9999; }
+.lightbox-nav, .lightbox-x, .lightbox-dl { z-index: 10001; }
+
+/* ==================================================================
+   FIX HERO GALERI — satu kolom: teks di atas, foto Highlight di bawah,
+   tidak ada kolom foto samping, tidak ada ruang kosong bekas kolom
+   ================================================================== */
+.gallery-hero .hero-copy.gallery-hero-copy,
+.gallery-hero .hl-wrap,
+.gallery-hero .gh-highlight {
+  grid-column: 1 / -1 !important;
+  width: 100%;
+  max-width: none;
+}
+.gallery-hero {
+  display: block !important;
+}
+.gallery-hero .gh-highlight .gh-hl img {
+  background: var(--accent-soft);          /* area foto terlihat saat load */
+  min-height: 200px;
+  object-position: center;
+}
+/* pastikan section koleksi tidak menyisakan ruang kosong saat loading */
+.gallery-shell .section-wrap { min-height: 0 }

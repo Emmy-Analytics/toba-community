@@ -1,4 +1,4 @@
-﻿/* TOBA COMMUNITY – premium editorial content & interactions (bilingual via i18n.js)
+﻿/* TOBA COMMUNITY - premium editorial content & interactions (bilingual via i18n.js)
  Preserved: events filtering, merchandise filtering + demo cart, partnership form,
  toasts, gallery API glue, language re-render, reveal system.
  Added: editorial page compositions, parallax engine, croc-eye interaction. */
@@ -26,12 +26,12 @@ const photos = {
  ladies3: IMG + 'toba-056.jpg' /* Tobaladies Game 05 */
 };
 const events = [
- { date: 'SAB', month: 'weekly', year: '', title: 'TOBA Weekly Fun Game', type: 'Open Run', community: 'All Community', place: 'Brickhouse The East, Duren Sawit – Jakarta Timur', time: '18.00 – 20.00 WIB', img: photos.arena, memberOnly: true },
- { date: '06', month: 'DEC', year: '2026', title: 'Tobaladies Friendly Game', type: 'Friendly Game', community: 'Tobaladies', place: 'tbc', time: '15.00 – 17.00 WIB', img: photos.women },
- { date: '13', month: 'DEC', year: '2026', title: 'Tobadeli Sparring', type: 'Open Run', community: 'Tobadeli', place: 'tbc', time: '18.00 – 20.00 WIB', img: photos.men },
- { date: '18', month: 'JAN', year: '2027', title: 'TOBA 3x3 Day', type: 'Tournament', community: 'All Community', place: 'tbc', time: '08.00 – selesai', img: photos.court },
- { date: '24', month: 'JAN', year: '2027', title: 'Basketball Basics', type: 'Workshop', community: 'All Community', place: 'tbc', time: '10.00 – 12.00 WIB', img: photos.ball },
- { date: '07', month: 'FEB', year: '2027', title: 'Ladies Skill Session', type: 'Workshop', community: 'Tobaladies', place: 'tbc', time: '09.00 – 11.00 WIB', img: photos.team }
+ { date: 'SAB', month: 'weekly', year: '', title: 'TOBA Weekly Fun Game', type: 'Open Run', community: 'All Community', place: 'Brickhouse The East, Duren Sawit - Jakarta Timur', time: '18.00 - 20.00 WIB', img: photos.arena, memberOnly: true },
+ { date: '06', month: 'DEC', year: '2026', title: 'Tobaladies Friendly Game', type: 'Friendly Game', community: 'Tobaladies', place: 'tbc', time: '15.00 - 17.00 WIB', img: photos.women },
+ { date: '13', month: 'DEC', year: '2026', title: 'Tobadeli Sparring', type: 'Open Run', community: 'Tobadeli', place: 'tbc', time: '18.00 - 20.00 WIB', img: photos.men },
+ { date: '18', month: 'JAN', year: '2027', title: 'TOBA 3x3 Day', type: 'Tournament', community: 'All Community', place: 'tbc', time: '08.00 - selesai', img: photos.court },
+ { date: '24', month: 'JAN', year: '2027', title: 'Basketball Basics', type: 'Workshop', community: 'All Community', place: 'tbc', time: '10.00 - 12.00 WIB', img: photos.ball },
+ { date: '07', month: 'FEB', year: '2027', title: 'Ladies Skill Session', type: 'Workshop', community: 'Tobaladies', place: 'tbc', time: '09.00 - 11.00 WIB', img: photos.team }
 ];
 const products = [
  { name: 'Tobaladies Jersey', price: 299000, cat: 'Jersey', tone: 'pink' },
@@ -45,17 +45,17 @@ const products = [
 ];
 const money = n => 'Rp ' + n.toLocaleString('id-ID');
 const eventCard = e => { const place = e.place === 'tbc'? t('events.venue.tbc') : e.place; const month = e.month === 'weekly'? t('events.weekly') : e.month;
- return `<article class="event-card" data-category="${e.type} ${e.community}"><img src="${e.img}" alt="${t('ui.illust.basket')} – ${e.title}" loading="lazy"><div class="date-badge">${e.date}<small>${month} ${e.year}</small></div><div class="pad"><span class="tag">${e.type}</span><h3>${e.title}</h3><p>${place}<br>${e.time}</p><div class="meta"><span>${e.community}</span></div><button class="pill event-interest" data-event="${e.title}">${t('ui.interest')}</button></div></article>`; };
+ return `<article class="event-card" data-category="${e.type} ${e.community}"><img src="${e.img}" alt="${t('ui.illust.basket')} - ${e.title}" loading="lazy"><div class="date-badge">${e.date}<small>${month} ${e.year}</small></div><div class="pad"><span class="tag">${e.type}</span><h3>${e.title}</h3><p>${place}<br>${e.time}</p><div class="meta"><span>${e.community}</span></div><button class="pill event-interest" data-event="${e.title}">${t('ui.interest')}</button></div></article>`; };
 const eventScroller = cards => `<div class="event-scroll-wrap"><div class="event-grid events-scroll">${cards}</div></div>`;
 
-/* editorial facts block under the gallery – replaces flat info columns */
+/* editorial facts block under the gallery - replaces flat info columns */
 const infoEditorial = () => `<aside class="info-editorial"><div class="ie-lead"><p class="eyebrow">${t('info.eyebrow')}</p><h2>${t('info.h')}</h2><p>${t('info.p')}</p></div><dl class="ie-facts">
  <div class="ie-fact"><dt>${t('info.f1')}</dt><small>${t('info.f1s')}</small></div>
  <div class="ie-fact"><dt>${t('info.f2')}</dt><small>${t('info.f2s')}</small></div>
  <div class="ie-fact"><dt>${t('info.f3')}</dt><small>${t('info.f3s')}</small></div>
 </dl></aside>`;
 
-/* Prompt 9: closing CTA Gallery — singkat, santai, karakter TOBA.
+/* Prompt 9: closing CTA Gallery - singkat, santai, karakter TOBA.
    Section lama (LEBIH DARI SEKADAR FOTO + 3 fakta) dihapus total. */
 const galleryClosingCta = () => `<aside class="gallery-cta">
  <p class="eyebrow accent-orange">${t('cta.eyebrow')}</p>
@@ -63,9 +63,9 @@ const galleryClosingCta = () => `<aside class="gallery-cta">
  <p class="gallery-cta-p">${t('cta.p')}</p>
 </aside>`;
 
-/* Prompt 10: Photography Partner — hanya deretan logo, gaya sama dengan
+/* Prompt 10: Photography Partner - hanya deretan logo, gaya sama dengan
    deretan logo halaman Partnership (.hp-logos). Tanpa card, judul, atau CTA.
-   Konfigurasi partner asli di sini — ganti/ tambah lewat array di bawah. */
+   Konfigurasi partner asli di sini - ganti/ tambah lewat array di bawah. */
 const PHOTO_PARTNERS = [
  { name: 'D88 Sport Photography', logo: 'assets/img/d88 photographer.svg', url: 'https://www.instagram.com/d88sportphotography/' }
 ];
@@ -78,7 +78,7 @@ const photoPartnerCredit = () => `<aside class="photo-partner" aria-label="${t('
 </aside>`;
 const productCard = (p, i) => `<article class="product-card" data-category="${p.cat}"><div class="product-art ${p.tone}"><span class="product-word">${p.name.split(' ').slice(-1)[0].toUpperCase()}</span></div><div class="pad"><div class="product-name">${p.name}</div><div class="price-row"><span class="price">${money(p.price)}</span><button class="add-cart" data-product="${i}" aria-label="${t('merch.aria')} ${p.name}">+</button></div></div></article>`;
 
-/* ---------- HOME – cinematic scroll journey ---------- */
+/* ---------- HOME - cinematic scroll journey ---------- */
 /* Bagian 3: master geometry lapangan dipindah ke court-geometry.js
  (satu sumber untuk Intro, Home, Tobaladies, Tobadeli).
  PX, HH, HW, COURT_MARKINGS, courtSVG tetap tersedia sebagai const global. */
@@ -88,14 +88,14 @@ function home() {
 <section class="hero hero-home kinetic">
  <div class="hero-gradient-shift" aria-hidden="true"></div> <!-- Prompt 36: pergantian warna perlahan -->
  <div class="hero-atmosphere" aria-hidden="true" data-pointer-depth="7"></div>
- <!-- Prompt 54: cinematic photo collage – dokumentasi asli TOBA, layered editorial -->
+ <!-- Prompt 54: cinematic photo collage - dokumentasi asli TOBA, layered editorial -->
  <div class="hero-collage" aria-hidden="true">
  <figure class="hc-photo hc-a" data-cine-h="0.22"><img src="${photos.training}" alt="" loading="eager"></figure>
  <figure class="hc-photo hc-b" data-cine-h="0.38"><img src="${photos.women}" alt="" loading="lazy"></figure>
  <figure class="hc-photo hc-c" data-cine-h="0.55"><img src="${photos.men}" alt="" loading="lazy"></figure>
  <figure class="hc-photo hc-d" data-cine-h="0.7"><img src="${photos.arena}" alt="" loading="lazy"></figure>
  </div>
- <!-- Prompt 37-38: multiple SVG cutout composition – di dalam kolom head/body flow -->
+ <!-- Prompt 37-38: multiple SVG cutout composition - di dalam kolom head/body flow -->
  <div class="hero-cut-slideshow" id="heroCutShow" aria-hidden="true"></div>
  <div class="hero-head"><p class="hero-identity brand-wordmark" translate="no"><span class="id-toba">TOBA</span><span class="id-comm">COMMUNITY</span></p><small class="hero-sub-identity">${t('hero.identity.sub')}</small></div>
  <div class="hero-body">
@@ -184,7 +184,7 @@ function home() {
 <section class="cine-reviews" id="cineReviews" aria-label="${t('cine.reviews.aria')}">
  <div class="cine-rbg" aria-hidden="true">
  ${cinePhotos.map((p,i)=>`<div class="cine-rbg-img${i===0?' active':''}" style="background-image:url('${p}')"></div>`).join('')}
- <!-- Prompt 57: starfield canvas – partikel berlapis depth, twinkle halus -->
+ <!-- Prompt 57: starfield canvas - partikel berlapis depth, twinkle halus -->
  <div class="starfield-layer"><canvas id="tobaStars"></canvas></div>
  </div>
  <div class="cine-rbg-overlay" aria-hidden="true"></div>
@@ -196,11 +196,11 @@ function home() {
  <div class="cine-rcards" aria-live="polite"></div>
 </section>
 
-<!-- Prompt 69: section hijau "LANGSUNG DARI LAPANGAN" dihapus –
+<!-- Prompt 69: section hijau "LANGSUNG DARI LAPANGAN" dihapus -
  dokumentasinya sudah tampil di galeri bergerak di bawah -->
 
 <section class="section-wrap agenda-section"><div class="section-heading"><div><p class="eyebrow">${t('home.events.eyebrow')}</p><h2>${t('home.events.h')}</h2></div><a class="text-link" href="events.html">${t('home.events.link')}</a></div>
- <!-- Prompt 9: filter kategori agenda – sistem & label sama dengan halaman Events -->
+ <!-- Prompt 9: filter kategori agenda - sistem & label sama dengan halaman Events -->
  <div class="filters agenda-filters" id="agendaFilters">${t('events.filters').split('|').map((x, i) => `<button class="filter-btn ${i === 0? 'active' : ''}" data-filter="${x}">${x}</button>`).join('')}</div>
  <div class="event-grid" id="agendaGrid">${events.map(eventCard).join('')}</div>
 </section>
@@ -224,29 +224,29 @@ function home() {
 `
 }
 
-/* ---------- PROMPT 1-10 – CINEMATIC MODULE (namespace.cine-) ---------- */
+/* ---------- PROMPT 1-10 - CINEMATIC MODULE (namespace.cine-) ---------- */
 const cinePhotos = [photos.women, photos.men, photos.training, photos.women2, photos.arena, photos.game2];
 const cineRow1 = [photos.game2, photos.men, photos.women, photos.men2, photos.women3, photos.arena, photos.training, photos.women2];
 const cineRow2 = [photos.team, photos.women3, photos.hoop, photos.training, photos.ladies3, photos.men2, photos.ball, photos.floor, photos.women, photos.men, photos.game2]; /* Prompt 57: +3 foto agar kelompok cukup lebar untuk viewport */
 const cineRow3 = [photos.hoop, photos.ladies3, photos.ball, photos.floor, photos.men2, photos.team, photos.women, photos.game2];
-const cineReviews = []; /* isi dengan review asli berizin: {name:'–', text:'–'} – kosong = kartu disembunyikan, tidak ada data fiktif */
+const cineReviews = []; /* isi dengan review asli berizin: {name:'-', text:'-'} - kosong = kartu disembunyikan, tidak ada data fiktif */
 function cineRow(arr){
  const card = (src,i)=>`<figure class="cine-g-card"><img src="${src}" alt="${t('cine.gallery.alt')}" loading="lazy" onerror="this.parentElement.classList.add('cine-g-dead')"></figure>`;
  const seq = arr.map(card).join('');
- /* Prompt 30/42: spacer penutup di DALAM tiap seq – jarak antar-seq identik
+ /* Prompt 30/42: spacer penutup di DALAM tiap seq - jarak antar-seq identik
  dengan jarak antar-card, sehingga wrap modulo tidak menyisakan celah kosong.
- Prompt 42: tiap baris diberi 3 kelompok identik – satu kelompok terlalu
+ Prompt 42: tiap baris diberi 3 kelompok identik - satu kelompok terlalu
  pendek utk viewport lebar membuat sisi kanan kosong saat animasi berjalan;
  engine memakai kelompok pertama sebagai satuan loop (half). */
- /* Prompt 57: 4 kelompok identik per baris – kelompok foto pendek (row2
+ /* Prompt 57: 4 kelompok identik per baris - kelompok foto pendek (row2
  memakai foto landscape/kecil, lebar total < viewport) membuat sisi kanan
- kosong; menambah kelompok menjamin track total selalu > 2– viewport.
+ kosong; menambah kelompok menjamin track total selalu > 2- viewport.
  Semua kelompok urutan/lebar/gap identik? wrap modulo tetap seamless. */
  const grp = `<div class="cine-g-seq">${seq}</div>`;
  return grp + `<div class="cine-g-seq" aria-hidden="true">${seq}</div><div class="cine-g-seq" aria-hidden="true">${seq}</div><div class="cine-g-seq" aria-hidden="true">${seq}</div>`;
 }
 
-/* ---------- COMMUNITY PAGES – distinct editorial rhythm ---------- */
+/* ---------- COMMUNITY PAGES - distinct editorial rhythm ---------- */
 function communityPage(which) {
  const women = which === 'tobaladies';
  const name = women? 'TOBALADIES' : 'TOBADELI', tone = women? 'pink' : 'orange';
@@ -292,17 +292,14 @@ function communityPage(which) {
 <section class="section-wrap"><div class="callout"><div><p class="eyebrow">${t('comm.join.eyebrow')}</p><h3>${t('comm.join.h')}</h3><p class="lede">${t('comm.pill.d')}</p></div><a class="pill" href="partnership.html">${ctaJoin}</a></div></section>`
 }
 
-/* ---------- P25: FAQ – percakapan TOBA Assistant dipindah ke chatbot global
+/* ---------- P25: FAQ - percakapan TOBA Assistant dipindah ke chatbot global
  (script.js, modul TOBI). Yang tersisa di halaman Events: kartu info
  Weekly Fun Game. Tanpa bubble percakapan statis lagi. ---------- */
+/* Prompt 13: bagian Venue rutin (wfg-card) + FAQ + tabel kegiatan dihapus
+   dari halaman Events. Data jadwal tetap ada di i18n.js (faq.wfg.*, faq.chat.*)
+   dan tetap dipakai chatbot TOBI — hanya komponen tampilannya dihapus. */
 function faqSection() {
- const wfg = [1,2,3,4,5,6,7].map(i => `<div class="ie-fact"><dt>${t('faq.wfg.item'+i)}</dt><dd>${t('faq.wfg.v'+i)}</dd></div>`).join('');
- return `
-<section class="section-wrap faq-wrap"><div class="faq-grid">
- <div class="faq-head"><p class="eyebrow">${t('faq.eyebrow')}</p><h2>${t('faq.h')}</h2><p class="lede">${t('faq.lede')}</p>
- <div class="wfg-card"><h3>${t('faq.wfg.h')}</h3><dl class="ie-facts">${wfg}</dl><p class="wfg-note"><small>${t('faq.wfg.pricing.note')}</small></p></div>
- </div>
-</div></section>`;
+ return '';
 }
 
 /* ---------- TOBALADIES storyline + founder (editorial) ----------
@@ -321,7 +318,7 @@ function ladiesStory() {
 </div></section>`
 }
 
-/* ---------- EVENTS – editorial timeline + preserved filters ---------- */
+/* ---------- EVENTS - editorial timeline + preserved filters ---------- */
 function eventsPage() {
  const labels = t('events.filters').split('|');
  return `
@@ -329,28 +326,42 @@ function eventsPage() {
  <div class="page-hero" style="padding:0;grid-template-columns:1fr"><div class="photo-frame img-reveal" data-parallax="0.05"><img src="${photos.arena}" alt="${t('ui.illust.court')}"></div></div></section>
 <section class="section-wrap"><div class="filters" id="eventFilters">${labels.map((x, i) => `<button class="filter-btn ${i === 0? 'active' : ''}" data-filter="${x}">${x}</button>`).join('')}</div>
  <div class="event-grid events-scroll" id="eventGrid">${events.map(eventCard).join('')}</div>
- <div class="venue-note" style="margin-top:28px"><strong>${t('events.note.strong')}</strong> ${t('events.note')}<a class="venue-link" href="https://www.gelora.id/v/brickhouse" target="_blank" rel="noreferrer">Brickhouse The East, Duren Sawit</a>${t('events.note2')}</div></section>${faqSection()}`
+ <div class="event-location" id="eventLocation">
+ <div class="event-location-map">
+  <iframe title="Lokasi Brickhouse The East, Duren Sawit - Google Maps"
+   src="https://maps.google.com/maps?q=brickhouse%20the%20east%20duren%20sawit&z=16&output=embed"
+   loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+   allowfullscreen></iframe>
+ </div>
+ <div class="event-location-info">
+  <p class="eyebrow accent-orange">LOKASI</p>
+  <h2>Brickhouse The East, Duren Sawit</h2>
+  <p class="event-location-addr">Jl. Radin Inten II, Duren Sawit, Jakarta Timur</p>
+  <a class="pill" href="https://www.google.com/maps/place/brickhouse+the+east+duren+sawit/data=!4m2!3m1!1s0x2e698d00550cb987:0xa95be3ee86524fc7" target="_blank" rel="noopener noreferrer">Lihat Lokasi</a>
+ </div>
+</div></section>`
 }
 
-/* ---------- MERCH – product focus, preserved filters + cart ---------- */
+/* ---------- MERCH - product focus, preserved filters + cart ---------- */
 function merchPage() {
  const labels = t('merch.filters').split('|');
  return `
 <section class="hero section-wrap" style="min-height:auto"><div class="hero-copy"><p class="eyebrow">${t('home.merch.eyebrow')}</p><h1>TOBA<br><span class="accent-orange">MERCH.</span></h1><p class="hero-subtitle">${t('merch.hero.lede')}</p></div></section>
 <section class="section-wrap merch-page-wrap"><div class="filters" id="productFilters">${labels.map((x, i) => `<button class="filter-btn ${i === 0? 'active' : ''}" data-filter="${x}">${x}</button>`).join('')}<button class="pill cart-toggle" id="toggleCart" type="button" aria-expanded="false">${t('merch.bag')} <span id="cartCount">0</span></button></div>
  <div class="product-grid" id="productGrid">${products.map(productCard).join('')}</div>
- <!-- Prompt 22: isi keranjang (qty –, hapus, total otomatis) -->
+ <!-- Prompt 22: isi keranjang (qty -, hapus, total otomatis) -->
  <div class="cart-box" id="cartBox" hidden aria-live="polite"></div>
- <!-- Prompt 23: order card – terpisah proporsional dari produk terakhir -->
+ <!-- Prompt 23: order card - terpisah proporsional dari produk terakhir -->
  <div class="order-card"><div class="order-copy"><p class="eyebrow accent-orange">${t('merch.order.eyebrow')}</p><h3>${t('merch.order.h')}</h3><p class="lede">${t('merch.order.d')}</p><p class="order-note"><small>${t('merch.hero.lede')}</small></p></div><div class="order-actions"><button class="pill order-cta" id="checkoutWA" type="button">${t('merch.order.cta')}</button><button class="pill secondary" id="orderScrollTop" type="button" onclick="document.getElementById('productGrid').scrollIntoView({behavior:'smooth'})">${t('merch.order.cta2')}</button></div></div>
 </section>`
 }
 
-/* ---------- GALLERY – editorial, live API ---------- */
+/* ---------- GALLERY - editorial, live API ---------- */
 function renderGalleryPageShell() {
  const labels = t('gallery.filters').split('|');
  const phOpts = t('gallery.ph.all');
- const perOpts = [12, 24].map(n => `<option value="${n}"${n === 12 ? ' selected' : ''}>${n}</option>`).join('');
+ /* Foto/hal: 12/24/50/100 — default 100 (terlihat lebih banyak sekaligus). */
+ const perOpts = [12, 24, 50, 100].map(n => `<option value="${n}"${n === 100 ? ' selected' : ''}>${n}</option>`).join('');
  const searchHint = t('gallery.search.hint');
  return `
 <section class="gallery-hero-blur">
@@ -360,20 +371,13 @@ function renderGalleryPageShell() {
     <h1 class="gallery-hero-title" id="galleryHeroTitle" title="${t('gallery.hero.hint')}">${t('gallery.hero.h1')} <span class="gh-accent" data-gh-accent>${t('gallery.hero.h2')}</span></h1>
     <p class="hero-subtitle">${t('gallery.hero.lede.live')}</p>
    </div>
-   <!-- Five Interactive Glass Highlight Panels — centered horizontal swap carousel -->
-   <div class="hl-wrap">
-    <div class="hl-carousel" id="hlCarousel" role="listbox" aria-label="${t('gallery.hero.eyebrow')}"></div>
-    <div class="hl-arrows">
-     <button class="hl-arrow hl-arrow-l" id="hlPrev" type="button" aria-label="${t('hl.prev')}">‹</button>
-     <button class="hl-arrow hl-arrow-r" id="hlNext" type="button" aria-label="${t('hl.next')}">›</button>
-    </div>
-   </div>
+   <!-- MOMEN SERU Highlight: satu foto dinamis (API, acak dari terbaru)
+        DI BAWAH teks. Daftar foto samping (broken image/alt text) dihapus. -->
+   <div class="gh-highlight" id="ghHighlight" aria-live="polite"></div>
  </section>
 </section>
-<section class="gallery-featured" id="galleryFeatured" hidden>
- <div class="section-wrap wide"><div class="gf-head"><p class="eyebrow accent-orange">${t('gallery.featured.eyebrow')}</p><h2>${t('gallery.featured.h')}</h2></div>
- <div class="gf-grid" id="gfGrid"></div></div>
-</section>
+ <!-- section Momen Pilihan (5 foto kanan + label) dihapus: grid koleksi
+      di bawah sudah menampilkan semua foto; judul hero dipindah ke tengah -->
 <section class="gallery-shell"><div class="section-wrap wide" style="padding-top:clamp(28px,4vh,56px)">
  <div class="filters filters-scroll" id="galleryFilters">${labels.map((x, i) => `<button class="filter-btn ${i === 0? 'active' : ''}" data-filter="${x}">${x}</button>`).join('')}</div>
  <div class="gallery-tools">
@@ -382,7 +386,7 @@ function renderGalleryPageShell() {
     <p class="gallery-search-hint">${searchHint}</p>
    </div>
    <select class="gallery-select" id="galleryPhotographer" aria-label="${t('gallery.ph.all')}"><option value="">${phOpts}</option></select>
-   <label class="gallery-perpage" id="galleryPerPageWrap"><span>${t('gallery.perpage')}</span><select class="gallery-select gallery-select-sm" id="galleryPerPage" aria-label="${t('gallery.perpage')}">${perOpts}</select></label>
+   <label class="gallery-perpage" id="galleryPerPageWrap"><span>Halaman</span><select class="gallery-select gallery-select-sm" id="galleryPerPage" aria-label="Halaman">${perOpts}</select></label>
  </div>
  <div class="gallery-meta"><p class="gallery-count" id="galleryCount" aria-live="polite"></p></div>
  <div id="galleryStatus"></div><div class="gallery-grid" id="galleryGrid"></div>
@@ -395,7 +399,7 @@ function renderGalleryPageShell() {
  <div class="venue-note" style="margin-top:35px">${t('gallery.hero.lede')}</div></div>${galleryClosingCta()}${photoPartnerCredit()}</section>`
 }
 
-/* ---------- PARTNERSHIP – simple premium – cinematic sports ---------- */
+/* ---------- PARTNERSHIP - simple premium - cinematic sports ---------- */
 function partnershipPage() {
  const pImg = 'assets/img/partnership/';
  return `
@@ -544,7 +548,7 @@ document.addEventListener('click', e => {
 const menuToggle = document.getElementById('menuToggle'), nav = document.getElementById('mainNav');
 const backdrop = document.createElement('div');
 backdrop.className = 'nav-backdrop';
-/* the scrollable middle of the drawer – head + footer stay fixed */
+/* the scrollable middle of the drawer - head + footer stay fixed */
 nav.querySelector('.mega')?.classList.add('drawer-scroll');
 document.body.appendChild(backdrop);
 
@@ -574,7 +578,7 @@ menuToggle.addEventListener('click', () => {
  document.body.style.overflow = open? 'hidden' : '';
  backdrop.classList.toggle('show', open);
  if (open) {
- /* the mega markup renders as the drawer accordion – always visible */
+ /* the mega markup renders as the drawer accordion - always visible */
  const megaMenu = document.getElementById('megaMenu');
  if (megaMenu) megaMenu.hidden = false;
  nav.querySelector('.drawer-close')?.focus();
@@ -606,7 +610,7 @@ nav.querySelectorAll('a').forEach(a => a.addEventListener('click', closeNav));
 /* Escape also closes the drawer */
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && nav.classList.contains('open')) { closeNav(); menuToggle.focus() } });
 
-/* PROMPT 2 Mobile Flip: orientasi berubah saat drawer terbuka – nav-scroll
+/* PROMPT 2 Mobile Flip: orientasi berubah saat drawer terbuka - nav-scroll
  menyesuaikan ulang lewat resize; tidak ada yang tertutup header/CTA. */
 window.addEventListener('orientationchange', () => {
  if (nav.classList.contains('open')) {
@@ -643,11 +647,11 @@ function setFilterButtons() {
 }
 setFilterButtons();
 /* Prompt 9 / Task 3: semua filter (events, agenda, merch) kini pakai
- setFilterButtons() di atas — satu mekanisme, re-bind aman setelah re-render. */
+ setFilterButtons() di atas - satu mekanisme, re-bind aman setelah re-render. */
 
 /* ---------- P22: keranjang belanja + checkout WhatsApp ----------
  Nomor WA resmi TOBA yang sudah ada di konfigurasi (footer): 6281285704946.
- Tidak ada klaim pembayaran/pesanan – hanya template pesan rapi ke admin. */
+ Tidak ada klaim pembayaran/pesanan - hanya template pesan rapi ke admin. */
 const TOBA_WA = '6281285704946';
 let cart = []; /* {p: product, qty: n} */
 const cartTotal = () => cart.reduce((s, l) => s + l.p.price * l.qty, 0);
@@ -659,7 +663,7 @@ function renderCartUI() {
  if (!cart.length) { box.innerHTML = `<p class="cart-empty">${t('merch.empty')}</p>`; return; }
  box.innerHTML = cart.map((l, i) => `
  <div class="cart-line">
- <div class="cart-info"><strong>${l.p.name}</strong><span>${money(l.p.price)} – ${l.qty} = <b>${money(l.p.price * l.qty)}</b></span></div>
+ <div class="cart-info"><strong>${l.p.name}</strong><span>${money(l.p.price)} - ${l.qty} = <b>${money(l.p.price * l.qty)}</b></span></div>
  <div class="cart-qty">
  <button type="button" class="cart-step" data-cart-step="-1" data-cart-line="${i}" aria-label="-">-</button>
  <span>${l.qty}</span>
@@ -733,7 +737,7 @@ Terima kasih!
 
  window.open(waUrl, '_blank', 'noopener');
 });
-/* Prompt 9/21: "Kembali ke atas" dihapus dari semua halaman – guard agar error tidak muncul jika markup sisa */
+/* Prompt 9/21: "Kembali ke atas" dihapus dari semua halaman - guard agar error tidak muncul jika markup sisa */
 document.getElementById('backTop')?.addEventListener('click', e => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }) });
 
 /* ---------- live gallery: fetch after render (preserved) ---------- */
@@ -840,7 +844,7 @@ window.addEventListener('resize', () => { if (!pTick &&!reduceMotion) { pTick = 
 initParallax();
 
 /* ---------- kinetic typography: per-line reveal (scoped by.kinetic parent) ----------
- Splits only the hero H1s into masked lines – headings stay semantic (H1/H2). */
+ Splits only the hero H1s into masked lines - headings stay semantic (H1/H2). */
 function initKinetic() {
  if (reduceMotion) return;
  document.querySelectorAll('.kinetic h1,.kinetic.hero-subtitle').forEach(node => {
@@ -895,7 +899,7 @@ initPointerScene();
 initFaq();
 
 /* =====================================================================
- PROMPT 54-55 – CINEMATIC SCROLL ENGINE – hero collage drifts RIGHT
+ PROMPT 54-55 - CINEMATIC SCROLL ENGINE - hero collage drifts RIGHT
  as the user scrolls (no hijack: pure rAF + scrollY). Layer speeds come
  from data-cine-h (0=still, 1=fast). Reduced-motion skips everything.
  ===================================================================== */
@@ -947,7 +951,7 @@ initMerchTilt();
 
 
 /* =====================================================================
- PROMPT 57 – STARFIELD ENGINE – cinematic depth particles (canvas)
+ PROMPT 57 - STARFIELD ENGINE - cinematic depth particles (canvas)
  ===================================================================== */
 (function starfield(){
  if (document.body.dataset.page!== 'home') return;
@@ -1018,20 +1022,20 @@ initMerchTilt();
 })();
 
 /* =====================================================================
- HERO SVG CUTOUT — CENTER STAGE PLAYER CAROUSEL (redesign 2026-11)
+ HERO SVG CUTOUT - CENTER STAGE PLAYER CAROUSEL (redesign 2026-11)
  =====================================================================
  Konsep visual baru: PLAYER CUTOUT CENTER STAGE.
- • SATU pemain utama besar di tengah (main), dua pemain preview lebih
+ . SATU pemain utama besar di tengah (main), dua pemain preview lebih
  kecil (~50%) di kiri & kanan sebagai depth/preview.
- • Satu sistem index + satu timer autoplay (~4.5s), looping tanpa jeda.
- • Swipe (mobile) & drag (desktop) mengganti pemain; interaksi manual
+ . Satu sistem index + satu timer autoplay (~4.5s), looping tanpa jeda.
+ . Swipe (mobile) & drag (desktop) mengganti pemain; interaksi manual
  mereset timer autoplay.
- • GROUP PHOTO slideshow landscape terpisah — timer sendiri (7s).
- • BOLA BASKET tetap elemen persisten + modul fisika interaktif lama
+ . GROUP PHOTO slideshow landscape terpisah - timer sendiri (7s).
+ . BOLA BASKET tetap elemen persisten + modul fisika interaktif lama
  (.hero-cut-img.cut-ball) tidak disentuh.
  Arsitektur:
  - renderPlayerCarousel() : 1 sumber DOM (stage.tier-main/left/right)
- - applyCarousel() : transform/opacity by tier — smooth, loop
+ - applyCarousel() : transform/opacity by tier - smooth, loop
  - startPlayerAuto/stopPlayerAuto : SATU timer autoplay pemain
  - groupTimer : SATU timer slideshow grup (7s)
  - restartHeroCut() : kompatibel event 'toba:langchange'
@@ -1046,9 +1050,9 @@ initMerchTilt();
  if (!box) return;
  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
- /* ---- GOOGLE SHEETS API (api=hero, JSONP) — TIDAK DIUBAH ---- */
+ /* ---- GOOGLE SHEETS API (api=hero, JSONP) - TIDAK DIUBAH ---- */
  const HERO_API = 'https://script.google.com/macros/s/AKfycbxgx0kHXRa7uR3PuADKiEgvs_sLHp0U9UbxHsxkPwWl9kjlCZnQWa6iZBa1NW9tjrcLvg/exec';
- const HERO_CACHE_KEY = 'tobaHeroCache.v4';
+ const HERO_CACHE_KEY = 'tobaHeroCache.v5';
  const HERO_CACHE_TTL = 5 * 60 * 1000;
 
  function heroCacheRead() {
@@ -1065,18 +1069,49 @@ initMerchTilt();
  }
 
  let heroJsonp = null;
- function heroFetchApi(cb) {
- const cached = heroCacheRead();
- if (cached) { cb(cached, 'cache'); return; }
- if (heroJsonp) { clearTimeout(heroJsonp.timeout); heroJsonp.script.remove(); heroJsonp = null; }
- const old = document.getElementById('tobaHeroJsonp'); if (old) old.remove();
- const script = document.createElement('script');
- script.id = 'tobaHeroJsonp';
- script.src = HERO_API + '?api=hero&callback=tobaHeroCallback';
- heroJsonp = { script: script, timeout: setTimeout(() => { heroJsonp = null; cb(null, 'timeout'); }, 15000) };
- script.onerror = () => { heroJsonp = null; cb(null, 'network'); };
- document.body.appendChild(script);
- }
+
+  function heroFetchApi(cb) {
+    heroApiDone = cb;
+    // Cache hanya digunakan sebagai cadangan jika API gagal.
+    const cached = heroCacheRead();
+
+    if (heroJsonp) {
+      clearTimeout(heroJsonp.timeout);
+      heroJsonp.script.remove();
+      heroJsonp = null;
+    }
+
+    const old = document.getElementById('tobaHeroJsonp');
+    if (old) old.remove();
+
+    const script = document.createElement('script');
+    script.id = 'tobaHeroJsonp';
+
+    // Timestamp membantu mencegah respons API lama dari cache browser.
+    script.src = HERO_API + '?api=hero&callback=tobaHeroCallback&_=' + Date.now();
+
+    heroJsonp = {
+      script: script,
+      timeout: setTimeout(() => {
+        if (!heroJsonp || heroJsonp.script !== script) return;
+
+        heroJsonp = null;
+        script.remove();
+        cb(cached, 'cache-fallback');
+      }, 15000)
+    };
+
+    script.onerror = () => {
+      if (!heroJsonp || heroJsonp.script !== script) return;
+
+      clearTimeout(heroJsonp.timeout);
+      heroJsonp = null;
+      script.remove();
+      cb(cached, 'cache-fallback');
+    };
+
+    document.body.appendChild(script);
+  }
 
  let heroImageRequestId = 0;
  function heroFetchSvg(photoId) {
@@ -1137,7 +1172,7 @@ initMerchTilt();
 
  let heroApiDone = null;
 
- /* preload + validasi gambar; gagal load → dibuang */
+ /* preload + validasi gambar; gagal load ? dibuang */
  function validatePhotos(list, cb) {
  if (!list ||!list.length) { cb([]); return; }
  let left = list.length;
@@ -1216,7 +1251,13 @@ initMerchTilt();
  groupBox.appendChild(img);
  return img;
  });
- nodes.forEach((img, i) => { img.style.opacity = i === 0? '1' : '0'; });
+ nodes.forEach((img, i) => {
+ img.decoding = 'async';
+ /* FIX foto grup Karel: gambar gagal load tidak boleh bikin slideshow
+ kosong — onerror memindahkan fokus ke foto berikutnya yang valid. */
+ img.addEventListener('error', () => { img.style.opacity = '0'; }, { once: true });
+ img.style.opacity = i === 0? '1' : '0';
+ });
  if (reduce || nodes.length < 2) return;
  function rotateGroup() {
  const prev = groupIndex;
@@ -1294,6 +1335,9 @@ initMerchTilt();
  const at = k => playerSources[((idx + k) % n + n) % n];
 
  stage.innerHTML = '';
+ /* FIX foto Karel: foto tier yang gagal dimuat dari Drive tidak boleh
+ tinggal kosong — beri error handler agar kelas cut-on tetap di-set
+ pada foto yang berhasil, dan stage tidak kehilangan tier utamanya. */
  const tiers = [
  { src: at(-1), cls: 'tier-side tier-left' },
  { src: at(0), cls: 'tier-main' },
@@ -1301,9 +1345,10 @@ initMerchTilt();
  ];
  const showAll = n >= 3;
  tiers.forEach((t, pos) => {
- if (!showAll && pos!== 1) return; /* <3 foto → hanya main */
+ if (!showAll && pos!== 1) return; /* <3 foto ? hanya main */
  const el = makePlayerNode(t.src);
  el.classList.add(...t.cls.split(' '));
+ el.addEventListener('error', () => { el.classList.add('img-failed'); }, { once: true });
  if (t.cls === 'tier-main') el.classList.add('cut-on');
  else if (!instant) requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('cut-on')));
  else el.classList.add('cut-on');
@@ -1357,7 +1402,7 @@ initMerchTilt();
 
  /* ---------- DATA SOURCES: lokal dulu, API Sheets menyusul ---------- */
  function buildLocal() {
- /* preload SVG lokal bisa belum selesai di first paint – retry sampai
+ /* preload SVG lokal bisa belum selesai di first paint - retry sampai
  aset siap (biasanya <1s, aset sudah dipreload oleh cache[]) */
  const okImg = i => i && i.complete && i.naturalWidth > 0;
  const localPlayers = PLAN
@@ -1371,14 +1416,14 @@ initMerchTilt();
  if (!localPlayers.length ||!localGroups.length) {
  if (buildLocal.tries === undefined) buildLocal.tries = 0;
  if (++buildLocal.tries < 40) { setTimeout(buildLocal, 250); return; }
- console.warn('[TOBA Hero] aset lokal belum siap – tampilkan apa adanya');
+ console.warn('[TOBA Hero] aset lokal belum siap - tampilkan apa adanya');
  }
  buildLocal.tries = 0;
  /* FIX bug "gambar grup baru muncul setelah refresh": kalau grup lokal
- masih belum siap tapi pemain sudah, render yang ada dulu – lalu pantau
+ masih belum siap tapi pemain sudah, render yang ada dulu - lalu pantau
  image yang belum selesai dan render ulang begitu grup siap. Tanpa ini,
  group slideshow dirender kosong dan hanya pulih setelah API (bisa 15s+
- atau gagal) – refresh manual jadi satu-satunya jalan keluar. */
+ atau gagal) - refresh manual jadi satu-satunya jalan keluar. */
  if (!localGroups.length && localPlayers.length) {
  const pending = PLAN.filter(p => p.type === 'group')
 .map(p => cache[p.file]).filter(i => i &&!okImg(i));
@@ -1415,7 +1460,7 @@ initMerchTilt();
  resetPlayerAuto();
  console.info('[TOBA Hero] carousel memuat', players.length, 'pemain dari Google Sheets');
  } else if (list.some(p => p.type === 'BALL')) {
- /* hanya bola baru dari API → refresh bola saja */
+ /* hanya bola baru dari API ? refresh bola saja */
  renderPlayerCarousel();
  }
  }
@@ -1428,16 +1473,16 @@ initMerchTilt();
  if (list && list.length) {
  validatePhotos(list, ok => {
  if (ok.length) prepareApiPhotos(ok);
- else console.warn('[TOBA Hero] gambar API gagal dimuat — tetap pakai aset lokal');
+ else console.warn('[TOBA Hero] gambar API gagal dimuat - tetap pakai aset lokal');
  });
  } else {
- console.warn('[TOBA Hero] API tidak merespons — tetap pakai aset lokal');
+ console.warn('[TOBA Hero] API tidak merespons - tetap pakai aset lokal');
  }
  });
  }
 
  /* ---- kompatibilitas pergantian bahasa ('toba:langchange') ----
- re-render bahasa membangun ulang DOM home → elemen lama hilang.
+ re-render bahasa membangun ulang DOM home ? elemen lama hilang.
  restartHeroCut(): stop semua timer, ambil elemen BARU, render ulang.
  Timer listener dipasang SEKALI di luar (tidak bertambah). */
  function restartHeroCut() {
@@ -1471,7 +1516,7 @@ initMerchTilt();
 
  startComposition();
 
- /* hemat resource: tab tersembunyi → timer berhenti; kembali → lanjut */
+ /* hemat resource: tab tersembunyi ? timer berhenti; kembali ? lanjut */
  document.addEventListener('visibilitychange', () => {
  if (document.hidden) { stopPlayerAuto(); clearTimeout(groupTimer); groupTimer = 0; }
  else {
@@ -1510,7 +1555,7 @@ initMerchTilt();
  }
 })();
 
-/* ---------- P11/P12: marquee TOBA APPAREL – kalimat seamless, warna orange.
+/* ---------- P11/P12: marquee TOBA APPAREL - kalimat seamless, warna orange.
  Dibangun di sini (bukan inline HTML) supaya tiap item identik: loop modulo
  tanpa celah, teks tidak pernah terpotong di tengah kalimat. ---------- */
 (function marqueeApparel(){
@@ -1540,7 +1585,7 @@ initMerchTilt();
 })();
 
 /* =====================================================================
- PROMPT 1-10 – CINEMATIC ENGINE – namespace.cine-, lifecycle-controlled
+ PROMPT 1-10 - CINEMATIC ENGINE - namespace.cine-, lifecycle-controlled
  All loops are IntersectionObserver-gated, rAF-driven, and cleaned up.
  Marquee/gallery never mutate DOM; position accumulates continuously so
  a pause/resume never causes a jump. Reduced-motion disables everything.
@@ -1555,7 +1600,7 @@ initMerchTilt();
  const cineRev = sec('.cine-reviews');
 
  /* ---------- SHARED STATE ---------- */
- const tracks = []; /* {el, dir, speed, pos, half} – marquee + gallery rows */
+ const tracks = []; /* {el, dir, speed, pos, half} - marquee + gallery rows */
  const vis = new Map(); /* section element -> visible flag */
  let lastT = 0, rafId = 0;
  const clamp = (v,a,b)=>Math.min(b,Math.max(a,v));
@@ -1567,7 +1612,7 @@ initMerchTilt();
  const seq = tr.el.querySelector('.cine-g-seq,.cine-m-item');
  if (!seq) return;
  /* Prompt 42/43: ukur pitch penuh satu kelompok (lebar + gap antar-seq),
- bukan hanya scrollWidth – scrollWidth bisa meleset bila font belum
+ bukan hanya scrollWidth - scrollWidth bisa meleset bila font belum
  siap / gambar belum render, dan itulah penyebab celah kosong di
  baris kedua & pada titik pergantian kelompok marquee. */
  
@@ -1600,16 +1645,16 @@ initMerchTilt();
  tracks.forEach(tr => {
  if (!tr.half) measureTrack(tr);
  if (!tr.half || tr.paused) return;
- /* Prompt 42/43: re-measure ketika viewport/font berubah – half yang
+ /* Prompt 42/43: re-measure ketika viewport/font berubah - half yang
  basi membuat wrap melompat atau menyisakan celah kosong */
  /* re-measure sekali setelah window 'load' (font & gambar siap) dan
- saat lebar viewport berubah – half basi membuat wrap menyisakan celah */
+ saat lebar viewport berubah - half basi membuat wrap menyisakan celah */
  if (!cineEngine._measured || tr._remW!== window.innerWidth) {
  tr._remW = window.innerWidth; measureTrack(tr);
  }
  if (!(vis.get(tr.section))) return; /* hanya saat section terlihat */
  any = true;
- /* pos selalu naik (akumulator unsigned) – tanda arah hanya di transform,
+ /* pos selalu naik (akumulator unsigned) - tanda arah hanya di transform,
  sehingga wrap modulo tetap seamless untuk kedua arah */
  tr.pos += (tr.speed * dt) * (tr.speedMul || 1) * (1 + Math.abs(scrollBoost) * (tr.isMarquee?.5 :.15));
  /* wrap around half-width? seamless, tanpa lompatan */
@@ -1659,7 +1704,7 @@ initMerchTilt();
  }
 
  /* ================================================================
- PROMPT 7 – CINEMATIC FADE BG + FLOATING REVIEWS
+ PROMPT 7 - CINEMATIC FADE BG + FLOATING REVIEWS
  Crossfade timer gagal-aman: foto gagal diload dilewati, rotasi tak
  pernah berhenti permanen, tanpa rekur antar pergantian.
  ================================================================ */
@@ -1673,7 +1718,7 @@ initMerchTilt();
  const cardsBox = cineRev.querySelector('.cine-rcards');
  const valid = (cineReviews||[]).filter(r => r && r.name && r.text);
 
- /* review cards: hanya dirender jika ada data asli – tanpa placeholder palsu */
+ /* review cards: hanya dirender jika ada data asli - tanpa placeholder palsu */
  let cards = [];
  if (valid.length && cardsBox) {
  cardsBox.innerHTML = valid.map((r,i) =>
@@ -1718,7 +1763,7 @@ initMerchTilt();
  }
 
  /* ================================================================
- REVIEWS FRONTEND – Google Sheets (endpoint deployment yang sama
+ REVIEWS FRONTEND - Google Sheets (endpoint deployment yang sama
  dengan Hero/Gallery). Published: JSONP GET api=reviews (callback
  tobaReviewsCallback, shape terverifikasi: success/total/reviews[]
  dengan displayName, group, reviewText, rating, publishedAt).
@@ -1730,7 +1775,7 @@ initMerchTilt();
  const sec = document.getElementById('cineReviews');
  if (!sec) return;
 
- /* modal review – dibuat sekali, dirender ke body (di luar section) */
+ /* modal review - dibuat sekali, dirender ke body (di luar section) */
  if (!document.getElementById('reviewModalWrap')) {
  document.body.insertAdjacentHTML('beforeend', `
  <div id="reviewModalWrap" hidden>
@@ -1797,7 +1842,7 @@ initMerchTilt();
  card.querySelector('blockquote').textContent = review.text;
 
  card.querySelector('figcaption').textContent =
- review.name + (review.group? ' – ' + review.group : '');
+ review.name + (review.group? ' - ' + review.group : '');
  }
 
  // Animasi independen untuk setiap posisi
@@ -1829,7 +1874,7 @@ initMerchTilt();
  if (queue.length > 1) {
  setTimeout(rotateReview, 6500 + slotIndex * 650);
  }
- }, 800 + slotIndex * 700); /* PROMPT 6: jeda antar-bubble 0.5–0.8s */
+ }, 800 + slotIndex * 700); /* PROMPT 6: jeda antar-bubble 0.5-0.8s */
  });
 
 
@@ -1929,7 +1974,7 @@ initMerchTilt();
  function measureTracksAll(){ tracks.forEach(measureTrack); wake(); }
 
  /* ================================================================
- PROMPT 56 – GALLERY INTERAKSI – drag/swipe + image preview lightbox
+ PROMPT 56 - GALLERY INTERAKSI - drag/swipe + image preview lightbox
  Drag menggeser track (pointer events), auto-motion lanjut setelah
  lepas. Klik foto membuka lightbox premium (close: X, backdrop, Esc,
  navigasi prev/next + arrow keys). Touch swipe tidak mengganggu
@@ -1970,7 +2015,7 @@ initMerchTilt();
  if (!dragging) return;
  dragging = false;
  track.classList.remove('dragging');
- /* auto-motion continues naturally on next rAF – pos already synced */
+ /* auto-motion continues naturally on next rAF - pos already synced */
  };
  track.addEventListener('mousedown', down);
  window.addEventListener('mousemove', move, { passive: true });
@@ -1978,7 +2023,7 @@ initMerchTilt();
  track.addEventListener('touchstart', down, { passive: true });
  track.addEventListener('touchmove', move, { passive: false });
  track.addEventListener('touchend', up, { passive: true });
- /* klik foto – buka preview (kecuali itu adalah drag) */
+ /* klik foto - buka preview (kecuali itu adalah drag) */
  track.addEventListener('click', e => {
  if (moved) { moved = false; return; }
  const card = e.target.closest('.cine-g-card');
@@ -2062,11 +2107,11 @@ initMerchTilt();
 })();
 
 /* =====================================================================
- PROMPT – INTERACTIVE BASKETBALL (easter egg physics)
+ PROMPT - INTERACTIVE BASKETBALL (easter egg physics)
  Bola basket cutout (.hero-cut-img.cut-ball) di Hero menjadi objek
  fisika ringan: tap = bounce, drag = ikut pointer, lepas = lempar
  (velocity gesture), gravity + bounce + friction natural, rotasi
- mengikuti momentum. Tanpa canvas, tanpa library – DOM + rAF saja.
+ mengikuti momentum. Tanpa canvas, tanpa library - DOM + rAF saja.
  Area gerak DIBATASI ke stage foto (.hero-cut-slideshow) sehingga
  bola tidak mungkin menutupi CTA, navbar, teks, atau Music Player.
  prefers-reduced-motion? bola tetap statis (modul tidak aktif).
@@ -2080,7 +2125,7 @@ initMerchTilt();
  let ballEl = null;
 
  /* bola dirender asinkron oleh modul komposisi? poll sampai ada.
- Node bola bisa DIGANTI saat API Sheets mengadopsi foto – re-bind bila
+ Node bola bisa DIGANTI saat API Sheets mengadopsi foto - re-bind bila
  node aktif tidak lagi terhubung ke dokumen. */
  let tries = 0;
  const find = setInterval(() => {
@@ -2121,7 +2166,7 @@ initMerchTilt();
  const apply = () => {
  if (!ballEl.isConnected) { running = false; cancelAnimationFrame(rafId); return; }
  /* CSS menempatkan bola via right/bottom; transform harus RELATIF
- dari posisi layout itu – offsetLeft/Top mengabaikan transform */
+ dari posisi layout itu - offsetLeft/Top mengabaikan transform */
  const baseX = ballEl.offsetLeft + ballEl.offsetWidth / 2;
  const baseY = ballEl.offsetTop + ballEl.offsetHeight / 2;
  ballEl.style.setProperty('--bx', (x - baseX) + 'px');
@@ -2153,7 +2198,7 @@ initMerchTilt();
  if (y >= floor - 0.5) vx *= FRICTION;
  vrot *= 0.985;
 
- /* IDLE: kalau hampir diam, drift/bounce kecil berkala –
+ /* IDLE: kalau hampir diam, drift/bounce kecil berkala -
  bola tidak pernah "stuck" di satu posisi */
  if (Math.abs(vx) < MIN_IDLE_V && Math.abs(vy) < MIN_IDLE_V && y >= floor - 2) {
  idleTimer++;
@@ -2205,6 +2250,9 @@ initMerchTilt();
  });
  ballEl.addEventListener('pointermove', e => {
  if (!dragging || e.pointerId!== pointerId) return;
+ /* Prompt-fix drag stuck: pindahkan koordinat pada SETIAP move,
+    jangan bergantung ke output fisika frame agar bola mengikuti pointer
+    secara responsif; velX/velY dihitung di sini agar lemparan terasa. */
  const p = toLocal(e), now = performance.now();
  const dt = Math.max(now - lastT, 1);
  /* rotasi mengikuti gerakan horizontal drag (momentum) */
@@ -2229,6 +2277,13 @@ initMerchTilt();
  ballEl.addEventListener('pointerup', release);
  ballEl.addEventListener('pointercancel', release);
  ballEl.addEventListener('lostpointercapture', release);
+ /* Prompt-fix drag stuck: pastikan pointer capture dilepas lewat fungsi
+    resmi setelah drag selesai supaya gerakan tetap lancar dan tidak ada
+    pointer yang "nyangkut" pada bola. */
+ const originalRelease = release;
+ ballEl.addEventListener('pointerup', e => {
+ try { ballEl.releasePointerCapture(e.pointerId); } catch (_) {}
+ });
 
  /* TAP (tanpa drag berarti): bounce responsif ke atas */
  let downT = 0, downCX = 0, downCY = 0;
@@ -2254,14 +2309,14 @@ initMerchTilt();
 
 
 /* =====================================================================
- TOBA AI ASSISTANT (TOBI) – GLOBAL FLOATING CHATBOT
+ TOBA AI ASSISTANT (TOBI) - GLOBAL FLOATING CHATBOT
  Satu instance global untuk semua halaman (di-inject via JS, bukan HTML).
  - Launcher: maskot buaya setengah badan mengintip dari tepi kanan
  (aset existing: assets/crocodile-head-trans.png), peek-a-boo anim,
  drag VERTIKAL sepanjang tepi kanan, klik = buka chat.
  - Panel: header + area percakapan + suggested questions + input.
- - Knowledge base: matcher lokal terhadap i18n.js faq.chat.q1–q7 /
- a1–a7 (jawaban resmi TOBA, dua bahasa). Tanpa AI provider.
+ - Knowledge base: matcher lokal terhadap i18n.js faq.chat.q1-q7 /
+ a1-a7 (jawaban resmi TOBA, dua bahasa). Tanpa AI provider.
  - Persistensi posisi via localStorage + validasi bounds + re-clamp
  saat resize; default kembali ke posisi awal.
  - Music player (#tobaMusicRoot, z-index 9990) TIDAK disentuh; TOBI
@@ -2277,7 +2332,7 @@ initMerchTilt();
  const REDUCE = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
  /* ---------- FAQ knowledge base: matcher kata kunci vs faq.chat.* ----------
- Semua jawaban HANYA dari string resmi i18n.js – tidak ada info tambahan. */
+ Semua jawaban HANYA dari string resmi i18n.js - tidak ada info tambahan. */
  const FAQ_KEYS = [
  ['faq.chat.a1', ['belum pernah','baru pertama','pemula','langsung join','first time','never joined','show up','newbie','start']],
  ['faq.chat.a2', ['biaya','harga','rp','rupiah','berapa','cost','price','fee','bayar','tarif','50','30']],
@@ -2299,7 +2354,7 @@ initMerchTilt();
  return null;
  }
 
- /* ---------- improvement 4+: konteks FAQ – ingat topik & jawaban singkat ----------
+ /* ---------- improvement 4+: konteks FAQ - ingat topik & jawaban singkat ----------
  "iya/boleh/mau" setelah jawaban FAQ melanjutkan topik yang sama;
  "belum" setelah pertanyaan pengalaman? arahkan ke FAQ pertama. */
  let faqPendingQuestion = null; /* faq.chat.qN terakhir yang dijawab */
@@ -2317,10 +2372,10 @@ initMerchTilt();
  ['tobadeli.html', ['tobadeli','deli','tim laki']],
  ['game.html', ['game','mini game','main game']]
  ];
- let lastTopic = null; /* index FAQ 1–7 yang terakhir dijawab */
+ let lastTopic = null; /* index FAQ 1-7 yang terakhir dijawab */
  function tobiReply(msg){
  const q = msg.toLowerCase().trim();
- /* FAQ knowledge base dulu – pertanyaan FAQ harus dijawab, bukan diarahkan */
+ /* FAQ knowledge base dulu - pertanyaan FAQ harus dijawab, bukan diarahkan */
  let hit = tobiAnswer(q);
  /* navigasi halaman hanya jika bukan pertanyaan FAQ */
  if (!hit) for (const [page, words] of PAGE_HINTS) {
@@ -2355,7 +2410,7 @@ initMerchTilt();
  const root = document.createElement('div');
  root.id = 'tobiRoot';
  root.innerHTML = `
- <button class="tobi-launcher" id="tobiLauncher" type="button" aria-label="TOBI – buka chat" aria-expanded="false">
+ <button class="tobi-launcher" id="tobiLauncher" type="button" aria-label="TOBI - buka chat" aria-expanded="false">
   <span class="tobi-peek"><img src="${AVATAR}" alt="" draggable="false"></span>
  </button>
  <button class="tobi-dismiss" id="tobiDismiss" type="button" aria-label="Sembunyikan TOBI">×</button>
@@ -2367,7 +2422,7 @@ initMerchTilt();
  <strong id="tobiName">TOBI</strong>
  <small><span class="tobi-dot" aria-hidden="true"></span><span id="tobiSub">Toba Assistant</span><span class="tobi-sep" aria-hidden="true">·</span><span id="tobiStatus"></span></small>
  </div>
- <button class="tobi-head-btn" id="tobiMinimize" type="button" aria-label="Minimize chat">–</button>
+ <button class="tobi-head-btn" id="tobiMinimize" type="button" aria-label="Minimize chat">-</button>
  <button class="tobi-head-btn" id="tobiClose" type="button" aria-label="Tutup chat">x</button>
  </header>
  <div class="tobi-log" id="tobiLog" role="log" aria-live="polite"></div>
@@ -2485,7 +2540,7 @@ initMerchTilt();
     sessionStorage.removeItem(OPEN_KEY);
     setTimeout(showBalloon, 300);
   }
- /* ---------- Prompt 12: variasi template – pilih acak, tidak berulang dua kali ---------- */
+ /* ---------- Prompt 12: variasi template - pilih acak, tidak berulang dua kali ---------- */
  const lastPick = {};
  function pickVar(cat, keys){
  const opts = keys.map(k => { try { return t(k); } catch(_) { return ''; } }).filter(Boolean);
@@ -2502,7 +2557,7 @@ initMerchTilt();
  posisi disimpan di localStorage dan animasi keluar-masuk tepi dimatikan. */
  let posY = null, posX = null, userPlaced = false;
  /* Task 6: balloon greeting dihitung dari bounding box launcher (kiri/kanan),
- dan top dari posY aktual — bukan CSS statis yang bisa tertinggal di posisi lama. */
+ dan top dari posY aktual - bukan CSS statis yang bisa tertinggal di posisi lama. */
  function placeBalloonTop(){
  const r = launcher.getBoundingClientRect();
  balloon.style.top = Math.max(8, r.top) + 'px';
@@ -2590,7 +2645,7 @@ initMerchTilt();
  const pw = panel.offsetWidth || 320;
  let top = posY - 40;
  top = Math.min(Math.max(top, 12), Math.max(12, window.innerHeight - ph - 12));
- /* pilih sisi: launcher di setengah kanan layar → panel di kirinya; sebaliknya kanan */
+ /* pilih sisi: launcher di setengah kanan layar ? panel di kirinya; sebaliknya kanan */
  let left;
  const anchorCx = r.left + r.width / 2;
  if (anchorCx > window.innerWidth / 2) left = r.left - pw - 10;
@@ -2602,8 +2657,8 @@ initMerchTilt();
  panel.style.right = 'auto';
  }
 
- /* Task 1: tombol glass × hanya muncul setelah pengguna berinteraksi
- dengan avatar (klik atau mulai drag) — tidak tampil saat halaman dibuka. */
+ /* Task 1: tombol glass ? hanya muncul setelah pengguna berinteraksi
+ dengan avatar (klik atau mulai drag) - tidak tampil saat halaman dibuka. */
  /* Task 1 + Task 2: tombol glass disembunyikan permanen saat TOBI di-hide,
  refresh halaman juga tidak memunculkannya kembali (cek HIDE_KEY). */
  function revealDismiss(){
@@ -2615,14 +2670,14 @@ initMerchTilt();
  positionDismiss();
  }
  }
- /* drag launcher – pointer events (mouse + touch), 2 axis; klik vs drag dibedakan */
+ /* drag launcher - pointer events (mouse + touch), 2 axis; klik vs drag dibedakan */
  let drag = null;
  launcher.addEventListener('pointerdown', e => {
  if (e.button!== undefined && e.button!== 0) return;
  drag = { startX: e.clientX, startY: e.clientY, top0: posY, left0: posX === null? defaultX() : posX, moved: false };
  launcher.classList.add('dragging');
  clearTimeout(peekIdleTimer);
- revealDismiss(); /* mulai interaksi → tombol glass muncul dekat avatar */
+ revealDismiss(); /* mulai interaksi ? tombol glass muncul dekat avatar */
  try { launcher.setPointerCapture(e.pointerId); } catch(_){}
  });
  launcher.addEventListener('pointermove', e => {
@@ -2648,13 +2703,13 @@ initMerchTilt();
  const wasDrag = drag.moved;
  drag = null;
  launcher.classList.remove('dragging');
- revealDismiss(); /* klik/drag avatar → tombol glass muncul (Task 1) */
+ revealDismiss(); /* klik/drag avatar ? tombol glass muncul (Task 1) */
  if (wasDrag) { userPlaced = true; savePos(); positionDismiss(); positionPanel(); } /* Prompt 14: mode User-Placed */
  else toggleChat(); /* klik tanpa drag? toggle */
  }
  launcher.addEventListener('pointerup', endDrag);
  launcher.addEventListener('pointercancel', () => { if (drag) { drag = null; launcher.classList.remove('dragging'); } });
- /* touch: hanya drag – halaman tetap bisa discroll karena touch-action pada CSS */
+ /* touch: hanya drag - halaman tetap bisa discroll karena touch-action pada CSS */
  launcher.addEventListener('click', e => { if (drag && drag.moved) e.preventDefault(); });
 
  window.addEventListener('resize', () => {
@@ -2699,7 +2754,7 @@ initMerchTilt();
  peekIdleTimer = setTimeout(() => { balloon.hidden = true; }, 4200);
  });
  }
- /* Balloon interaktif: klik greeting beraksi (mis. "Tebak emoji yuk!") →
+ /* Balloon interaktif: klik greeting beraksi (mis. "Tebak emoji yuk!") ?
  buka chatbot & langsung mulai permainannya. */
  balloon.addEventListener('click', () => {
  const act = balloon.dataset.act;
@@ -2708,7 +2763,7 @@ initMerchTilt();
  delete balloon.dataset.act;
  try { sessionStorage.setItem('tobi.greetAction', act); } catch(_){}
  toggleChat(true);
- /* welcome sudah jalan → aksi diproses langsung di sini; kalau belum, welcome engine membacanya */
+ /* welcome sudah jalan ? aksi diproses langsung di sini; kalau belum, welcome engine membacanya */
  if (window.tobiPersona && window.tobiPersona.startGame) {
  setTimeout(() => { try { if (sessionStorage.getItem('tobi.greetAction')) { sessionStorage.removeItem('tobi.greetAction'); addMsg(window.tobiPersona.startGame(act), 'bot'); } } catch(_){} }, 600);
  }
@@ -2731,7 +2786,7 @@ initMerchTilt();
  showBalloon();
  }
  }, 45000);
- /* sapaan pertama per sesi browser — TIDAK muncul saat TOBI di-hide (Task 4) */
+ /* sapaan pertama per sesi browser - TIDAK muncul saat TOBI di-hide (Task 4) */
  setTimeout(() => {
  if (localStorage.getItem(HIDE_KEY) === '1') return;
  if (!sessionStorage.getItem(OPEN_KEY)) { sessionStorage.setItem(OPEN_KEY, '1'); showBalloon(); }
@@ -2769,13 +2824,13 @@ initMerchTilt();
  typing(true);
  setTimeout(() => {
  typing(false);
- /* 0) PERSONA ENGINE (Prompt 7) – nama pengunjung, typo/slang, jadwal
+ /* 0) PERSONA ENGINE (Prompt 7) - nama pengunjung, typo/slang, jadwal
  resmi Tobadeli & Tobaladies, partnership, percakapan santai.
  Menangani dulu; jika null? small talk lama & FAQ engine tetap jalan. */
  const persona = (window.tobiPersona && window.tobiPersona.handle(msg)) || null;
  if (persona) {
  const elP = addMsg(persona, 'bot');
- /* Prompt 7: jawaban JOIN → link klik-langsung ke Form Gabung TOBA
+ /* Prompt 7: jawaban JOIN ? link klik-langsung ke Form Gabung TOBA
  (modal #joinModal di homepage, tombol #joinCtaBtn di halaman lain). */
  if (window.tobiPersona.lastIntent === 'join') {
  const link = document.createElement('a');
@@ -2800,7 +2855,7 @@ initMerchTilt();
  renderChips(); /* PROMPT 9: chips kontekstual juga setelah balasan persona */
  return;
  }
- /* 1) small talk & konteks dulu – jawaban friendly, bukan FAQ mentah */
+ /* 1) small talk & konteks dulu - jawaban friendly, bukan FAQ mentah */
  const small = (typeof window.tobiSmallTalk === 'function')? window.tobiSmallTalk(msg) : null;
  if (small) { addMsg(small, 'bot'); return; }
  /* 2) FAQ / navigasi / fallback engine lama */
@@ -2818,7 +2873,7 @@ initMerchTilt();
  }
  return;
  }
- /* 3) fallback ramah – variasi, tidak template kaku */
+ /* 3) fallback ramah - variasi, tidak template kaku */
  const q0 = msg.toLowerCase();
  if (/\bbasket(ball)?\b/.test(q0)) {
  addMsg(t('tobi.basket.1'), 'bot');
@@ -2833,7 +2888,7 @@ initMerchTilt();
 
  form.addEventListener('submit', e => { e.preventDefault(); send(input.value); });
 
- /* suggested questions (Prompt 7): contextual chips dari persona engine –
+ /* suggested questions (Prompt 7): contextual chips dari persona engine -
  bervariasi per konteks; klik chip = kirim pertanyaan lewat pipeline normal
  (persona? small talk? FAQ) supaya jadwal & partnership juga terjawab. */
  function renderChips(){
@@ -2845,7 +2900,7 @@ initMerchTilt();
  chips.addEventListener('click', e => {
  const b = e.target.closest('.tobi-chip'); if (!b) return;
  /* Task 8: chip Partnership / Form Kolaborasi membuka langsung halaman
- partnership di section form resmi (#partnerForm) — URL asli, bukan Google Form palsu */
+ partnership di section form resmi (#partnerForm) - URL asli, bukan Google Form palsu */
  if (b.dataset.link) {
  addMsg(b.dataset.send, 'user'); input.value = '';
  typing(true);
@@ -2867,7 +2922,7 @@ initMerchTilt();
  });
 
  /* ---------- open / close panel ----------
- Riwayat chat TIDAK dibersihkan saat panel ditutup – percakapan tetap
+ Riwayat chat TIDAK dibersihkan saat panel ditutup - percakapan tetap
  utuh saat dibuka lagi, dan welcome TIDAK dikirim ulang. */
  function toggleChat(force){
  open = force!== undefined? force :!open;
@@ -2880,7 +2935,7 @@ initMerchTilt();
  if (open) {
  positionPanel();
  if (!log.childElementCount) {
- /* Prompt 7: first chat – TOBI kenalan & tanya nama dulu (persona engine).
+ /* Prompt 7: first chat - TOBI kenalan & tanya nama dulu (persona engine).
  Jika persona belum siap, fallback ke welcome lama. Welcome hanya
  sekali; tidak dikirim ulang saat panel dibuka kembali. */
  if (window.tobiPersona) window.tobiPersona.welcome(addMsg, t);
@@ -2918,7 +2973,7 @@ initMerchTilt();
  root.querySelector('#tobiSub').textContent = t('tobi.sub');
  statusEl.textContent = t('tobi.status');
  launcher.setAttribute('aria-label', t('tobi.aria'));
- panel.setAttribute('aria-label', t('tobi.name') + ' – ' + t('tobi.sub'));
+ panel.setAttribute('aria-label', t('tobi.name') + ' - ' + t('tobi.sub'));
  input.placeholder = t('tobi.ph');
  if (open) renderChips();
  /* balloon yang sedang tampil: teks ikut bahasa baru (greeting pendek),
@@ -2942,7 +2997,7 @@ initMerchTilt();
  loadPos();
  restoreBtn.addEventListener('click', restoreTobi);
 
- /* Task 1: saat halaman pertama dibuka, tombol glass × TIDAK terlihat —
+ /* Task 1: saat halaman pertama dibuka, tombol glass ? TIDAK terlihat -
  hanya muncul setelah avatar diklik / di-drag (revealDismiss). */
  const dismissBtn0 = root.querySelector('#tobiDismiss');
  if (dismissBtn0) dismissBtn0.style.display = 'none';
@@ -2960,21 +3015,21 @@ initMerchTilt();
 })();
 
 /* =====================================================================
- TOBI CONVERSATION ENGINE – friendly, contextual, small talk
+ TOBI CONVERSATION ENGINE - friendly, contextual, small talk
  (MASTER PROMPT: mascot interaction, greeting, conversational intel)
  =====================================================================
  Catatan bahasa: QA di browser tanpa localStorage 'toba-lang'=id
  memakai default EN (konsisten dengan seluruh situs, default EN).
- Greeting pendek memakai TOBI_GREETINGS di i18n.js – mengikuti
+ Greeting pendek memakai TOBI_GREETINGS di i18n.js - mengikuti
  documentElement.lang, jadi tetap berganti bersama language switch.
- – SHORT GREETINGS via 'toba:tobiGreet' event (listener di i18n.js,
+ - SHORT GREETINGS via 'toba:tobiGreet' event (listener di i18n.js,
  per bahasa, tanpa pengulangan berturut-turut)? balloon mascot pendek.
- – CONTEXT: riwayat intent + slot (nama topik, minat gabung, pengalaman)
+ - CONTEXT: riwayat intent + slot (nama topik, minat gabung, pengalaman)
 ? jawaban singkat seperti "iya/belum/mau" tetap nyambung.
- – SMALL TALK intents: sapaan, kabar, siapa TOBI, terima kasih, oke,
- rasa takut/pemula/jauh, ketertarikan – dengan variasi jawaban.
- – FAKTA hanya dari faq.chat.* (biaya, jadwal, lokasi, member, daftar)
- – tidak pernah mengarang harga/jadwal.
+ - SMALL TALK intents: sapaan, kabar, siapa TOBI, terima kasih, oke,
+ rasa takut/pemula/jauh, ketertarikan - dengan variasi jawaban.
+ - FAKTA hanya dari faq.chat.* (biaya, jadwal, lokasi, member, daftar)
+ - tidak pernah mengarang harga/jadwal.
  ===================================================================== */
 (function tobiConversation(){
  if (window.__tobiConv) return; /* anti duplikat listener/engine */
@@ -3032,7 +3087,7 @@ initMerchTilt();
  },
  who: {
  id: ['Hai! Aku TOBI, asisten virtual TOBA Community. Aku bisa bantu kamu cari info kegiatan, jadwal main, biaya, dan cara gabung!'],
- en: ['Hi! I\'m TOBI, the virtual assistant of TOBA Community – schedules, fees, and how to join!']
+ en: ['Hi! I\'m TOBI, the virtual assistant of TOBA Community - schedules, fees, and how to join!']
  },
  howru: {
  id: ['Aku baik, siap nemenin kamu ngobrol soal basket! Kamu sendiri gimana?','Kabar aku mantap! Kamu gimana?'],
@@ -3040,7 +3095,7 @@ initMerchTilt();
  },
  thanks: {
  id: ['Sama-sama! Senang bisa bantu kamu.','Anytime! Kalau ada lagi, panggil aja ya.','Siap! Semoga makin semangat mainnya.'],
- en: ['You\'re welcome! Happy to help.','Anytime! Ping me again.','Got it – happy hooping.']
+ en: ['You\'re welcome! Happy to help.','Anytime! Ping me again.','Got it - happy hooping.']
  },
  ok: {
  id: ['Siap! Kalau ada yang mau ditanyain lagi, panggil TOBI aja.','Oke! Sampai jumpa di lapangan.'],
@@ -3056,7 +3111,7 @@ initMerchTilt();
  },
  scared: {
  id: ['Relate banget! Datang pertama kali memang bisa bikin canggung. Kalau mau, aku bantu jelaskan dulu suasana dan kegiatan TOBA.','Tenang, anak TOBA ramah kok. Kamu bisa datang bareng teman dulu kalau lebih nyaman.'],
- en: ['Totally relatable! First visits can feel awkward – want me to walk you through the vibe first?','Don\'t worry, TOBA folks are friendly. You can bring a friend too.']
+ en: ['Totally relatable! First visits can feel awkward - want me to walk you through the vibe first?','Don\'t worry, TOBA folks are friendly. You can bring a friend too.']
  },
  far: {
  id: ['Oh begitu. Kamu dari daerah mana? Kita bisa coba cek informasi lokasi kegiatan yang tersedia.','Jauh memang tantangan. Kalau kebetulan lewat Jakarta Timur, sesi Sabtu malam jadi pilihan yang pas.'],
@@ -3071,8 +3126,8 @@ initMerchTilt();
  en: ['Nice! First time with TOBA or joined before? The signup button on this page works anytime too.']
  },
  yes: {
- id: ['Mantap! Ada yang spesifik mau ditanyain – jadwal, biaya, atau cara daftar?','Oke! Aku bantu jelaskan dari jadwal dulu ya.'],
- en: ['Awesome! Anything specific – schedule, fees, or how to sign up?','Cool! Let me start with the schedule then.']
+ id: ['Mantap! Ada yang spesifik mau ditanyain - jadwal, biaya, atau cara daftar?','Oke! Aku bantu jelaskan dari jadwal dulu ya.'],
+ en: ['Awesome! Anything specific - schedule, fees, or how to sign up?','Cool! Let me start with the schedule then.']
  },
  no: {
  id: ['Oke, nggak masalah. Kalau nanti berubah pikiran, aku di sini.'],
@@ -3125,13 +3180,13 @@ initMerchTilt();
 
 
 /* =====================================================================
- TOBI PERSONA ENGINE v2 — REVISI PROMPT 7
- (perkenalan singkat, prioritas intent — identity paling atas,
+ TOBI PERSONA ENGINE v2 - REVISI PROMPT 7
+ (perkenalan singkat, prioritas intent - identity paling atas,
  anti-repetisi, gaya Gen Z natural, session name memory)
 
  JADWAL RESMI (KOREKSI):
- Tobadeli = Kamis, 20.00–22.00 WIB
- Tobaladies = SABTU, 18.00–20.00 WIB (bukan Minggu lagi)
+ Tobadeli = Kamis, 20.00-22.00 WIB
+ Tobaladies = SABTU, 18.00-20.00 WIB (bukan Minggu lagi)
  ===================================================================== */
 (function tobiPersonaEngineV2(){
  if (window.__tobiPersonaLoaded) return;
@@ -3140,7 +3195,7 @@ initMerchTilt();
  const isId = () => document.documentElement.lang!== 'en';
  const NAME_KEY = 'tobi.name';
  const DELI = 'Tobadeli', LADIES = 'Tobaladies';
- const JAM_DELI = '20.00–22.00 WIB', JAM_LADIES = '18.00–20.00 WIB';
+ const JAM_DELI = '20.00-22.00 WIB', JAM_LADIES = '18.00-20.00 WIB';
  const HARI_DELI = 'Kamis', HARI_LADIES = 'Sabtu';
 
  /* ---------- session context ---------- */
@@ -3150,11 +3205,11 @@ initMerchTilt();
 
  /* ---------- variasi tanpa berulang (global: tidak sama dengan 6 jawaban terakhir) ----------
  Ditambah TONE MODE (Adaptive Persona): gaya bahasa TOBI mengikuti gaya
- pengunjung — formal / santai / playful — dari riwayat pesan terakhir. */
+ pengunjung - formal / santai / playful - dari riwayat pesan terakhir. */
  let tone = 'casual'; /* 'formal' | 'casual' | 'playful' */
  function detectTone(q, raw){
  const s = q.trim();
- /* formal: kata baku/sopan/proses/komersial — cek SEBELUM playful */
+ /* formal: kata baku/sopan/proses/komersial - cek SEBELUM playful */
  if (/(selamat (pagi|siang|sore|malam)|saya (ingin|mau|ingin mengetahui|mohon)|apakah|informasi mengenai|mohon|prosedur|terima kasih atas|dapatkah|bisakah|mengenai|kesempatan kerja sama|terbuka untuk|dengan hormat|kegiatan komunitas|latihan( yang)?|jika berkenan|ingin mengetahui)/i.test(s)){
  return 'formal';
  }
@@ -3164,7 +3219,7 @@ initMerchTilt();
  }
  function pick(cat, arr){
  if (!arr ||!arr.length) return '';
- /* jika ada varian formal utk kategori ini & tone formal → pakai itu */
+ /* jika ada varian formal utk kategori ini & tone formal ? pakai itu */
  if (tone === 'formal' && arr._formal && arr._formal.length){
  let s2 = Math.floor(Math.random() * arr._formal.length);
  for (let k2 = 0; k2 < 6; k2++){
@@ -3227,9 +3282,9 @@ initMerchTilt();
  return diff <= 2;
  }
 
- /* ---------- INTENT — urutan array = prioritas (identity paling atas) ---------- */
+ /* ---------- INTENT - urutan array = prioritas (identity paling atas) ---------- */
  const INTENTS = [
- /* 1. IDENTITY — harus paling atas, tidak boleh tertimpa keyword lain */
+ /* 1. IDENTITY - harus paling atas, tidak boleh tertimpa keyword lain */
  { id:'whoami', re:/^(kamu siapa|siapa kamu|kamu apa|ini siapa|siapa sih kamu|lu siapa|kamu ini siapa|kamu orang|kamu bot|kamu ai|kamu robot)[\s?!.]*$/i },
  { id:'whoami', re:/^(siapa|apa) (kamu|ini|tobi)\b[\s?!.]*$/i },
  { id:'whoami', re:/^(kamu siapa|siapa kamu|who are you)[\s?!.]*$/i },
@@ -3238,7 +3293,7 @@ initMerchTilt();
  { id:'aboutToba', re:/(informasi mengenai|bertanya mengenai|tentang kegiatan|kegiatan toba|tentang komunitas|informasi.*(toba|komunitas))/i, need:/(toba|komunitas|kegiatan)/i },
  { id:'aboutToba', re:/^(toba itu apa|toba apa|apa itu toba|toba itu komunitas apa|kenalan sama toba|ceritain toba|toba community itu|komunitas toba itu apa)/i },
  { id:'aboutToba', re:/^(apa|apaan) (itu )?toba[\s?!.]*$/i },
- /* quick reply "Mau kenalan sama TOBA!" → pengenalan komunitas, BUKAN ngobrol santai */
+ /* quick reply "Mau kenalan sama TOBA!" ? pengenalan komunitas, BUKAN ngobrol santai */
  { id:'aboutToba', re:/(mau kenalan sama toba|kenalan sama toba|mau kenal toba|mau kenalan sama komunitas)/i },
 
  /* 2. GREETING */
@@ -3264,14 +3319,14 @@ initMerchTilt();
  { id:'pindah', re:/(baru pindah|pindah ke jakarta|baru di jakarta|pindahan|new to jakarta)/i },
  { id:'sukaBasket', re:/(suka basket|penggemar basket|basket dari kecil|hobi basket|nonton basket)/i },
 
- /* 5. SCHEDULE — kontekstual, kata "jadwal/kapan/main" wajib kecuali follow-up */
+ /* 5. SCHEDULE - kontekstual, kata "jadwal/kapan/main" wajib kecuali follow-up */
  { id:'schedBoth', re:/(jadwal latihan|jadwal main|jadwal basket|jadwal.*(toba|komunitas)|latihan( yang)?|jadwalnya|schedule)/i },
  { id:'schedLadies', re:/(tobaladies|cewek|cwe|ceweknya|perempuan|women|ladies|female)/i, need:/(jadwal|kapan|jam|hari|main|latihan|sesi|waktu|schedule|when|kpan|dlm|weekend)/i },
  { id:'schedDeli', re:/(tobadeli|cowok|cwo|cowoknya|laki|pria|men|male|deli)/i, need:/(jadwal|kapan|jam|hari|main|latihan|sesi|waktu|schedule|when|kpan|dlm)/i },
  { id:'schedThisWeek', re:/(minggu ini|week ini|this week|ada main|besok main|weekend ada main)/i },
  { id:'schedFollowUp', re:/^(kalau cowok|kalau cewek|cowok|cewek|yang cowok|yang cewek|cowoknya|ceweknya|kalau laki|kalau perempuan|yang deli|yang ladies|laki[\s!.?]*|perempuan[\s!.?]*)[\s?!.]*$/i },
 
- /* 6–9. JOIN (Form Gabung TOBA, bukan Partnership!) / Pricing / Location / Membership */
+ /* 6-9. JOIN (Form Gabung TOBA, bukan Partnership!) / Pricing / Location / Membership */
  { id:'join', re:/(cara daftar|gimana daftar|cara gabung|gimana gabung|mau daftar|mau gabung|mau masuk|bisa gabung|bisa ikut|ikut dong|mau ikut|cara ikut|mau masuk komunitas|bergabung|mau bergabung|how to join|cara masuk|mau jadi member|mau jadi anggota|jadi member|daftar member|mau daftar member|want to join|i want to join|ikut fun game|mau ikut fun game|ikut fun game|daftar tobaladies|daftar tobadeli|mau ikut tobaladies|mau ikut tobadeli|ikut tobaladies|ikut tobadeli|daftar anggota|ikut latihan|ikut basket|ikut main|yang mana)/i },
  { id:'funGame', re:/(info fun game|fun game info|apa itu fun game|what is fun game|fun game)/i },
  { id:'pricing', re:/(biaya|harga|berapa|bayar|bayarnya|cost|price|fee|tarif|rupiah|rp|gratis|free|menanyakan biaya|biaya kegiatan)/i },
@@ -3283,7 +3338,7 @@ initMerchTilt();
  { id:'beginner', re:/(belum jago|nggak jago|tidak jago|pemula|masih belajar|baru belajar|dribble|belum bisa main|nggak bisa main|nggak bisa basket|tidak bisa basket|amateur|beginner|belum pernah main)/i },
  { id:'confidence',re:/(takut|ragu|gugup|nervous|afraid|kurang percaya diri|percaya diri)/i },
 
- /* 11. PARTNERSHIP — kolaborasi, sparing, event, sponsor (BEDA dari join) */
+ /* 11. PARTNERSHIP - kolaborasi, sparing, event, sponsor (BEDA dari join) */
  { id:'partnership', re:/(kolaborasi|collab|kerja sama|kerjasama|partnership|sponsor|sponsorship|mitra|proposal|brand|apparel|clothing|event bareng|bikin event|media partner|support toba|dukung toba|kerja bareng|sparring|sparing|friendly match|event crew|table official|wasit|butuh wasit|butuh crew|butuh table|komunitas lain|punya komunitas)/i },
 
  /* 12. EVENT & activities */
@@ -3321,7 +3376,7 @@ initMerchTilt();
  return null;
  }
 
- /* ---------- JAWABAN (ID) — gaya Gen Z natural, singkat dulu ---------- */
+ /* ---------- JAWABAN (ID) - gaya Gen Z natural, singkat dulu ---------- */
  const A = {
  whoami: [
  'Aku TOBI! Teman ngobrol dari TOBA. Soal komunitas, jadwal main, atau cara gabung, tanya aja yaa!',
@@ -3340,11 +3395,11 @@ initMerchTilt();
  ] }
  ],
  aboutToba: [
- 'TOBA itu Tongkrongan Basket — komunitas basket di Jakarta Timur. Tempat ketemu teman main baru, latihan, dan ikut kegiatan bareng. Kita punya Tobaladies dan Tobadeli. Mau aku ceritain kegiatan kita?',
+ 'TOBA itu Tongkrongan Basket - komunitas basket di Jakarta Timur. Tempat ketemu teman main baru, latihan, dan ikut kegiatan bareng. Kita punya Tobaladies dan Tobadeli. Mau aku ceritain kegiatan kita?',
  'TOBA itu komunitas basket di Jakarta Timur! Tempat cari teman main, latihan, dan ikut kegiatan bareng.',
  'TOBA itu tongkrongan basket di Duren Sawit sekitarnya. Ada dua kelompok, ' + LADIES + ' dan ' + DELI + '.',
  'Komunitas basket Jakarta Timur! Kegiatannya dari Weekly Fun Game sampai latihan skill rutin.',
- /* variasi saat quick reply sama dipilih lagi — informasi lanjutan, bukan jawaban sama */
+ /* variasi saat quick reply sama dipilih lagi - informasi lanjutan, bukan jawaban sama */
  'Masih penasaran ya. Oke, aku ceritain lebih banyak. Di TOBA ada kegiatan basket untuk Tobaladies dan Tobadeli. Kamu juga bisa ikut kegiatan komunitas dan berkenalan dengan teman-teman baru.',
  { _formal: [
  'TOBA merupakan komunitas basket yang terbuka untuk orang-orang yang ingin bermain, berkembang, dan membangun koneksi melalui basket. Ada dua kelompok: ' + LADIES + ' dan ' + DELI + '.',
@@ -3361,9 +3416,9 @@ initMerchTilt();
  ] }
  ],
  nameIntroGot: [
- /* Task 7B: setelah tahu nama, tanya kebutuhan — bukan FAQ mentah */
+ /* Task 7B: setelah tahu nama, tanya kebutuhan - bukan FAQ mentah */
  'Senang kenalan dengan kamu, {name}! Lagi ingin tahu tentang kegiatan TOBA, jadwal main, cara bergabung, atau ingin berkolaborasi?',
- 'Hai {name}! Salam kenal ya. Kamu mau cari info apa nih — jadwal, cara gabung, atau kerja sama?',
+ 'Hai {name}! Salam kenal ya. Kamu mau cari info apa nih - jadwal, cara gabung, atau kerja sama?',
  'Wah, seru kenalan sama {name}! Ada yang bisa TOBI bantu hari ini? Kegiatan, jadwal, atau kolaborasi?'
  ],
  nameIntroAsk: [
@@ -3384,7 +3439,7 @@ initMerchTilt();
  'Jangan sampai ketawa sendirian, nanti dikira lagi chat sama buaya beneran.',
  'LAHHH, aku cuma menjalankan tugas sebagai buaya penghibur.',
  'Wkwk, seru banget kayanya obrolannya.',
- /* apresiasi candaan — anjir bisa aja / buset / gokil / kocak / ngakak */
+ /* apresiasi candaan - anjir bisa aja / buset / gokil / kocak / ngakak */
  'Wkwk, sesekali harus mengeluarkan jokes berkualitas.',
  'HAHAHA, kepikiran aja kan.',
  'Lahh, baru tahu aku punya bakat tersembunyi jadi pelawak.',
@@ -3443,7 +3498,7 @@ initMerchTilt();
  join: [
  'Senang banget kamu mau gabung TOBA! Isi Form Gabung TOBA lewat tombol di bawah pesanku yaa, nanti pengurus yang follow up.',
  'Gas! Klik tombol Isi Form Gabung TOBA di bawah pesanku, langsung buka formulirnya.',
- 'Boleh banget! Form Gabung TOBA udah aku siapin — klik tombolnya di bawah ya.',
+ 'Boleh banget! Form Gabung TOBA udah aku siapin - klik tombolnya di bawah ya.',
  'Santaiii, bisa langsung dari chat ini kok. Isi Form Gabung TOBA lewat tombol di bawah, nanti pengurus yang follow up.',
  { _formal: [
  'Tentu! Anda dapat mengisi Form Gabung TOBA langsung melalui tautan di bawah pesan ini. Prosesnya mudah, dan tim pengurus akan menindaklanjuti.',
@@ -3476,10 +3531,10 @@ initMerchTilt();
  'Datang sendiri bukan masalah Nanti bisa kenalan sama teman-teman pelan-pelan.'
  ],
  beginner: [
- /* Task 7D: "Aku masih pemula" → respons ramah + tanya pengalaman,
- lalu jelaskan pilihan kegiatan — bukan FAQ mentah. */
+ /* Task 7D: "Aku masih pemula" ? respons ramah + tanya pengalaman,
+ lalu jelaskan pilihan kegiatan - bukan FAQ mentah. */
  'Gapapa banget! Semua juga mulai dari nol. Kamu udah pernah pegang bola sebelumnya, atau beneran baru mau coba?',
- 'Nggak masalah! TOBA terbuka buat semua level. Biasanya pemula mulai dari Weekly Fun Game — santai, sambil kenalan. Mau aku jelasin kegiatannya?',
+ 'Nggak masalah! TOBA terbuka buat semua level. Biasanya pemula mulai dari Weekly Fun Game - santai, sambil kenalan. Mau aku jelasin kegiatannya?',
  'Tenang, nggak harus jago dulu kok. Kamu lagi cari latihan rutin atau sekadar main santai bareng teman-teman?'
  ],
  confidence: [
@@ -3487,10 +3542,10 @@ initMerchTilt();
  'Relate banget! Yang penting berani datang, sisanya berjalan pelan-pelan.'
  ],
  partnership: [
- /* Task 7D: "Aku mau kerja sama" → klarifikasi jenis kolaborasi dulu */
+ /* Task 7D: "Aku mau kerja sama" ? klarifikasi jenis kolaborasi dulu */
  'Boleh! Kerja samanya untuk sponsorship, event, media, atau bentuk kolaborasi lainnya?',
- 'Wah, seru! Ceritain bentuk kerja samanya dong — sponsorship, event bareng, media partner, atau yang lain?',
- 'Gas! Kamu mau ngajak TOBA kerja sama dalam bentuk apa — sponsorship, event, media, atau kolaborasi lain?'
+ 'Wah, seru! Ceritain bentuk kerja samanya dong - sponsorship, event bareng, media partner, atau yang lain?',
+ 'Gas! Kamu mau ngajak TOBA kerja sama dalam bentuk apa - sponsorship, event, media, atau kolaborasi lain?'
  ],
  partnershipEvent: [
  'Bisa kita obrolin nih! Kamu lagi butuh bantuan crew, table official, atau wasit?',
@@ -3531,7 +3586,7 @@ initMerchTilt();
  ],
  outOfTopic: [
  'Hmm, itu di luar wilayah basket ya Tapi kalau soal TOBA, aku siap banget jawab!',
- 'Wah, itu bukan wilayah aku nih. Kalau soal komunitas basket TOBA, gas — tanya apa aja!',
+ 'Wah, itu bukan wilayah aku nih. Kalau soal komunitas basket TOBA, gas - tanya apa aja!',
  'Aku nggak mau ngarang jawaban buat yang itu Tapi soal TOBA aku bisa bantu!'
  ],
  fallback: [
@@ -3639,7 +3694,7 @@ initMerchTilt();
  confused2: [
  'Oalahh, jadi maksudnya begitu ya? Ceritain lebih detail dikit ya ',
  'Ehh, aku jelasin ulang deh. Kamu mau tahu soal apa persisnya?',
- 'Hehe, biar nggak salah tangkap — kamu lagi nanya soal TOBA atau sekadar respon obrolan tadi?',
+ 'Hehe, biar nggak salah tangkap - kamu lagi nanya soal TOBA atau sekadar respon obrolan tadi?',
  'Nahh, aku jawab sesuai konteks ya. Kalau maksudmu beda, bilang aja '
  ],
  agree2: [
@@ -3685,21 +3740,21 @@ initMerchTilt();
  location: ['Brickhouse The East, Duren Sawit, East Jakarta.'],
  partnership: ['Boleh! Is the collaboration for sponsorship, events, media, or another form?'],
  funGame: ['The Weekly Fun Game is TOBA\'s core weekly session at Brickhouse The East, Duren Sawit. Lots of members start here. Details are on the Events page.'],
- membership: ['No membership needed upfront — you can start by joining a Fun Game session.'],
+ membership: ['No membership needed upfront - you can start by joining a Fun Game session.'],
  join: ['Let\'s go! Glad you want to join TOBA. Click the "Fill Out the TOBA Join Form" button below my message!'],
- aboutToba: ['TOBA is a basketball community in East Jakarta — a place to find playing partners, train, and join community activities. We have Tobaladies and Tobadeli squads.'],
+ aboutToba: ['TOBA is a basketball community in East Jakarta - a place to find playing partners, train, and join community activities. We have Tobaladies and Tobadeli squads.'],
  alone: ['Totally fine! TOBA folks are friendly '],
  beginner: ['No need to be great first Trying and learning together is what counts!'],
  confidence: ['First-time nerves are normal! What matters is showing up.'],
  difference: [LADIES + ' is the women\'s squad (' + HARI_LADIES + ' evening), ' + DELI + ' the men\'s (' + HARI_DELI + ' night). One community!'],
- funGame2: ['The Weekly Fun Game is TOBA\'s weekly session — the easiest way to meet the community.'],
+ funGame2: ['The Weekly Fun Game is TOBA\'s weekly session - the easiest way to meet the community.'],
  trial: ['You can join once first, no commitment needed.'],
  age: ['I don\'t have confirmed age-limit info. Best to ask the TOBA admins directly.'],
- event: ['Upcoming events are on the Events page — from friendly games to tournaments.'],
+ event: ['Upcoming events are on the Events page - from friendly games to tournaments.'],
  activities: ['TOBA runs Weekly Fun Games, skill training, friendly games, and events like tournaments.'],
  vibe: ['Super fun! Friendly vibe, play while making new friends.'],
  outOfTopic: ['That\'s outside my court But anything about TOBA, ask away!'],
- fallback: ['Not sure I follow — schedule, joining, or collaboration?']
+ fallback: ['Not sure I follow - schedule, joining, or collaboration?']
  };
 
  /* ---------- FAQ resmi dari i18n (biaya/daftar/member tidak diubah) ---------- */
@@ -3846,7 +3901,7 @@ initMerchTilt();
  function handleGameAnswer(raw){
  if (!game) return null;
  const q = normalize(raw).toLowerCase();
- /* variasi cara membuka jawaban — tidak selalu "Jawabannya:..." */
+ /* variasi cara membuka jawaban - tidak selalu "Jawabannya:..." */
  const reveal = a => pick('rv', [
  'Ternyata jawabannya ' + a + '.',
  'Okeee, aku spill jawabannya yaa: ' + a + '!',
@@ -3855,7 +3910,7 @@ initMerchTilt();
  'Yahh, jawabannya ' + a + ' ',
  'Nah, akhirnya misterinya terbongkar juga: ' + a + ' '
  ]);
- /* variasi penutup game — CTA TOBA hanya 1 dari 5 pilihan */
+ /* variasi penutup game - CTA TOBA hanya 1 dari 5 pilihan */
  const ending = () => pick('end', [
  'HAHAHA, tepat sasaran! Ini baru pemanasan seru ',
  'Baiklah, sesi tebak-tebakan hari ini resmi ditutup.',
@@ -3951,7 +4006,7 @@ initMerchTilt();
  if (BANNED_MSG.test(q) &&!/(namaku|nama saya|panggil aku|panggil saya|call me)/i.test(q)) return null;
  let m = q.match(/(?:namaku|nama saya|nama aku|saya dipanggil|aku dipanggil|panggil aku|panggil saya|call me)\s+([a-z\u00C0-\u024F][\w\u00C0-\u024F'-]{1,20})/i);
  if (!m){
- /* pesan pendek saat menunggu nama → kata terakhir dianggap nama */
+ /* pesan pendek saat menunggu nama ? kata terakhir dianggap nama */
  if (ctx.askedName && msg.split(/\s+/).length <= 2 &&!/^(kapan|dimana|di mana|berapa|gimana|apa|yang mana|when|where|how|what)$/i.test(msg.trim())){
  const w = msg.replace(/[^\w\u00C0-\u024F'-]/g, ' ').trim().split(/\s+/).filter(Boolean);
  if (w.length &&!/^(tidak|nggak|enggak|gak|gapapa|gpp|skip|rahasia|nanti|males|ga\s?mau|nggak usah|ahh?|ah|deh|dong|kok|aja|banget|dulu|yaudah|okee?|sip|wkwk+|haha+|gas|kuy|sabi|iseng|laper|mager|gabut|capek|sedih|galau|udah|belum|sudah|kenyang|lapar|anjir|buset|gokil|kocak|ngakak|yaelah|tv|nonton|ohh?|oh|oalah|ooo|paham|ngerti|serius|masa|bener|betul|keren|wow|wah|asik|asyik|seru|mantap|siap|oke|ok|yes|no|nice|lol|info|infoh|boleh|gaskeun|(partnership|fun|game|member|toba|tobaladies|tobadeli|basket))$/i.test(w[w.length-1])){
@@ -3984,7 +4039,7 @@ initMerchTilt();
  return out;
  }
 
- /* ---------- quick topic answer: dipakai saat game dijeda — jawab
+ /* ---------- quick topic answer: dipakai saat game dijeda - jawab
  langsung topik jadwal/lokasi/biaya/join dari keyword pesan ---------- */
  function quickTopicAnswer(raw0){
  const q = normalize(raw0);
@@ -3999,7 +4054,7 @@ initMerchTilt();
  if (/partnership|kolaborasi/i.test(q)) return id0()? pickF('pt', A.partnership) : pick('pte', A_EN.partnership);
  return null;
  }
- /* faqPrefix dideklarasikan di akhir IIFE dengan `function` — hoisted,
+ /* faqPrefix dideklarasikan di akhir IIFE dengan `function` - hoisted,
  jadi seluruh kode di atasnya sudah bisa memanggilnya. */
  const id0 = () => document.documentElement.lang!== 'en';
 
@@ -4012,14 +4067,14 @@ initMerchTilt();
  handle(msg){
  const raw0 = (msg || '').trim();
  if (!raw0) return null;
- /* FUN MODE: ronde game aktif → jawaban pengunjung diproses dulu (SEBELUM
+ /* FUN MODE: ronde game aktif ? jawaban pengunjung diproses dulu (SEBELUM
  deteksi nama, supaya jawaban game tidak salah dianggap nama). */
  /* PROMPT 8 (topik switch): selama ronde game, pertanyaan TOBA yang jelas
- (jadwal/lokasi/biaya/join/partnership) tetap DIJAWAB — game dijeda,
+ (jadwal/lokasi/biaya/join/partnership) tetap DIJAWAB - game dijeda,
  bukan dianggap jawaban tebakan. */
  if (game && /\b(jadwal|kapan|dimana|di mana|lokasi|biaya|berapa|gabung|daftar|join|partnership|kolaborasi|membership|member)\b/i.test(raw0)){
  game = null;
- /* jawaban topik langsung mengikuti pause — lewat resume-tag lalu
+ /* jawaban topik langsung mengikuti pause - lewat resume-tag lalu
  diproses ulang di pipeline intent di bawah (fallback game off). */
  const pauseTag = pick('pause', id0()? [
  'Oke, jeda tebak-tebakan dulu ',
@@ -4063,7 +4118,7 @@ initMerchTilt();
  /* formal juga harus jalan saat sedang playful: cek explicit */
  if (newTone === 'formal') tone = 'formal';
 
- /* 1) NAMA — tangani paling awal, TAPI jangan halangi intent JOIN:
+ /* 1) NAMA - tangani paling awal, TAPI jangan halangi intent JOIN:
  kalau pengunjung jelas-jelas mau gabung, langsung kasih Form Gabung. */
  const isJoinMsg = /(mau gabung|mau daftar|cara gabung|cara daftar|mau ikut|ikut dong|mau bergabung|bergabung|mau jadi member|cara ikut)/i.test(q);
  const name = extractName(raw);
@@ -4090,11 +4145,11 @@ initMerchTilt();
  bukan dianggap pertanyaan baru atau fallback. */
  const lastTopic = ctx.topics[ctx.topics.length - 1] || '';
  const shortMsg = raw.split(/\s+/).length <= 3;
- /* PROMPT 8: pesan pendek implisit — kapan/dimana/berapa merujuk topik
+ /* PROMPT 8: pesan pendek implisit - kapan/dimana/berapa merujuk topik
  yang sedang dibahas; berapa/how much juga valid sebagai pertanyaan
  pertama (default ke FAQ biaya). Diproses SEBELUM intent matcher. */
  if (shortMsg){
- /* berapa → biaya (selalu dijawab, walau belum ada topik) */
+ /* berapa ? biaya (selalu dijawab, walau belum ada topik) */
  if (/^(berapa|berapa sih|how much|brp)[\s?.!]*$/i.test(q)){
  window.tobiPersona.lastIntent = null;
  ctx.topics.push('pricing');
@@ -4116,8 +4171,8 @@ initMerchTilt();
  'maksudku kamu bebas tanya apa aja soal TOBA! Misalnya jadwal main, cara gabung, atau kegiatan kita. Mau bahas yang mana nih? ',
  'Hehe iya, bebas kok. Jadwal, biaya, cara gabung, sampai kolaborasi, pilih aja! '
  ] : [
- 'Haha I meant you can ask anything about TOBA! Schedule, joining, activities — what would you like to know?',
- 'Yep, totally open! Schedule, fees, joining, even collaborations — pick one!'
+ 'Haha I meant you can ask anything about TOBA! Schedule, joining, activities - what would you like to know?',
+ 'Yep, totally open! Schedule, fees, joining, even collaborations - pick one!'
  ]);
  }
  if (/^(ohh?|oalah+|ooo|gitu ya|gitu yaa|paham|ngerti|ohh gitu|ohh? gitu)[\s!.]*$/i.test(q)){
@@ -4131,20 +4186,20 @@ initMerchTilt();
  }
  if (/^(terus|terus gimana\??|gimana\??|terusnya|abis itu|lalu)[\s!.?]*$/i.test(q)){
  const cont = id? {
- join: 'Terus tinggal isi Form Gabung TOBA — klik tombol Isi Form Gabung TOBA di bawah pesanku yaa, nanti pengurus follow up ',
+ join: 'Terus tinggal isi Form Gabung TOBA - klik tombol Isi Form Gabung TOBA di bawah pesanku yaa, nanti pengurus follow up ',
  pricing: 'Terus kalau udah ikut sekali, sesi berikutnya jadi Rp30.000 per sesi ',
  schedLadies: 'Terus kalau mau ikut, tinggal isi Form Gabung TOBA ya. Sabtu sore kita main bareng ',
  schedDeli: 'Terus kalau mau ikut, tinggal isi Form Gabung TOBA ya. Kamis malam kita main bareng '
  }[lastTopic] : {
- join: 'Then just fill out the TOBA Join Form — click the "Fill Out the TOBA Join Form" button below my message and the admins will follow up ',
+ join: 'Then just fill out the TOBA Join Form - click the "Fill Out the TOBA Join Form" button below my message and the admins will follow up ',
  pricing: 'After your first session, it\'s Rp30,000 per session after that ',
- schedLadies: 'Want to join? Just fill out the TOBA Join Form — we play Saturday evening ',
- schedDeli: 'Want to join? Just fill out the TOBA Join Form — we play Thursday night '
+ schedLadies: 'Want to join? Just fill out the TOBA Join Form - we play Saturday evening ',
+ schedDeli: 'Want to join? Just fill out the TOBA Join Form - we play Thursday night '
  }[lastTopic] || (id? 'Hmm, terusnya gimana ya... ceritain dulu mau lanjut bahas apa? ' : 'Hmm, what\'s next... tell me what you\'d like to talk about? ');
  return cont;
  }
  if (/^(boleh( banget)?|gas|kuy|sabi|aman|okee?|yaudah|oke deh|boleh dong)[\s!.]*$/i.test(q)){
- if (lastTopic === 'join'){ window.tobiPersona.lastIntent = 'join'; return id? 'Gaskeun! Klik tombol Isi Form Gabung TOBA di bawah pesanku yaa, langsung buka formulirnya kok ' : 'Let\'s go! Click the "Fill Out the TOBA Join Form" button below my message — it opens the form directly '; }
+ if (lastTopic === 'join'){ window.tobiPersona.lastIntent = 'join'; return id? 'Gaskeun! Klik tombol Isi Form Gabung TOBA di bawah pesanku yaa, langsung buka formulirnya kok ' : 'Let\'s go! Click the "Fill Out the TOBA Join Form" button below my message - it opens the form directly '; }
  return pick('yes2', id? [
  'Nahh, gitu! ',
  'Fix seru nih! '
@@ -4156,11 +4211,11 @@ initMerchTilt();
  : 'Let\'s go! You can fill out the TOBA Join Form using the button below my message!';
  }
  }
- /* PROMPT 8: pesan pendek implisit — kapan/dimana/berapa merujuk topik
+ /* PROMPT 8: pesan pendek implisit - kapan/dimana/berapa merujuk topik
  yang sedang dibahas, bukan fallback generik. Diproses SEBELUM intent
  matcher supaya tidak tersandera keyword panjang. */
  if (shortMsg){
- /* PROMPT 8 skenario C: kembali ke topik lama — "yang Sabtu itu Tobaladies kan?" */
+ /* PROMPT 8 skenario C: kembali ke topik lama - "yang Sabtu itu Tobaladies kan?" */
  if (/^(tadi|yang)\b.*\b(sabtu|kamis|tobaladies|tobadeli)\b.*\b(kan|ya|bener|benar|betul)\??$/i.test(q)){
  if (/sabtu|tobaladies/i.test(q)){
  ctx.lastSchedule = 'ladies'; ctx.topics.push('schedLadies');
@@ -4171,7 +4226,7 @@ initMerchTilt();
  return (id? 'Iyaa betul! ' : 'Yes, that\'s right! ') + (id? pickF('sD', A.schedDeli) : pick('sDe', A_EN.schedDeli));
  }
  }
- /* kapan mulai / kapan main → jadwal dari topik terakhir */
+ /* kapan mulai / kapan main ? jadwal dari topik terakhir */
  if (/^(kapan|kapan mulai|kapan main|kapan latihan|kapan kegiatannya|when)[\s?.!]*$/i.test(q)){
  if (lastTopic === 'schedLadies' || ctx.lastSchedule === 'ladies'){
  ctx.lastSchedule = 'ladies'; ctx.topics.push('schedLadies');
@@ -4185,19 +4240,19 @@ initMerchTilt();
  ctx.topics.push('schedBoth');
  return pickF('sW', id? A.schedThisWeek : [A_EN.schedDeli[0] + ' ' + A_EN.schedLadies[0]]);
  }
- /* dimana → lokasi */
+ /* dimana ? lokasi */
  if (/^(di mana|dimana|di mana sih|where)[\s?.!]*$/i.test(q)){
  window.tobiPersona.lastIntent = null;
  ctx.topics.push('location');
  return pick('loc', id? A.location : A_EN.location);
  }
- /* dimana → lokasi (rujuk topik: masih konteks sama) */
+ /* dimana ? lokasi (rujuk topik: masih konteks sama) */
  if (/^(dimana sih|dimana nih|where is it|where at)[\s?.!]*$/i.test(q)){
  window.tobiPersona.lastIntent = null;
  ctx.topics.push('location');
  return pick('loc', id? A.location : A_EN.location);
  }
- /* berapa → biaya (diproses di blok shortMsg atas, jadi duplikat dihapus) */
+ /* berapa ? biaya (diproses di blok shortMsg atas, jadi duplikat dihapus) */
  if (/^(berapa dong|kapan\?|brp dong)$/i.test(q)){
  if (lastTopic === 'pricing'){
  window.tobiPersona.lastIntent = null;
@@ -4206,12 +4261,12 @@ initMerchTilt();
  return fa? faPrefix(id) + fa : (id? pickF('prc', A.pricing) : pick('prce', A_EN.pricing));
  }
  }
- /* bisa ikut → join */
+ /* bisa ikut ? join */
  if (/^(bisa ikut|bisa gabung|bisa daftar|can i join)[\s?.!]*$/i.test(q)){
  ctx.topics.push('join'); window.tobiPersona.lastIntent = 'join';
  return id? pickF('jn', A.join) : 'Absolutely! Click the "Fill Out the TOBA Join Form" button below and you\'re set. ';
  }
- /* yang mana → rujuk konteks: kalau jadwal, kebalikan hari terakhir */
+ /* yang mana ? rujuk konteks: kalau jadwal, kebalikan hari terakhir */
  if (/^(yang mana|which one|which)[\s?.!]*$/i.test(q)){
  if (ctx.lastSchedule){
  ctx.topics.push('schedFollowUp');
@@ -4220,11 +4275,11 @@ initMerchTilt();
  if (ctx.topics.includes('join') || window.tobiPersona.lastIntent === 'join'){
  window.tobiPersona.lastIntent = 'join';
  return id? 'Nihh, klik tombol Isi Form Gabung TOBA di bawah pesanku yaa. Langsung menuju formulir pendaftaran kok '
- : 'Right here — click the "Fill Out the TOBA Join Form" button below my message. It opens the signup form directly ';
+ : 'Right here - click the "Fill Out the TOBA Join Form" button below my message. It opens the signup form directly ';
  }
  }
  }
- /* 2) MATCH INTENT — identity punya prioritas tertinggi karena urutan array */
+ /* 2) MATCH INTENT - identity punya prioritas tertinggi karena urutan array */
  let hitId = null;
  const qs = q.replace(/\s+/g,' ').trim(); /* trim utk regex ^...$ */
  for (const it of INTENTS){
@@ -4233,7 +4288,7 @@ initMerchTilt();
  if (!hitId) hitId = fuzzyIntent(q);
 
  if (hitId === 'confirmOhh'){
- /* "sama ya / sama?" setelah jadwal → jawab beda hari, bukan "betul" */
+ /* "sama ya / sama?" setelah jadwal ? jawab beda hari, bukan "betul" */
  if (/sama|mirip/i.test(q)){
  hitId = 'schedFollowUp';
  } else if (ctx.lastSchedule){
@@ -4243,7 +4298,7 @@ initMerchTilt();
  }
  }
 
- /* 3.5) jawaban tanya makan → respons makan (SEBELUM deteksi nama,
+ /* 3.5) jawaban tanya makan ? respons makan (SEBELUM deteksi nama,
  supaya "Udah"/"Belum" tidak tersimpan sebagai nama) */
  if (/^(udah|sudah|udah dong|sudah dong|udah makan|sudah makan|udah kok|sudah kok)[\s!.]*$/i.test(qs)){
  ctx.askedName = false;
@@ -4254,8 +4309,8 @@ initMerchTilt();
  return /belum lapar|nggak lapar|masih kenyang/.test(qs)? pick('mb', A.makan.belumLapar) : pick('mn', A.makan.belum);
  }
 
- /* 4) pesan sangat pendek & tidak dikenal saat menunggu nama → skip halus.
- KECUALI pesan JOIN — pengunjung yang menunggu nama tapi bilang
+ /* 4) pesan sangat pendek & tidak dikenal saat menunggu nama ? skip halus.
+ KECUALI pesan JOIN - pengunjung yang menunggu nama tapi bilang
  "mau gabung" tetap harus langsung dapat Form Gabung. */
  if (ctx.askedName &&!ctx.name &&!hitId && raw.split(/\s+/).length <= 2 &&!isJoinMsg){
  ctx.askedName = false;
@@ -4264,7 +4319,7 @@ initMerchTilt();
 
  /* 4.5) CONVERSATIONAL RESPONSES (Critical Persona Fix):
  penolakan, respons pendek, candaan & keputusan pengunjung dijawab
- sesuai konteks — JANGAN jatuh ke fallback/FAQ. */
+ sesuai konteks - JANGAN jatuh ke fallback/FAQ. */
  if (!hitId){
  const decline = /^(enggak ahh|enggak ah|gak ahh|nggak ahh|nggak ah|enggak dulu|nggak dulu|gak dulu|nanti aja deh|nanti deh|nanti dulu|nanti aja|cuma iseng kok|iseng aja kok|cuma iseng|males dulu|belum dulu|skip dulu|gpp dulu|ga dulu|tidak dulu)[\s!.]*$/i;
  if (decline.test(qs) || (/^(enggak|nggak|gak|ga|males|belum|nanti|skip)\b/i.test(qs) && raw.split(/\s+/).length <= 4)){
@@ -4279,13 +4334,13 @@ initMerchTilt();
  'HAHAHA baiklah, kita ngobrol aja dulu. Lagi ngapain hari ini?',
  'Santuy aja Nggak semua orang harus langsung gas. Kita ngobrol aja dulu yaa'
  ] : [
- 'No worries. No rush — we can just chat.',
+ 'No worries. No rush - we can just chat.',
  'Haha okay, no pressure. Do you actually like basketball, or just passing by?',
- 'No problem at all — I\'m here whenever you change your mind!',
+ 'No problem at all - I\'m here whenever you change your mind!',
  'Sure, take it easy What\'s up today?'
  ]);
  }
- /* pengunjung ingin ngobrol aja → hormati, tanpa CTA */
+ /* pengunjung ingin ngobrol aja ? hormati, tanpa CTA */
  const talkOnly = /(cuma mau ngobrol|pengen ngobrol aja|mau ngobrol aja|cuma mau cerita|ngobrol aja deh|sekadar ngobrol|sekedar ngobrol)/i.test(qs);
  if (talkOnly){
  ctx.topics.push('talkOnly');
@@ -4296,7 +4351,7 @@ initMerchTilt();
  ] : [
  'Sure, let\'s just chat What\'s on your mind today?',
  'Of course! Casual talk is fine, it doesn\'t always have to be about TOBA ',
- 'I\'m listening — what\'s up? '
+ 'I\'m listening - what\'s up? '
  ]);
  }
  /* candaan/sarkasme ringan saat tidak ada intent */
@@ -4311,7 +4366,7 @@ initMerchTilt();
  'Well, being a mascot means dad jokes are my brand.'
  ]);
  }
- /* “aku malu” / emosi ringan tanpa intent lain */
+ /* "aku malu" / emosi ringan tanpa intent lain */
  if (/(aku malu|malu banget|salting|gugup)/i.test(qs) && raw.split(/\s+/).length <= 4){
  return pick('shy', id? [
  'Ehh, santai dong Nggak ada yang ngejudge di sini. Pelan-pelan aja ya.',
@@ -4410,21 +4465,21 @@ initMerchTilt();
  case 'partnership': {
  /* event service vs kolaborasi/sponsor */
  if (/crew|table official|wasit|butuh bantuan event/i.test(q))
- return pick('pev', id? A.partnershipEvent : ['We can discuss it — share the details via the Partnership page!']);
- /* sudah di halaman Partnership → scroll langsung ke form resmi (#partnerForm); */
+ return pick('pev', id? A.partnershipEvent : ['We can discuss it - share the details via the Partnership page!']);
+ /* sudah di halaman Partnership ? scroll langsung ke form resmi (#partnerForm); */
  if (document.body.dataset.page === 'partnership') {
  setTimeout(() => {
  const el = document.getElementById('partnerForm');
  if (el) el.scrollIntoView({ behavior: REDUCE? 'auto' : 'smooth', block: 'start' });
  }, 350);
  } else {
- /* di halaman lain → buka Partnership langsung di section form resmi */
+ /* di halaman lain ? buka Partnership langsung di section form resmi */
  setTimeout(() => { location.href = 'partnership.html#partnerForm'; }, 900);
  }
  return id? pickF('pt', A.partnership) : pick('pte', A_EN.partnership);
  }
  case 'join': {
- /* Task 7D: "Aku mau ikut basket" → klarifikasi dulu: Tobaladies / Tobadeli.
+ /* Task 7D: "Aku mau ikut basket" ? klarifikasi dulu: Tobaladies / Tobadeli.
  Kalau pengunjung sudah menyebut salah satu tim, langsung ke Form Gabung. */
  if (/tobaladies|cewek|perempuan|ladies/i.test(q)) {
  ctx.topics.push('joinLadies');
@@ -4442,7 +4497,7 @@ initMerchTilt();
  'Mantap! Mau gabung di grup ' + LADIES + ' (perempuan) atau ' + DELI + ' (laki-laki)?'
  ]) : pick('jAe', [
  'Fun! Are you interested in joining the women\'s squad ' + LADIES + ' or the men\'s ' + DELI + '?',
- 'Awesome! Which group — ' + LADIES + ' (women) or ' + DELI + ' (men)?'
+ 'Awesome! Which group - ' + LADIES + ' (women) or ' + DELI + ' (men)?'
  ]);
  }
  return id? pickF('jn', A.join) : pick('jnE', A_EN.join);
@@ -4462,7 +4517,7 @@ initMerchTilt();
  case 'difference':
  return pick('dff', id? A.difference : [LADIES + ' (women, ' + HARI_LADIES + ') vs ' + DELI + ' (men, ' + HARI_DELI + ').']);
  case '': {
- /* apresiasi candaan vs tawa murni — respons mengikuti konteks */
+ /* apresiasi candaan vs tawa murni - respons mengikuti konteks */
  if (/(anjir|bisa aja|buset|gokil|kocak|ngakak|receh|ada-ada aja|lucu|apresiasi|bakat|pelawak|penghibur|bikin kamu ketawa|menghibur)/i.test(q)){
  return pick('ap', [
  ', sesekali harus mengeluarkan jokes berkualitas ',
@@ -4528,9 +4583,9 @@ initMerchTilt();
  }
  }
 
- /* 6) TIDAK ADA intent → bukan otomatis FAQ!
+ /* 6) TIDAK ADA intent ? bukan otomatis FAQ!
  Kalau baru selesai permainan / pengunjung baru saja menolak ajakan,
- pertahankan suasana santai — jangan jatuh ke fallback FAQ. */
+ pertahankan suasana santai - jangan jatuh ke fallback FAQ. */
  if (!hitId){
  const recentInvite = ctx.topics.some(x => x === 'gameRound' || x === 'declined' || x === 'talkOnly');
  if (recentInvite && raw.split(/\s+/).length <= 6){
@@ -4539,12 +4594,12 @@ initMerchTilt();
  'oke, kita santuy aja Ada lagi yang mau diomongin?',
  'Boleh banget ngobrol santai Cerita aja, aku dengerin.'
  ] : [
- 'Sure, let\'s keep it casual. Chat about anything — not just TOBA.',
+ 'Sure, let\'s keep it casual. Chat about anything - not just TOBA.',
  'Haha okay, chilling. Anything else you want to talk about?',
  'Casual chat works for me. Go ahead, I\'m listening.'
  ]);
  }
- return null; /* benar-benar tidak jelas → engine lama */
+ return null; /* benar-benar tidak jelas ? engine lama */
  }
  },
  chips,

@@ -1,5 +1,5 @@
-/* TOBA COMMUNITY — Bagian 3: satu sumber geometry lapangan basket.
-   Master geometry FIBA (28×15m, skala 35.7 px/m) dipindah ke sini supaya
+/* TOBA COMMUNITY - Bagian 3: satu sumber geometry lapangan basket.
+   Master geometry FIBA (28?15m, skala 35.7 px/m) dipindah ke sini supaya
    Intro, Home, Tobaladies, dan Tobadeli memakai struktur SVG yang IDENTIK.
    script.js membaca COURT_MARKINGS / courtSVG dari file ini; sebelum edit,
    fungsi-fungsi ini hidup di script.js (dipindah utuh, tidak diubah nilainya). */
@@ -30,7 +30,7 @@ const courtHalf = S => {
   <path d="M ${kx.toFixed(1)} ${-R_FT.toFixed(1)} A ${R_FT.toFixed(1)} ${R_FT.toFixed(1)} 0 0 ${ftSweep} ${kx.toFixed(1)} ${R_FT.toFixed(1)}"/>
   <path d="M ${rx.toFixed(1)} ${-R_RES.toFixed(1)} A ${R_RES.toFixed(1)} ${R_RES.toFixed(1)} 0 0 ${resSweep} ${rx.toFixed(1)} ${R_RES.toFixed(1)}"/>
   <line x1="${cx.toFixed(1)}" y1="${-PX * 0.9}" x2="${cx.toFixed(1)}" y2="${PX * 0.9}" stroke-width="3"/>`;
-  /* Prompt 32: titik dekoratif kecil (circle r=2.6) dihapus —
+  /* Prompt 32: titik dekoratif kecil (circle r=2.6) dihapus -
  bukan geometri resmi lapangan, hanya noise visual. */
 };
 const COURT_MARKINGS = `
