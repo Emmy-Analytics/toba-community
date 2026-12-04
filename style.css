@@ -72,12 +72,13 @@
 }
 
 html {
-  scroll-behavior: smooth
+  scroll-behavior: smooth;
+  background: var(--bg)
 }
 
 body {
   margin: 0;
-  background: var(--bg);
+  background: transparent; /* latar datang dari layer dinamis body::before, bukan warna solid */
   color: var(--ink);
   font-family: var(--font-body);
   font-size: 16px;
@@ -85,6 +86,44 @@ body {
   -webkit-font-smoothing: antialiased;
   overflow-x: clip
 }
+
+/* ==================================================================
+    BACKGROUND DINAMIS GLOBAL — satu sistem untuk seluruh halaman.
+    Layer fixed DI BELAKANG semua konten (z-index -2), memenuhi lebar &
+    tinggi viewport saat scroll. Warna TOBA (cream/sage) mengalir halus.
+    Foto/section dengan background sendiri tetap di atasnya (tidak ditimpa).
+    Hormati prefers-reduced-motion.
+   ================================================================== */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background: linear-gradient(160deg, #F7F6F0 0%, #EDEFE6 30%, #E3EAE2 55%, #F0EDE2 80%, #F7F6F0 100%);
+  background-size: 220% 220%;
+  animation: tobaBgFlow 26s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+.theme-tobaladies body::before {
+  background: linear-gradient(160deg, #F3E9E9 0%, #F0E6E8 35%, #F2E3E1 65%, #F3E9E9 100%);
+  background-size: 220% 220%;
+}
+.theme-tobadeli body::before {
+  background: linear-gradient(160deg, #F1E9DC 0%, #F2E7D8 35%, #EFE3CE 65%, #F1E9DC 100%);
+  background-size: 220% 220%;
+}
+@keyframes tobaBgFlow {
+  0%   { background-position: 0% 0% }
+  50%  { background-position: 60% 40% }
+  100% { background-position: 100% 100% }
+}
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none }
+}
+
+/* Section yang punya background sendiri (foto, dark-section, header, footer,
+   card) tetap menutupi layer dinamis — tidak diubah, hanya dipastikan
+   tidak ada section tanpa warna yang meninggalkan area cream datar. */
 
 a {
   color: inherit;
@@ -3408,16 +3447,25 @@ body:not([data-page="home"]) .hero-court path { animation: obiDraw 1.6s var(--ea
     transform: translateY(-30%) rotate(-135deg)
   }
 
+  /* accordion panel: animasi tinggi halus (grid-template-rows + opacity) */
+  .mega-group .acc-panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition: grid-template-rows .34s var(--ease-out), opacity .3s var(--ease-out);
+  }
+  .mega-group.open .acc-panel {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+  .mega-group .acc-panel > * { min-height: 0; overflow: hidden }
+
   .mega-group .nav-link {
-    display: none;
+    display: flex;
     font-size: 14.5px;
     min-height: 48px;
     padding: 0 0 0 14px;
     align-items: center
-  }
-
-  .mega-group.open .nav-link {
-    display: flex
   }
 
   .main-nav .nav-link {
@@ -8750,8 +8798,7 @@ body.tm-panel-open { overflow: '' !important; }
   padding: clamp(32px, 4vh, 48px) 0 clamp(48px, 6vh, 64px);
   background:
     radial-gradient(1100px 520px at 85% -10%, rgba(90, 142, 105, .18), transparent 60%),
-    radial-gradient(900px 480px at -10% 110%, rgba(49, 90, 59, .14), transparent 55%),
-    linear-gradient(180deg, #FBF9F3 0%, #F0EDE1 100%);
+    radial-gradient(900px 480px at -10% 110%, rgba(49, 90, 59, .14), transparent 55%);
   overflow: hidden;
   min-height: 0;
   box-sizing: border-box;
@@ -8975,7 +9022,7 @@ html[lang='en'] .hp-inner h1 {
   padding: clamp(48px, 5vw, 76px)
            clamp(24px, 5vw, 90px);
 
-  background: #EEEBDD;
+  background: transparent; /* ikut background dinamis global body::before */
 }
 
 /* INTRO */
@@ -10510,14 +10557,24 @@ html[lang='en'] .hp-inner h1 {
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, .22);
   background: rgba(20, 37, 26, .62);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   color: #fff;
   font-size: 0;                    /* buang glyph tipis ← → */
   cursor: pointer;
   display: grid !important;
   place-items: center;
   padding: 0;
+  margin: 0;
+  line-height: 1;
   box-sizing: border-box;
   transition: background .2s, transform .15s;
+}
+@media (pointer: coarse) {
+  /* mobile: tanpa tombol panah — navigasi via swipe (di gallery.js);
+     X & download tetap ada */
+  .lightbox-nav { display: none !important }
+  .lightbox-x { width: 42px; height: 42px }
 }
 .lightbox-nav:before {
   content: '';
@@ -10542,35 +10599,92 @@ html[lang='en'] .hp-inner h1 {
   .lightbox-nav { width: 42px; height: 42px }
 }
 
-/* --- MOMEN SERU Highlight: satu foto di bawah teks --- */
-.gh-highlight { margin-top: 22px; display: flex; justify-content: center; width: 100% }
-.gh-highlight .gh-hl {
+/* --- MOMEN SERU Highlight: ASYMMETRIC HORIZONTAL PUZZLE COLLAGE ---
+   Komposisi landscape tunggal: 1 foto moderat dominan + foto pendukung
+   medium/kecil/elongated yang nyambung seperti puzzle. Grid deliberate
+   (grid-template-areas), gap & radius konsisten, tidak ada tile dominan. */
+.gh-highlight { margin-top: 20px; display: flex; justify-content: center; width: 100% }
+.gh-collage {
   margin: 0;
-  width: min(560px, 88%);
+  width: min(1040px, 100%);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  grid-template-areas:
+    "a a b c"
+    "a a d c";
+  grid-auto-flow: dense;
+  gap: 10px;
+  aspect-ratio: 8 / 5;             /* horizontal puzzle silhouette */
+}
+.gh-collage .gh-cl {
+  margin: 0;
   border-radius: var(--radius-lg);
   overflow: hidden;
   box-shadow: var(--shadow);
   position: relative;
+  cursor: pointer;
+  background: var(--accent-soft);
 }
-.gh-highlight .gh-hl img {
+.gh-collage .gh-a { grid-area: a }
+.gh-collage .gh-b { grid-area: b }
+.gh-collage .gh-c { grid-area: c }
+.gh-collage .gh-d { grid-area: d }
+.gh-collage .gh-e { grid-area: b }
+.gh-collage .gh-f { grid-area: d }
+.gh-collage[data-count="3"] { grid-template-areas: "a a b c"; grid-template-rows: 1fr; grid-template-columns: repeat(4, minmax(0, 1fr)) }
+.gh-collage[data-count="4"] {
+  grid-template-areas: "a a b c" "a a d c";
+}
+.gh-collage[data-count="5"], .gh-collage[data-count="6"] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  grid-template-areas: "a a b c" "a a d c";
+}
+.gh-collage[data-count="5"] .gh-e,
+.gh-collage[data-count="6"] .gh-e,
+.gh-collage[data-count="6"] .gh-f { display: none }
+.gh-collage .gh-cl img {
   width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 10;
+  height: 100%;
   object-fit: cover;
   display: block;
+  transition: transform .5s var(--ease-out);
 }
-.gh-highlight .gh-hl figcaption {
+.gh-collage .gh-cl:hover img { transform: scale(1.03) }
+.gh-collage .gh-cl figcaption {
   position: absolute;
   left: 0; right: 0; bottom: 0;
-  padding: 30px 16px 12px;
-  font-size: 12.5px;
+  padding: 22px 12px 8px;
+  font-size: 11.5px;
   font-weight: 600;
   color: #fff;
-  background: linear-gradient(transparent, rgba(8, 13, 9, .65));
+  background: linear-gradient(transparent, rgba(8, 13, 9, .6));
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.gh-collage .gh-cl figcaption .gh-cl-ph { opacity: .8; font-weight: 500; font-size: 10.5px }
+@media (max-width: 1024px) {
+  .gh-collage { aspect-ratio: 8 / 5; gap: 9px }
 }
 @media (max-width: 760px) {
-  .gh-highlight .gh-hl { width: 78%; }           /* 75–85% container mobile */
+  .gh-collage {
+    width: 100%;
+    gap: 7px;
+    aspect-ratio: 8 / 5;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "a a b c" "a a d c";
+    border-radius: var(--radius-lg);
+  }
+  .gh-collage .gh-cl { border-radius: calc(var(--radius-lg) - 4px) }
+  .gh-collage .gh-cl figcaption { font-size: 10px; padding: 14px 8px 5px }
+  .gh-collage .gh-cl figcaption .gh-cl-ph { font-size: 9px }
 }
+
+/* lightbox: geser foto tidak boleh menggulir halaman di belakangnya */
+.lightbox { touch-action: pan-y; overscroll-behavior: contain }
 
 /* --- akar masalah "tombol mati": .gallery-hero-blur menciptakan stacking
    context yang menutupi tombol lightbox (z-index 300 < blur layer). Pastikan
@@ -10594,10 +10708,261 @@ html[lang='en'] .hp-inner h1 {
 .gallery-hero {
   display: block !important;
 }
-.gallery-hero .gh-highlight .gh-hl img {
+.gallery-hero .gh-collage .gh-cl img {
   background: var(--accent-soft);          /* area foto terlihat saat load */
-  min-height: 200px;
   object-position: center;
 }
 /* pastikan section koleksi tidak menyisakan ruang kosong saat loading */
 .gallery-shell .section-wrap { min-height: 0 }
+
+/* ==================================================================
+    SOFT WIND BACKGROUND — halaman Galeri (dekoratif, non-interaktif)
+   ================================================================== */
+.toba-wind {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+.tw-wisp {
+  position: absolute;
+  height: 1.5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, rgba(49,90,59,.35) 35%, rgba(143,191,156,.3) 60%, transparent);
+  filter: blur(.5px);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.tw-mote {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(92,115,100,.4);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+@media (max-width: 768px) {
+  .tw-wisp { height: 1px }
+  .tw-mote { width: 3px; height: 3px }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toba-wind { display: none }
+}
+
+/* ==================================================================
+    FIX MOBILE — jarak navbar ke label KOLABORASI TOBA / section atas
+    hanya mobile; desktop tidak berubah
+   ================================================================== */
+@media (max-width: 767px) {
+  section { margin-top: 0 }
+  .hero, .hero-p { padding-top: 4px !important }
+  .hp-eyebrow, .gallery-hero-copy .eyebrow { margin-top: 0 }
+  .part-opp-wrap { margin-top: 0 }
+  /* KOLABORASI TOBA: jarak navbar ke label 28-36px */
+  .hero-p .hp-inner { padding-top: 30px }
+  .hero-p { margin-top: 0 }
+}
+
+/* ==================================================================
+    PAGINATION GALERI — desktop & mobile sejajar, proporsional premium
+   ================================================================== */
+.gallery-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 26px;
+}
+.gallery-pbtn {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 20px;
+  line-height: 1;
+  padding: 0;
+  cursor: pointer;
+}
+.gallery-jump,
+.gallery-perpage {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.gallery-jump .gallery-select-sm,
+.gallery-perpage .gallery-select-sm { height: 40px; min-height: 40px }
+.gallery-pageinfo {
+  display: inline-flex;
+  align-items: center;
+  font-size: 13px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.gallery-page-active {
+  min-width: 30px;
+  height: 30px;
+  line-height: 30px;
+}
+@media (max-width: 760px) {
+  .gallery-pager { gap: 10px }
+  .gallery-pbtn { width: 40px; height: 40px }
+  .gallery-jump span, .gallery-perpage span { white-space: nowrap }
+}
+
+/* ==================================================================
+   PROMPT: GALLERY CAROUSEL PREMIUM ARROW BUTTONS (hl-stack slider)
+   Tombol bulat gelap translucent, icon SVG ter-center presisi,
+   posisi vertikal tengah viewport slider, hover halus.
+   ================================================================== */
+#hlCarousel {
+  position: relative;
+}
+.hl-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, .18);
+  border-radius: 50%;
+  background: rgba(8, 13, 9, .45);
+  color: #F7F6F0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  line-height: 0;
+  z-index: 40;
+  transition: background .25s var(--ease-out), border-color .25s var(--ease-out), transform .25s var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+.hl-arrow svg {
+  width: 17px;
+  height: 17px;
+  display: block;
+  flex: 0 0 auto;
+}
+.hl-arrow:hover,
+.hl-arrow:focus-visible {
+  background: rgba(8, 13, 9, .62);
+  border-color: rgba(255, 255, 255, .32);
+}
+.hl-arrow:active { transform: translateY(-50%) scale(.94) }
+.hl-arrow:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.hl-prev { left: 12px }
+.hl-next { right: 12px }
+@media (max-width: 760px) {
+  .hl-arrow { width: 40px; height: 40px; left: 8px }
+  .hl-prev { left: 8px }
+  .hl-next { right: 8px }
+  .hl-arrow svg { width: 16px; height: 16px }
+}
+/* legacy rule from the old gallery-hero layout is intentionally not restored */
+.hl-arrows { display: none !important; }
+
+
+
+/* =====================================================
+   TOBA NAVIGATION FIX
+   Desktop: spacious editorial mega menu
+   Mobile: compact accordion drawer
+   ===================================================== */
+
+/* DESKTOP */
+@media (min-width: 1001px) {
+  .mega-panel {
+    width: min(1280px, calc(100% - 80px));
+    grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+    gap: clamp(40px, 5vw, 72px);
+    padding: 32px 0 38px;
+  }
+
+  .mega-visual {
+    min-height: 270px;
+  }
+
+  .mega-groups {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: clamp(36px, 5vw, 72px);
+    row-gap: 28px;
+    align-content: start;
+  }
+
+  .mega-group {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+    min-width: 0;
+  }
+
+  .mega-group .nav-link {
+    display: block;
+    width: fit-content;
+    padding: 5px 0;
+    line-height: 1.5;
+  }
+}
+
+/* GALLERY HIGHLIGHT — DESKTOP WIDE & COMPACT */
+@media (min-width: 1025px) {
+  .gallery-hero .gh-highlight {
+    width: 100%;
+    margin-top: 18px;
+    justify-content: center;
+  }
+
+  .gallery-hero .gh-collage {
+    width: min(1240px, calc(100vw - 96px));
+    max-height: 510px;
+    aspect-ratio: 2.4 / 1;
+    gap: 10px;
+  }
+
+  .gallery-hero .gh-collage .gh-cl {
+    min-height: 0;
+  }
+
+  .gallery-hero .gh-collage .gh-cl img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+/* =====================================================
+   GALLERY HIGHLIGHT — DESKTOP WIDE & COMPACT
+   Mobile tetap menggunakan layout sebelumnya.
+   ===================================================== */
+
+@media (min-width: 1025px) {
+  .gallery-hero .gh-highlight {
+    width: 100vw !important;
+    max-width: none !important;
+    margin-left: calc(50% - 50vw) !important;
+    padding-inline: clamp(24px, 4vw, 64px);
+    box-sizing: border-box;
+  }
+
+  .gallery-hero .gh-collage {
+    width: 100% !important;
+    max-width: none !important;
+    aspect-ratio: 2.4 / 1 !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}

@@ -207,20 +207,39 @@ function hlPickPhoto(cat,used){
 function renderHeroHighlight(){
   const box=document.getElementById('ghHighlight');
   if(!box)return;
+  /* PHOTO COLLAGE: 1 foto utama + 4 pendukung (2x2) dalam SATU frame.
+     Sumber: foto terbaru dari API (urutan arsip = displayOrder asc). */
   const pool=galleryState==='ok'&&galleryPhotos.length
-    ?galleryPhotos.slice(-10).reverse()   /* 10 foto terbaru */
-    :[{url:photos_galleryFallback(),alt:'TOBA Community',title:''}];
-  const pick=pool[Math.floor(Math.random()*pool.length)];
-  /* caption hanya jika title bermakna (bukan nama file mentah Drive) */
-  const capRaw=String(pick.title||'').trim();
-  const capOk=capRaw&&!/\.(jpe?g|png|webp)$/i.test(capRaw);
-  box.innerHTML=`<figure class="gh-hl"><img src="${pick.url}" alt="${escText(pick.alt||capRaw||'TOBA Community')}" loading="lazy" decoding="async">${capOk?`<figcaption>${escText(capRaw)}</figcaption>`:''}</figure>`;
-  const img=box.querySelector('img');
-  img.addEventListener('error',()=>{
-    const next=pool[(pool.indexOf(pick)+1)%pool.length];
-    if(next&&next!==pick){img.src=next.url;img.alt=escText(next.alt||next.title||'TOBA Community');}
-    else{img.src=photos_galleryFallback();}
-  },{once:true});
+    ?galleryPhotos.slice(-16).reverse()   /* 16 foto terbaru (recent-biased pool) */
+    :[{url:photos_galleryFallback(),alt:'TOBA Community',title:'',caption:'',photographer:''}];
+  /* shuffle agar komposisi bervariasi tiap load, tetap dari kumpulan terbaru */
+  const shuffled=pool.slice();
+  for(let i=shuffled.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];}
+  /* anti-duplikat dalam satu collage: dedupe by url + id sebelum dipotong */
+  const seen=new Set();
+  const uniq=shuffled.filter(p=>{const k=String(p.id||p.url||'');if(seen.has(k))return false;seen.add(k);return true;});
+  const picks=uniq.slice(0,Math.min(6,uniq.length));
+  const figure=(p,cls)=>{
+    const capRaw=String(p.title||p.caption||'').trim();
+    const capOk=capRaw&&!/\.(jpe?g|png|webp)$/i.test(capRaw);
+    const gi=galleryPhotos.indexOf(p);           /* index global utk lightbox */
+    const idx=gi>=0?gi:0;
+    const alt=escAttr(p.alt||capRaw||'TOBA Community');
+    return `<figure class="gh-cl ${cls}" data-idx="${idx}" tabindex="0" role="button" aria-label="${alt}">`
+      +`<img src="${p.url}" alt="${alt}" loading="lazy" decoding="async">`
+      +(capOk?`<figcaption>${escText(capRaw)}${p.photographer?`<span class="gh-cl-ph">© ${escText(p.photographer)}</span>`:''}</figcaption>`:'')
+      +`</figure>`;
+  };
+  const CLS=['gh-a','gh-b','gh-c','gh-d','gh-e','gh-f'];
+  box.innerHTML=`<div class="gh-collage" data-count="${picks.length}">${picks.map((p,i)=>figure(p,CLS[i]||'gh-f')).join('')}</div>`;
+  /* klik foto ? lightbox (mekanisme yang sama dengan grid galeri) */
+  box.querySelectorAll('.gh-cl').forEach(el=>{
+    const idx=Number(el.dataset.idx)||0;
+    el.addEventListener('click',()=>openLightbox(idx,galleryPhotos));
+    el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openLightbox(idx,galleryPhotos);}});
+    const img=el.querySelector('img');
+    img.addEventListener('error',()=>{if(!img.dataset.fbdone){img.dataset.fbdone='1';img.src=photos_galleryFallback();}},{once:true});
+  });
 }
 function photos_galleryFallback(){return 'assets/img/web/toba-015.jpg';}
 /* Highlight harus tampil SEGERA dengan fallback lokal — tidak menunggu API.
@@ -241,7 +260,9 @@ function renderGalleryHero(){
       <figcaption class="hl-label"><span>${cat.label[0]}</span></figcaption></span>
     </figure>`;
   }).join('');
-  carousel.innerHTML=`<div class="hl-stack">${panels}</div>`;
+  carousel.innerHTML=`<div class="hl-stack">${panels}</div>`
+    +`<button class="hl-arrow hl-prev" id="hlPrev" type="button" aria-label="Previous photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>`
+    +`<button class="hl-arrow hl-next" id="hlNext" type="button" aria-label="Next photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></button>`;
   /* fallback tampil jika foto gagal dimuat */
   carousel.querySelectorAll('.hl-panel img').forEach(img=>{
     img.addEventListener('error',()=>{const p=img.closest('.hl-panel');const cat=HL_CATS[Number(p.dataset.idx)];if(cat&&!img.dataset.fbdone){img.dataset.fbdone='1';img.src=cat.fallback;}});
@@ -727,6 +748,58 @@ function hpHover(el){
     el.removeEventListener('animationiteration', h);
   });
 }
+
+/* ---------- SOFT WIND BACKGROUND (halaman Galeri) ----------
+   Garis-garis tipis + partikel bergerak pelan melintasi background halaman.
+   Layer fixed, pointer-events none, opacity rendah, warna TOBA (cream/sage).
+   Desktop: sedikit merespons pointer. Mobile: otomatis ringan.
+   Hormati prefers-reduced-motion. Tidak menyentuh foto/interaksi apa pun. */
+(function pageWind(){
+  if(document.body.dataset.page!=='gallery')return;
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const layer=document.createElement('div');
+  layer.className='toba-wind';
+  layer.setAttribute('aria-hidden','true');
+  document.body.appendChild(layer);
+  const rand=(a,b)=>a+Math.random()*(b-a);
+  let px=0;
+  window.addEventListener('pointermove',e=>{px=(e.clientX/window.innerWidth-.5)*.4;},{passive:true});
+  function spawn(){
+    const vh=window.innerHeight;
+    const w=document.createElement('span');
+    w.className='tw-wisp';
+    const len=rand(180,420);
+    w.style.width=len+'px';
+    w.style.top=Math.round(rand(.05,.9)*vh)+'px';
+    w.style.left=-len+'px';
+    layer.appendChild(w);
+    const drift=window.innerWidth+len+80;
+    w.animate([
+      {transform:'translateX(0) translateY(0)',opacity:0},
+      {opacity:rand(.18,.4),offset:.25},
+      {opacity:rand(.12,.3),offset:.6},
+      {transform:`translateX(${drift}px) translateY(${rand(-40,40)+px*40}px)`,opacity:0}
+    ],{duration:rand(5000,9000),easing:'cubic-bezier(.3,.5,.4,1)'}).onfinish=()=>w.remove();
+    const n=window.matchMedia('(max-width:768px)').matches?2:3;
+    for(let i=0;i<n;i++){
+      const m=document.createElement('span');
+      m.className='tw-mote';
+      m.style.left=rand(-30,0)+'px';
+      m.style.top=Math.round(rand(.05,.9)*vh)+'px';
+      layer.appendChild(m);
+      m.animate([
+        {transform:'translate(0,0)',opacity:0},
+        {opacity:rand(.25,.5),offset:.3},
+        {transform:`translate(${drift*rand(.6,1.05)}px,${rand(-60,50)}px)`,opacity:0}
+      ],{duration:rand(6000,11000),easing:'ease-in-out'}).onfinish=()=>m.remove();
+    }
+  }
+  function loop(){
+    spawn();
+    setTimeout(loop,rand(2600,5600));
+  }
+  setTimeout(loop,1200);
+})();
 
 /* ---------- WIND ENGINE ----------
    Angin muncul sesekali (jeda acak terkontrol), arah kiri->kanan atau

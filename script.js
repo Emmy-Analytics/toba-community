@@ -587,8 +587,18 @@ menuToggle.addEventListener('click', () => {
  }
 });
 
-/* single-open accordion on the drawer groups (keyboard accessible) */
+/* single-open accordion on the drawer groups (keyboard accessible)
+   Smooth transition: setiap group diberi wrapper .acc-panel yang menampung
+   semua nav-link; wrapper dianimasikan via grid-template-rows + opacity.
+   Wrapper dibuat sekali saat init (idempotent), tanpa ubah HTML. */
 nav.querySelectorAll('.mega-group').forEach(group => {
+ if (!group.querySelector('.acc-panel')) {
+ const panel = document.createElement('div');
+ panel.className = 'acc-panel';
+ const links = [...group.querySelectorAll('.nav-link')];
+ links.forEach(l => panel.appendChild(l));
+ group.appendChild(panel);
+ }
  const label = group.querySelector('.mega-label');
  if (!label) return;
  label.setAttribute('role', 'button');
@@ -1298,7 +1308,8 @@ function validatePhotos(list, cb) {
  ];
  const GROUP_PLAN = [
  { file: 'grup dina.svg', cls: 'cut-p1', type: 'group' },
- { file: 'grup lastri.svg', cls: 'cut-p9', type: 'group' }
+ { file: 'grup lastri.svg', cls: 'cut-p9', type: 'group' },
+ { file: 'grup karel.svg', cls: 'cut-p13', type: 'group' }
  ];
  const PLAN = PLAYER_PLAN.concat(GROUP_PLAN);
 
