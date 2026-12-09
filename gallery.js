@@ -28,13 +28,23 @@ function tobaGalleryCallback(res){
         photographer:p.photographer||p.photographerName||'',
         photographerId:p.photographerId||p.photographer_id||'',
         order:Number(p.displayOrder||p.display_order||0),
+
         /* arsip = kualitas terbaik (COPIED), bukan source */
         archiveId:p.archiveFileId||p.archive_file_id||'',
-        url:(p.imageUrl||(
-          (p.archiveFileId||p.archive_file_id)
-            ? 'https://drive.google.com/thumbnail?id='+encodeURIComponent(p.archiveFileId||p.archive_file_id)+'&sz=w800'
-            : ''
-        )).replace(/=w\d+/i, '=w800')
+
+        /* Ambil URL dari Apps Script, dengan fallback ke arsip */
+        url:(
+          p.imageUrl ||
+          p.url ||
+          (
+            (p.archiveFileId||p.archive_file_id)
+              ? 'https://drive.google.com/thumbnail?id='+
+                encodeURIComponent(p.archiveFileId||p.archive_file_id)+
+                '&sz=w800'
+              : ''
+          )
+        ).replace(/=w\d+/i, '=w800')
+
       }))
       .filter(p=>p.url)
       .sort((a,b)=>a.order-b.order);

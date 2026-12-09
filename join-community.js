@@ -39,6 +39,14 @@
 
     var openJoin = function () {
       if (!m.hidden) return;
+      /* PROMPT 7: mode default (bukan pendaftaran event) -> label & catatan WhatsApp */
+      var note = m.querySelector('.join-note');
+      if (note) note.textContent = (typeof t === 'function') ? t('join.note') : note.textContent;
+      /* PROMPT 7: mode default (bukan pendaftaran event) -> label & catatan WhatsApp */
+      var sub = m.querySelector('#joinForm button[type="submit"]');
+      if (sub) sub.textContent = (typeof t === 'function') ? t('join.submit') : sub.textContent;
+      var note = m.querySelector('.join-note, [data-i18n="join.note"]');
+      if (note) note.textContent = (typeof t === 'function') ? t('join.note') : note.textContent;
       /* Prompt 1 mobile: pastikan intro halaman komunitas sudah tidak menutup modal
          (intro z-index lebih tinggi) - tutup intro jika masih tampil */
       var intro = document.querySelector('.tld-intro,.tdl-intro,.tld-intro,#tobaIntro');
@@ -87,6 +95,62 @@
       if (!team) bad.push(L.team);
       if (bad.length) { err.textContent = bad.join(' '); err.hidden = false; return; }
       err.hidden = true;
+
+      /* PROMPT 7: konteks pendaftaran EVENT -> kirim via Instagram DM resmi
+         (pesan disalin ke clipboard, lalu profil/DM IG dibuka). Tanpa konteks
+         event -> perilaku lama: WhatsApp admin (fitur gabung komunitas). */
+      var evCtx = window.__tobaEventContext;
+      if (evCtx) {
+        var isEN = curLang() === 'en';
+        var igMsg = (isEN
+          ? 'Hello TOBA Community, I want to register for an event.\n\n'
+          : 'Halo TOBA Community, saya ingin mendaftar event.\n\n')
+          + (isEN ? 'Name: ' : 'Nama: ') + nama + '\n'
+          + 'WhatsApp: ' + phone + '\n'
+          + 'Instagram: ' + ig + '\n'
+          + (isEN ? 'Domicile: ' : 'Domisili: ') + dom + '\n'
+          + (isEN ? 'Community: ' : 'Komunitas: ') + team + '\n'
+          + (isEN ? 'Event: ' : 'Event: ') + evCtx.title
+          + (evCtx.date ? ' - ' + evCtx.date : '')
+          + (evCtx.comm ? ' (' + evCtx.comm + ')' : '');
+        var IG_URLS = {
+          'Tobaladies': 'https://www.instagram.com/tobaladies.basketball/',
+          'Tobadeli': 'https://www.instagram.com/tobadeli.basketball/'
+        };
+        var igUrl = IG_URLS[team] || IG_URLS['Tobaladies'];
+        var openIG = function(){ window.open(igUrl, '_blank', 'noopener'); };
+        var toastOK = function(){ if (typeof window.toast === 'function') window.toast(isEN
+          ? 'Registration data copied. Paste this message in the TOBA Instagram DM.'
+          : 'Data pendaftaran berhasil disalin. Silakan tempel pesan ini di DM Instagram TOBA.'); };
+        var toastFail = function(){ if (typeof window.toast === 'function') window.toast(isEN
+          ? 'Could not auto-copy. The registration message is shown below - copy it manually.'
+          : 'Gagal menyalin otomatis. Pesan pendaftaran ditampilkan di bawah - salin manual ya.');
+          var pre = document.createElement('pre');
+          pre.textContent = igMsg;
+          pre.style.cssText = 'white-space:pre-wrap;font-size:12px;padding:10px;border-radius:10px;background:#f2f6f1;border:1px solid #d7dfd2;max-height:220px;overflow:auto;margin-top:8px';
+          err.textContent = '';
+          err.appendChild(pre);
+          err.hidden = false;
+          try { var sel = window.getSelection(), rg = document.createRange(); rg.selectNodeContents(pre); sel.removeAllRanges(); sel.addRange(rg); } catch(_){}
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(igMsg).then(function(){ toastOK(); openIG(); }, function(){
+            /* fallback Clipboard API gagal: jangan buka IG tanpa tahu data tersalin */
+            toastFail();
+          });
+        } else {
+          toastFail();
+        }
+        window.__tobaEventContext = null;
+        closeModal();
+        /* reset label tombol & catatan ke mode WhatsApp (gabung komunitas) */
+        var regBtn2 = m.querySelector('#joinForm button[type="submit"]');
+        if (regBtn2 && typeof t === 'function') regBtn2.textContent = t('join.submit');
+        var note2 = m.querySelector('.join-note');
+        if (note2 && typeof t === 'function') note2.textContent = t('join.note');
+        return;
+      }
+
       var msg = (JMSG[curLang()] || JMSG.id)
         .replace('{nama}', nama).replace('{phone}', phone)
         .replace('{ig}', ig).replace('{domisili}', dom).replace('{team}', team);

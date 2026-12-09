@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="TOBI - asisten TOBA Community">
+  <!-- TOBI: karakter buaya asisten (ilustrasi baru, flat modern) -->
+  <circle cx="60" cy="60" r="58" fill="#17301F"/>
+  <circle cx="60" cy="60" r="58" fill="none" stroke="#2E7D46" stroke-width="3"/>
+
+  <!-- kepala -->
+  <ellipse cx="60" cy="66" rx="36" ry="32" fill="#4C9A52"/>
+  <path d="M24 66 Q22 52 34 46 Q30 60 32 68 Z" fill="#3E8547"/>
+  <path d="M96 66 Q98 52 86 46 Q90 60 88 68 Z" fill="#3E8547"/>
+
+  <!-- moncong -->
+  <ellipse cx="60" cy="82" rx="27" ry="17" fill="#5FB768"/>
+  <ellipse cx="60" cy="90" rx="25" ry="10" fill="#F2E4C0"/>
+  <path d="M35 88 Q60 102 85 88" fill="none" stroke="#3E8547" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- mata -->
+  <ellipse cx="45" cy="58" rx="9" ry="10" fill="#fff"/>
+  <ellipse cx="75" cy="58" rx="9" ry="10" fill="#fff"/>
+  <circle cx="46" cy="60" r="4.6" fill="#17301F"/>
+  <circle cx="74" cy="60" r="4.6" fill="#17301F"/>
+  <circle cx="44.4" cy="58.2" r="1.6" fill="#fff"/>
+  <circle cx="72.4" cy="58.2" r="1.6" fill="#fff"/>
+
+  <!-- lubang hidung + senyum -->
+  <ellipse cx="52" cy="76" rx="2.4" ry="1.8" fill="#2E5B36"/>
+  <ellipse cx="68" cy="76" rx="2.4" ry="1.8" fill="#2E5B36"/>
+  <path d="M50 88 Q60 94 70 88" fill="none" stroke="#2E5B36" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M44 89 l4 -1 2 4 -4 1 Z" fill="#fff"/>
+  <path d="M76 89 l-4 -1 -2 4 4 1 Z" fill="#fff"/>
+
+  <!-- headset asisten (oranye TOBA) -->
+  <path d="M30 52 Q60 24 90 52" fill="none" stroke="#E8722A" stroke-width="6" stroke-linecap="round"/>
+  <rect x="22" y="50" width="12" height="18" rx="6" fill="#E8722A"/>
+  <rect x="86" y="50" width="12" height="18" rx="6" fill="#E8722A"/>
+
+  <!-- bola basket -->
+  <circle cx="96" cy="96" r="12" fill="#E8722A" stroke="#17301F" stroke-width="2"/>
+  <path d="M84 96 h24 M96 84 v24 M88 88 q8 8 0 16 M104 88 q-8 8 0 16" fill="none" stroke="#17301F" stroke-width="1.6"/>
+</svg>

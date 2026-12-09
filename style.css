@@ -2186,28 +2186,38 @@ section:first-child {
   flex-wrap: wrap
 }
 
+
 .toast {
   position: fixed;
   bottom: 24px;
   left: 50%;
   transform: translate(-50%, 20px);
+
   background: var(--ink);
   color: #fff;
-  padding: 13px 24px;
+
+  padding: 10px 17px;
   border-radius: 999px;
-  font-size: 13px;
+
+  font-size: 11px;
+  line-height: 1.45;
+  font-weight: 500;
+
   opacity: 0;
   pointer-events: none;
   transition: .3s;
   z-index: 60;
-  max-width: 90vw;
-  text-align: center
+
+  width: max-content;
+  max-width: 78vw;
+  text-align: center;
 }
 
 .toast.show {
   opacity: 1;
-  transform: translate(-50%, 0)
+  transform: translate(-50%, 0);
 }
+
 
 /* ---------- bilingual / reveal ---------- */
 [hidden] {
@@ -3151,12 +3161,16 @@ body:not([data-page="home"]) .hero-court path { animation: obiDraw 1.6s var(--ea
   .nav-explore { display: none }
   .header-tools .header-cta { display: none }
 
-  /* mobile drawer: full-height panel, sticky head, controlled scroll.
+  /* mobile drawer: left-side panel ~72% width, sticky head, internal scroll.
      One layout for every width =1000px ? 760px no longer restyles it. */
   .main-nav {
     display: flex;
     position: fixed;
-    inset: 0;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: min(74vw, 360px);
+    max-width: 74vw;
     height: 100vh;
     height: 100dvh;
     background: var(--bg);
@@ -3164,9 +3178,13 @@ body:not([data-page="home"]) .hero-court path { animation: obiDraw 1.6s var(--ea
     align-items: stretch; /* reset the desktop centering ? children fill the width */
     padding: 0;
     z-index: 45;
-    transform: translateX(100%);
+    transform: translateX(-102%);
     transition: transform .32s var(--ease-out);
     visibility: hidden;
+    box-shadow: 0 0 40px rgba(20, 28, 22, .25);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
   }
 
   .main-nav.open {
@@ -3184,6 +3202,17 @@ body:not([data-page="home"]) .hero-court path { animation: obiDraw 1.6s var(--ea
     display: block !important;
     margin-left: 18px;
     margin-right: 18px;
+  }
+
+  /* gambar intro di bawah header drawer (PROMPT 1) */
+  .main-nav.open .drawer-intro img,
+  .drawer-intro-img {
+    display: block;
+    width: 100%;
+    height: auto;
+    object-fit: cover;
+    border-radius: 14px;
+    margin: 0 0 6px;
   }
 
   .main-nav.open .drawer-head {
@@ -3263,6 +3292,9 @@ body:not([data-page="home"]) .hero-court path { animation: obiDraw 1.6s var(--ea
     height: 38px;
     flex: 0 0 38px;
   }
+
+  /* REDESIGN TOBI: tombol TOBI/HELP di drawer navbar dihapus -
+  chatbot cukup diakses lewat SATU launcher floating kanan-bawah. */
 
   .drawer-brand .brand-name.brand-oneline {
     font-size: 17px;
@@ -3361,7 +3393,9 @@ body:not([data-page="home"]) .hero-court path { animation: obiDraw 1.6s var(--ea
 
   .nav-backdrop.show {
     opacity: 1;
-    pointer-events: auto
+    pointer-events: auto;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
   }
 
   /* the mega markup renders as an accordion inside the drawer */
@@ -6475,10 +6509,37 @@ h3 { letter-spacing: -.015em }
   .comm-photo-card:active { transform: scale(.985) }
 }
 
+
+/* MOBILE - UNIFORM COMMUNITY PHOTO CARDS */
 @media (max-width: 640px) {
-  .community-photo-grid { grid-template-columns: 1fr }
-  .comm-photo { aspect-ratio: 16 / 11 }
+  .community-photo-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .comm-photo {
+    width: 100%;
+    aspect-ratio: 4 / 3 !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: hidden;
+    background: var(--accent-soft);
+  }
+
+  .comm-photo img {
+    display: block;
+    width: 100%;
+    height: 100% !important;
+    max-height: none !important;
+    object-fit: contain !important;
+    object-position: center;
+    transform: none !important;
+  }
+
+  .comm-photo-card:hover .comm-photo img {
+    transform: none !important;
+  }
 }
+
 
 /* ---------- Prompt 33: founder transparan ---------- */
 .founder-photo {
@@ -8429,93 +8490,52 @@ body.tm-panel-open { overflow: '' !important; }
 
 /* =====================================================================
    TOBA AI ASSISTANT (TOBI) ? global floating chatbot
-   z-index 9980: di bawah music player (9990) & header; di atas konten.
+   REDESIGN: satu launcher bulat hijau kanan-bawah (di atas music player),
+   ikon bola basket SVG inline, panel fixed ter-anchor CSS (tidak bergantung
+   bounding box). z-index 9995: di bawah modal review (10000),
+   di atas music player (9990).
    ===================================================================== */
-#tobiRoot { position: fixed; inset: 0; pointer-events: none; z-index: 9980; font-family: 'Plus Jakarta Sans', sans-serif; }
+#tobiRoot { position: fixed; inset: 0; pointer-events: none; z-index: 9995; font-family: 'Plus Jakarta Sans', sans-serif; }
 #tobiRoot > * { pointer-events: auto; }
 
-/* ---------- launcher: maskot setengah badan mengintip dari tepi kanan ---------- */
-.tobi-launcher {
-  position: absolute; right: 0; top: 38vh;
-  width: 86px; height: 108px;
-  background: none; border: 0; padding: 0; margin: 0;
-  cursor: pointer; touch-action: none;
-  -webkit-tap-highlight-color: transparent;
-  transform: translateX(30%);            /* setengah badan saja yang terlihat */
-  transition: transform .35s cubic-bezier(.34,1.56,.64,1);
-  z-index: 2;
-}
-.tobi-launcher:hover, .tobi-launcher:focus-visible, .tobi-launcher.open { transform: translateX(8%); }
-.tobi-launcher.dragging { transition: none; cursor: grabbing; }
-.tobi-peek {
-  position: absolute; inset: 0; display: block;
-  border-radius: 18px 0 0 18px;
-  overflow: visible;
-  filter: drop-shadow(0 6px 14px rgba(15,40,25,.28));
-}
-.tobi-peek img {
-  width: 100%; height: 100%; object-fit: contain; object-position: left center;
-  user-select: none; -webkit-user-drag: none;
-  animation: tobi-peek-in 1s cubic-bezier(.34,1.4,.64,1) both;
-  animation-delay: .9s;
-}
-@keyframes tobi-peek-in {
-  0% { transform: translateX(120%); }
-  70% { transform: translateX(-6%); }
-  100% { transform: translateX(0); }
-}
-/* napas halus (peek-a-boo) ? hormati prefers-reduced-motion */
-@media (prefers-reduced-motion: no-preference) {
-  .tobi-launcher:not(.dragging):not(.open) .tobi-peek { animation: tobi-breathe 5.5s ease-in-out 2.2s infinite; }
-  @keyframes tobi-breathe {
-    0%, 100% { transform: translateX(0); }
-    92% { transform: translateX(0); }
-    96% { transform: translateX(14px); }
-    100% { transform: translateX(0); }
-  }
-}
-
-/* ---------- balloon sapaan ---------- */
-.tobi-balloon {
-  position: absolute; right: 96px; top: calc(var(--tobi-top, 38vh));
-  translate: 0 26px;
-  background: #fff; color: var(--ink, #17301f);
-  border: 1.5px solid rgba(23,48,31,.14);
-  border-radius: 14px 14px 4px 14px;
-  padding: 8px 12px;
-  font-size: 12.5px; font-weight: 600; line-height: 1.35;
-  box-shadow: 0 8px 22px rgba(15,40,25,.16);
-  max-width: min(180px, 46vw);
-  white-space: nowrap;
-  animation: tobi-pop .28s cubic-bezier(.34,1.56,.64,1) both;
-  pointer-events: none;              /* balon tidak menghalangi foto pemain */
-  z-index: 1;
-}
-.tobi-balloon::after {
-  content: ''; position: absolute; right: -7px; top: 16px;
-  width: 12px; height: 12px; background: #fff;
-  border-right: 1.5px solid rgba(23,48,31,.14); border-top: 1.5px solid rgba(23,48,31,.14);
-  transform: rotate(45deg);
-}
-@keyframes tobi-pop { from { opacity: 0; transform: scale(.86) translateY(6px); } to { opacity: 1; transform: scale(1) translateY(0); } }
-
-/* Balloon greeting interaktif: greeting dgn aksi (mis. "Tebak emoji yuk!")
-   jadi klikable ? buka chatbot & mulai permainan. Tetap ringan & pendek. */
-.tobi-balloon.tobi-balloon-act {
-  pointer-events: auto;
+/* ---------- HELP: link teks polos di drawer & footer ----------
+   Satu tipografi dengan nav-link / footer-links, tanpa ikon,
+   tanpa tombol besar, tanpa dekorasi. */
+.nav-link-help,
+.footer-links .footer-help {
   cursor: pointer;
-  border-color: var(--brand, #2e7d46);
-  box-shadow: 0 8px 22px rgba(15,40,25,.22);
 }
-.tobi-balloon.tobi-balloon-act:hover { transform: translateY(-2px); }
+.footer-links .footer-help { text-decoration: none; }
+/* drawer: sejajar persis dengan baris kategori (mega-label) */
+.mega > .nav-link-help {
+  display: block;
+  padding: 18px clamp(20px, 5vw, 32px);
+  font-family: var(--font-head, 'Manrope', sans-serif);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--ink);
+  border-top: 1px solid var(--line);
+}
+
+/* ---------- launcher DIHAPUS: chat dibuka lewat HELP (drawer / footer).
+   Style sisa dipertahankan sebagai no-op defensif agar tidak ada elemen
+   lama yang bisa memunculkan lagi tombol floating bola basket. ---------- */
+.tobi-launcher { display: none !important; }
+
+/* balloon sapaan dihapus — tidak ada greeting otomatis */
+.tobi-balloon { display: none !important; }
 
 /* ---------- panel chat ---------- */
 .tobi-panel {
-  position: absolute;
-  width: min(340px, calc(100vw - 24px));
-  max-height: min(520px, calc(100dvh - 90px));
+  position: fixed;
+  right: 18px;
+  bottom: calc(152px + env(safe-area-inset-bottom, 0px));
+  width: min(340px, calc(100vw - 36px));
+  max-height: min(520px, calc(100dvh - 200px));
   display: flex; flex-direction: column;
-  background: var(--surface, #f4f9f3);
+  background: var(--surface, #F5F6F0);
   border: 1px solid rgba(23,48,31,.12);
   border-radius: 18px;
   box-shadow: 0 22px 54px rgba(15,40,25,.3);
@@ -8530,101 +8550,163 @@ body.tm-panel-open { overflow: '' !important; }
 .tobi-head {
   display: flex; align-items: center; gap: 10px;
   padding: 12px 14px;
-  background: var(--primary, #1e5c38); color: #fff;
+  background: linear-gradient(145deg, #1d4f34, #174B35); color: #fff;
 }
-.tobi-head-avatar { width: 34px; height: 34px; border-radius: 50%; background: #fff; display: grid; place-items: center; overflow: hidden; flex: none; }
-.tobi-head-avatar img { width: 28px; height: 28px; object-fit: contain; }
+/* Ikon basket berdiri sendiri di header: TANPA lingkaran/background/border */
+.tobi-head-avatar {
+  width: 30px; height: 30px;
+  background: none;            /* tanpa lingkaran hijau */
+  border: none;                /* tanpa border/ring */
+  box-shadow: none;            /* tanpa ring ganda */
+  border-radius: 0;
+  display: grid; place-items: center; flex: none;
+}
+.tobi-head-avatar svg { width: 26px; height: 26px; display: block; }
+.tobi-head-avatar svg circle { stroke: none; }  /* hilangkan outline luar bola */
 .tobi-head-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
-.tobi-head-copy strong { font-size: 13px; letter-spacing: .04em; }
+.tobi-head-copy strong { font-size: 14px; letter-spacing: .05em; }
 .tobi-head-copy small { font-size: 11px; opacity: .85; display: flex; align-items: center; gap: 5px; }
-.tobi-dot { width: 7px; height: 7px; border-radius: 50%; background: #7ee2a0; box-shadow: 0 0 0 0 rgba(126,226,160,.7); animation: tobi-pulse 2.4s infinite; }
+.tobi-dot { width: 7px; height: 7px; border-radius: 50%; background: #7ee2a0; box-shadow: 0 0 0 0 rgba(126,226,160,.7); animation: tobi-pulse 2.4s infinite; flex: none; }
 @keyframes tobi-pulse { 70% { box-shadow: 0 0 0 6px rgba(126,226,160,0); } 100% { box-shadow: 0 0 0 0 rgba(126,226,160,0); } }
+.tobi-sep { opacity: .5; }
 .tobi-head-btn {
   width: 30px; height: 30px; border-radius: 9px; border: 0; cursor: pointer;
-  background: rgba(255,255,255,.14); color: #fff; font-size: 14px; line-height: 1;
+  background: rgba(255,255,255,.14); color: #fff; font-size: 15px; line-height: 1;
   display: grid; place-items: center; flex: none;
 }
 .tobi-head-btn:hover { background: rgba(255,255,255,.26); }
 
 /* ---------- log ---------- */
-.tobi-log { flex: 1; overflow-y: auto; padding: 14px 12px 8px; display: flex; flex-direction: column; gap: 10px; scrollbar-width: thin; }
+.tobi-log { flex: 1; overflow-y: auto; padding: 14px 14px 8px; display: flex; flex-direction: column; gap: 10px; scrollbar-width: thin; }
 .tobi-msg { display: flex; flex-direction: column; max-width: 86%; animation: tobi-pop .22s ease both; }
 .tobi-msg.tobi-user { align-self: flex-end; align-items: flex-end; }
 .tobi-msg.tobi-bot { align-self: flex-start; align-items: flex-start; }
-.tobi-label { font-size: 9.5px; font-weight: 700; letter-spacing: .1em; color: var(--primary, #1e5c38); margin: 0 0 3px 4px; }
+.tobi-label { font-size: 9.5px; font-weight: 700; letter-spacing: .1em; color: var(--accent, #174B35); margin: 0 0 3px 4px; }
 .tobi-bubble {
-  padding: 9px 12px; font-size: 13px; line-height: 1.5;
-  border-radius: 14px;
+  padding: 9px 13px; font-size: 13px; line-height: 1.5;
+  border-radius: 16px;
 }
-.tobi-bot .tobi-bubble { background: #fff; color: var(--ink, #17301f); border: 1px solid rgba(23,48,31,.1); border-bottom-left-radius: 4px; }
-/* PROMPT: CTA link di dalam bubble TOBI ? jelas interaktif, bukan teks biasa.
-   Tombol hijau TOBA, bold, arrow, hover/active state, touch-friendly. */
+.tobi-bot .tobi-bubble { background: #fff; color: var(--ink, #20251F); border: 1px solid rgba(23,48,31,.1); border-bottom-left-radius: 5px; }
 .tobi-bubble .tobi-page-link {
   display: inline-block;
   margin-top: 7px;
   padding: 8px 14px;
-  background: var(--accent, #2E7D46);
+  background: var(--accent, #2D8050);
   color: #fff !important;
   font-weight: 700;
   font-size: 12.5px;
   line-height: 1.2;
   border-radius: 999px;
   text-decoration: none;
-  border: 1.5px solid rgba(255,255,255,.35);
-  box-shadow: 0 3px 10px rgba(30,92,56,.28);
+  box-shadow: 0 3px 10px rgba(23,75,53,.28);
   cursor: pointer;
   transition: background .18s ease, transform .18s ease;
 }
-.tobi-bubble .tobi-page-link::after { content: ''; font-weight: 800; }
-.tobi-bubble .tobi-page-link:hover { background: var(--accent-dark, #1D5A30); transform: translateY(-1px); }
-.tobi-bubble .tobi-page-link:active { transform: translateY(0); background: var(--accent-dark, #1D5A30); }
-/* link teks biasa di bubble tetap bergaya link */
-.tobi-bubble a:not(.tobi-page-link) { color: var(--accent, #2E7D46); font-weight: 600; text-decoration: underline; }
-.tobi-user .tobi-bubble { background: var(--primary, #1e5c38); color: #fff; border-bottom-right-radius: 4px; }
+.tobi-bubble .tobi-page-link:hover { background: #174B35; transform: translateY(-1px); }
+.tobi-bubble .tobi-page-link:active { transform: translateY(0); background: #174B35; }
+/* ---------- SOCIAL LINKS (TOBI): minimal, tanpa kartu/panah ----------
+ Ikon resmi (Instagram / WhatsApp / Email) 18px + label, rata horizontal,
+ teks hijau TOBA halus, hover lembut saja. Seluruh baris klikable. */
+.tobi-bubble .tobi-social {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+}
+.tobi-bubble .tobi-social-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 3px 4px;
+  margin: 0;
+  color: #287D4B;
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.3;
+  text-decoration: none;
+  background: none;
+  border: none;
+  border-radius: 8px;
+  transition: background .18s ease, color .18s ease;
+}
+.tobi-bubble .tobi-social-row svg { flex: 0 0 auto; width: 18px; height: 18px; }
+.tobi-bubble .tobi-social-row:hover { background: rgba(40, 125, 75, .08); color: #1F6138; }
+.tobi-bubble .tobi-social-row:focus-visible { outline: 2px solid #287D4B; outline-offset: 2px; }
+.tobi-bubble a:not(.tobi-page-link) { color: var(--accent, #2D8050); font-weight: 600; text-decoration: underline; }
+/* CORRECTION: link Google Maps klikable di dalam bubble TOBI */
+.tobi-maps-link {
+  display: inline-block;
+  margin-top: 6px;
+  color: var(--accent, #2D8050);
+  font-weight: 700;
+  font-size: 12.5px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.tobi-maps-link:hover { color: #174B35; }
+.tobi-user .tobi-bubble { background: #F28C28; color: #20251F; border-bottom-right-radius: 5px; }
 .tobi-dots { display: inline-flex; gap: 4px; padding: 3px 2px; }
-.tobi-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--primary, #1e5c38); opacity: .4; animation: tobi-dot 1s infinite; }
+.tobi-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent, #174B35); opacity: .4; animation: tobi-dot 1s infinite; }
 .tobi-dots i:nth-child(2) { animation-delay: .15s; }
 .tobi-dots i:nth-child(3) { animation-delay: .3s; }
 @keyframes tobi-dot { 40% { opacity: 1; transform: translateY(-2px); } }
 
 /* ---------- chips ---------- */
-.tobi-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 10px; }
+.tobi-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 10px; white-space: normal; }
+.tobi-chips .tobi-chip { max-width: 100%; }
 .tobi-chip {
-  border: 1px solid rgba(30,92,56,.3); background: #fff; color: var(--primary, #1e5c38);
+  border: 1px solid rgba(45,128,80,.35); background: #fff; color: var(--accent, #174B35);
   font: inherit; font-size: 11.5px; font-weight: 600;
-  padding: 6px 10px; border-radius: 999px; cursor: pointer; text-align: left;
+  padding: 6px 11px; border-radius: 999px; cursor: pointer; text-align: left;
   transition: background .15s, transform .15s;
 }
-.tobi-chip:hover { background: rgba(30,92,56,.08); transform: translateY(-1px); }
+.tobi-chip:hover { background: rgba(45,128,80,.1); transform: translateY(-1px); }
 
 /* ---------- input ---------- */
 .tobi-inputbar { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid rgba(23,48,31,.1); background: #fff; }
 .tobi-inputbar input {
   flex: 1; min-width: 0; font: inherit; font-size: 13px;
-  padding: 9px 12px; border-radius: 999px;
-  border: 1px solid rgba(23,48,31,.18); background: var(--surface, #f4f9f3); color: inherit;
+  padding: 9px 13px; border-radius: 999px;
+  border: 1px solid rgba(23,48,31,.18); background: var(--surface, #F5F6F0); color: inherit;
   outline: none;
 }
-.tobi-inputbar input:focus { border-color: var(--primary, #1e5c38); }
+.tobi-inputbar input:focus { border-color: var(--accent, #2D8050); }
 .tobi-send {
   width: 38px; height: 38px; flex: none; border: 0; border-radius: 50%; cursor: pointer;
-  background: var(--primary, #1e5c38); color: #fff; display: grid; place-items: center;
+  background: var(--accent, #2D8050); color: #fff; display: grid; place-items: center;
+  transition: background .15s ease, transform .15s ease;
 }
-.tobi-send:hover { filter: brightness(1.12); }
+.tobi-send:hover { background: #174B35; transform: scale(1.06); }
 
-/* ---------- mobile ---------- */
+/* ---------- smooth show/hide panel ---------- */
+.tobi-panel { transition: opacity .22s var(--ease-out), transform .22s var(--ease-out); }
+.tobi-panel[hidden] { opacity: 0; transform: translateY(8px) scale(.97); pointer-events: none; }
+.tobi-panel:not([hidden]) { opacity: 1; transform: none; }
+
+/* ---------- mobile ----------
+  CORRECTION: launcher mobile dihapus; panel mepet bawah viewport. */
 @media (max-width: 640px) {
-  .tobi-launcher { width: 64px; height: 82px; }
-  .tobi-balloon { right: 72px; }
-  /* panel di mobile tetap memakai CSS fluid ini (overflow #tobiRoot fixed);
-  positionPanel() tidak menimpanya karena kalkulasi panel di-mobile dilewati */
-  .tobi-panel { right: 8px !important; left: 8px !important; width: auto; top: auto !important; bottom: 12px; }
+  .tobi-panel {
+     right: 12px;
+     left: 12px;
+     width: auto;
+     bottom: calc(84px + env(safe-area-inset-bottom, 0px)); /* di atas music player */
+     max-height: min(64dvh, calc(100dvh - 180px));
+  }
+}
+
+/* Tugas 8: tidak keluar viewport (iOS safe area + notch) */
+#tobiRoot {
+  padding-right: env(safe-area-inset-right, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tobi-peek img, .tobi-balloon, .tobi-panel, .tobi-msg { animation: none !important; }
+  .tobi-balloon, .tobi-panel, .tobi-msg { animation: none !important; }
   .tobi-dot { animation: none !important; }
-  .tobi-launcher { transition: none; }
+  .tobi-launcher, .tobi-panel { transition: none; }
 }
 
 
@@ -9564,43 +9646,7 @@ html[lang='en'] .hp-inner h1 {
 
 
 
-/* Tombol glass untuk menyembunyikan TOBI */
-#tobiRoot .tobi-dismiss {
-  position: fixed;
-  z-index: 10000;
 
-  width: 17px;
-  height: 17px;
-  min-width: 17px;
-  min-height: 17px;
-
-  padding: 0;
-  margin: 0;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  border: 1px solid rgba(255,255,255,.65);
-  border-radius: 50%;
-
-  background: rgba(40,50,43,.48);
-  backdrop-filter: blur(7px);
-  -webkit-backdrop-filter: blur(7px);
-
-  color: #fff;
-  font-family: Arial, sans-serif;
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 1;
-
-  cursor: pointer;
-  pointer-events: auto;
-  box-sizing: border-box;
-}
-#tobiRoot .tobi-dismiss:hover {
-  background: rgba(30,40,34,.75);
-}
 
 
 
@@ -9915,7 +9961,6 @@ html[lang='en'] .hp-inner h1 {
 @media (prefers-reduced-motion: reduce) {
   .hl-panel, .hl-panel img, .hl-track, .hl-arrow { transition: none; }
 }
-/
 
 @media (min-width: 769px) {
 
@@ -10965,4 +11010,1859 @@ html[lang='en'] .hp-inner h1 {
     grid-template-rows: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
+}
+
+/* =====================================================
+   PROMPT 1 — MOBILE DRAWER RAPI (kiri, 70–75%, intro image,
+   jarak antar kategori rapat, backdrop blur)
+   ===================================================== */
+@media (max-width: 1000px) {
+  .main-nav {
+    width: min(72vw, 360px);
+    max-width: 74vw;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* header: logo + close, rapat */
+  .main-nav.open .drawer-head {
+    min-height: 56px;
+    padding: 0 4px;
+    margin-top: calc(8px + env(safe-area-inset-top, 0px));
+    margin-bottom: 4px;
+  }
+
+  /* gambar intro di bawah header */
+  .drawer-intro .intro-shot,
+  .drawer-intro img,
+  .drawer-intro-img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 190px;
+    object-fit: cover;
+    border-radius: 14px;
+    margin: 0 0 8px;
+  }
+
+  /* jarak antar kategori menu rapat */
+  .mega-groups { row-gap: 0 !important; gap: 0 !important }
+  .mega-group {
+    padding-top: 2px !important;
+    padding-bottom: 2px !important;
+    margin: 0 !important;
+  }
+  .mega-label {
+    min-height: 50px;
+    padding: 4px 0;
+  }
+  .mega-title { margin-top: 1px }
+
+  /* accordion panel tanpa gap berlebih */
+  .acc-panel { margin: 0 !important }
+  .mega-group .nav-link { min-height: 42px; justify-content: flex-start }
+
+  /* footer CTA tetap di bawah drawer */
+  .main-nav.open .drawer-footer {
+    padding: 10px 2px calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* ==================================================================
+   PROMPT 2 — FOTO GRUP HERO: tidak lagi tumpang tindih
+   - scale(1.32) & translateY(-4px) mobile dihapus (sumber overlap utama)
+   - foto grup selalu di area grid sendiri (grid-area: group), di bawah body
+   - z-index foto grup di bawah hero-body agar tidak menutup CTA/info
+   ================================================================== */
+@media (max-width: 760px) {
+  .hero-home #heroGroupShow {
+    margin-top: 14px;
+    transform: none !important;      /* matikan scale/translate penyebab tumpang tindih */
+    width: 100%;
+    max-width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+  }
+  .hero-home #heroGroupShow .hero-group-img {
+    object-fit: cover;               /* proporsional, mengisi frame tanpa overflow */
+    object-position: center;
+  }
+}
+
+/* PROMPT 4/5: badge & pill Coming Soon */
+.event-card .soon-badge,
+.date-badge.soon-badge {
+  position: static;
+  display: inline-block;
+  background: #EFE9DC;
+  color: #2F804B;
+  font-weight: 800;
+  letter-spacing: .08em;
+  font-size: 12px;
+  padding: 8px 14px;
+}
+.event-card.event-soon { opacity: .92 }
+.event-card .soon-pill {
+  background: transparent;
+  border: 1.5px dashed #2F804B;
+  color: #2F804B;
+  cursor: default;
+  pointer-events: none;
+}
+
+/* ==================================================================
+   MOBILE DRAWER — kembalikan layout seperti screenshot referensi:
+   header (logo + X), banner gambar di bawah header, lalu 4 kategori
+   (KOMUNITAS / AGENDA / GAYA HIDUP / TERHUBUNG) tersusun rapat.
+   Banner memakai aset yang sama dengan desktop (.mega-visual img),
+   hanya ditampilkan kembali di dalam drawer mobile. Desktop tidak
+   berubah — semua aturan di sini dibungkus @media (max-width: 1000px).
+   ================================================================== */
+@media (max-width: 1000px) {
+
+  /* --- banner: tampilkan kembali (sebelumnya display:none), proporsional --- */
+  .main-nav .mega-visual {
+    display: block;
+    position: relative;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2 / 1;              /* rasio banner landscape */
+    border-radius: 14px;
+    overflow: hidden;
+    margin: 6px 18px 10px;
+    flex: 0 0 auto;
+  }
+
+  .main-nav .mega-visual img {
+    position: static;                  /* override posisi absolute desktop */
+    width: 100%;
+    height: 100%;
+    object-fit: cover;                 /* mengisi banner, tetap proporsional */
+    border-radius: 0;
+  }
+
+  .main-nav .mega-visual-copy {
+    position: absolute;
+    inset: auto 0 0 0;
+    padding: 10px 14px;
+    background: linear-gradient(180deg, transparent, rgba(8,13,9,.55));
+    border-radius: 0 0 14px 14px;
+  }
+
+  .main-nav .mega-eyebrow,
+  .main-nav .mega-headline {
+    display: block;
+    color: #fff;
+    margin: 0;
+  }
+
+  .main-nav .mega-eyebrow {
+    font-size: 10px;
+    letter-spacing: 2px;
+    font-weight: 700;
+  }
+
+  .main-nav .mega-headline {
+    font-family: var(--font-head);
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: -.02em;
+  }
+
+  /* --- kategori: jarak rapat, tidak membagi sisa tinggi layar --- */
+  .main-nav .mega-groups {
+    display: block !important;         /* override grid desktop */
+    row-gap: 0;
+    margin: 0 18px;
+  }
+
+  .main-nav .mega-group {
+    display: block;
+    padding: 0 !important;
+    margin: 0 !important;
+    border-top: 1px solid var(--line);
+  }
+
+  .main-nav .mega-group:last-child {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .main-nav .mega-label {
+    display: flex;
+    align-items: center;
+    min-height: 46px;
+    padding: 4px 0;
+  }
+
+  .main-nav .mega-group .nav-link {
+    display: flex;
+    min-height: 40px;
+    padding: 0 0 0 14px;
+    align-items: center;
+  }
+
+  /* accordion panel: buka-tutup sederhana (tanpa animasi tinggi agar
+     tidak menyisakan ruang kosong saat tertutup) */
+  .main-nav .mega-group .acc-panel {
+    display: block;
+    max-height: 0;
+    overflow: hidden;
+  }
+
+  .main-nav .mega-group.open .acc-panel {
+    max-height: 400px;
+  }
+
+  /* --- drawer container: tinggi mengikuti konten, scroll saat lebih --- */
+  .main-nav {
+    display: block;                     /* bukan flex: tinggi mengikuti konten */
+    height: auto;
+    max-height: 100dvh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .main-nav.open .drawer-head,
+  .main-nav.open .drawer-intro,
+  .main-nav.open .drawer-scroll,
+  .main-nav.open .drawer-footer {
+    flex: 0 0 auto !important;          /* cegah flex:1 membagi ruang */
+  }
+
+  .main-nav.open .drawer-scroll {
+    flex: 0 0 auto !important;
+    overflow: visible;
+  }
+}
+
+/* ==================================================================
+   EVENT CARD — fee & include list: layout chip kecil, rapi, tidak
+   memanjangkan kartu. Ikon check sederhana inline (tanpa aset baru).
+   ================================================================== */
+.event-fee {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.event-fee strong {
+  color: var(--accent, #315A3B);
+  font-weight: 800;
+}
+.event-include {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.event-include li {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink, #242522);
+  background: var(--accent-soft, #E2E8E0);
+  border: 1px solid var(--line, #E4E0D4);
+  border-radius: 999px;
+  padding: 3px 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.event-include li::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent, #315A3B);
+  flex: none;
+}
+
+/* ==================================================================
+   LOKASI — fasilitas venue & nearby places (Brickhouse The East)
+   Ringkas, ikon kecil, tetap pakai aksen hijau TOBA.
+   ================================================================== */
+.event-location-info .loc-sub {
+  margin: 14px 0 6px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--accent, #315A3B);
+}
+.loc-facility-list,
+.loc-nearby-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.loc-facility-list li,
+.loc-nearby-list li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink, #242522);
+  background: var(--surface, #fff);
+  border: 1px solid var(--line, #E4E0D4);
+  border-radius: 999px;
+  padding: 5px 12px;
+}
+.loc-facility-list a,
+.loc-nearby-list a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: inherit;
+  text-decoration: none;
+}
+.loc-facility-list a:hover,
+.loc-nearby-list a:hover { color: var(--accent, #315A3B); }
+.loc-ico { font-size: 13px; line-height: 1; }
+
+.event-description {
+  margin: 10px 0;
+  color: #666b65;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* =========================================
+   TOBA EVENT CARD — VISUAL IMPROVEMENT
+========================================= */
+
+.event-card {
+  overflow: hidden;
+  border-radius: 18px;
+  background: #fff;
+  border: 1px solid rgba(35, 55, 40, .10);
+  box-shadow: 0 8px 24px rgba(25, 40, 28, .07);
+  transition: transform .3s ease, box-shadow .3s ease;
+}
+
+.event-card.in {
+  opacity: 1;
+  visibility: visible;
+}
+
+.event-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 16px 34px rgba(25, 40, 28, .13);
+}
+
+.event-image-wrap {
+  position: relative;
+  overflow: hidden;
+}
+
+.event-image-wrap > img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  transition: transform .5s ease;
+}
+
+.event-card:hover .event-image-wrap > img {
+  transform: scale(1.04);
+}
+
+.event-card-content {
+  padding: 22px;
+}
+
+.event-card-topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.event-community {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.event-card h3 {
+  margin: 0 0 8px;
+  font-size: clamp(22px, 2vw, 28px);
+  line-height: 1.15;
+  letter-spacing: -.03em;
+}
+
+.event-description {
+  margin: 0 0 15px;
+  color: #62685f;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.event-detail {
+  display: grid;
+  gap: 7px;
+  margin: 14px 0;
+}
+
+.event-detail p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.event-pricing {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  margin: 18px 0 14px;
+}
+
+.event-price-main,
+.event-price-next {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 13px;
+  border-radius: 12px;
+  background: #f0f4ef;
+}
+
+.event-price-main span,
+.event-price-next span {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  color: #667466;
+}
+
+.event-price-main strong,
+.event-price-next strong {
+  font-size: 21px;
+  line-height: 1.2;
+  color: #315a3b;
+}
+
+.event-price-main small,
+.event-price-next small {
+  font-size: 10px;
+  line-height: 1.4;
+  color: #6b746a;
+}
+
+.event-pricing-single {
+  grid-template-columns: 1fr;
+}
+
+.event-pricing-single .event-price-main {
+  background: #f0f4ef;
+}
+
+.event-member-note {
+  padding: 14px;
+  margin: 12px 0;
+  border-left: 3px solid #315a3b;
+  border-radius: 0 10px 10px 0;
+  background: #f4f6f2;
+}
+
+.event-member-note strong {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  color: #315a3b;
+}
+
+.event-member-note p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.65;
+  color: #60685f;
+}
+
+.event-benefits {
+  margin: 16px 0;
+}
+
+.event-benefits > strong {
+  display: block;
+  margin-bottom: 9px;
+  font-size: 12px;
+}
+
+.event-include {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.event-include li {
+  font-size: 10px;
+  padding: 6px 10px;
+  border-radius: 7px;
+}
+
+.event-card-action {
+  margin-top: 18px;
+}
+
+.event-card-action .event-interest {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  border-radius: 10px;
+  font-weight: 800;
+  letter-spacing: .04em;
+}
+
+@media (max-width: 480px) {
+  .event-card-content {
+    padding: 17px;
+  }
+
+  .event-pricing {
+    gap: 7px;
+  }
+
+  .event-price-main,
+  .event-price-next {
+    padding: 11px;
+  }
+
+  .event-price-main strong,
+  .event-price-next strong {
+    font-size: 18px;
+  }
+}
+
+
+/* Membuat tinggi kartu konsisten dan tombol sejajar */
+.event-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.event-card-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.event-card-action {
+  margin-top: auto;
+  width: 100%;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* RESTORE TOBA GROUP PHOTO - ORIGINAL COMPOSITION */
+@media (max-width: 760px) {
+
+  .hero-home #heroGroupShow {
+    width: 100%;
+    max-width: 100%;
+    transform: none !important;
+    overflow: hidden;
+    aspect-ratio: 16 / 9;
+  }
+
+  .hero-home #heroGroupShow .hero-group-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain !important;
+    object-position: center bottom !important;
+  }
+
+}
+
+/* TOBA GROUP PHOTO - ENLARGED MOBILE */
+@media (max-width: 760px) {
+  .hero-home #heroGroupShow {
+    margin-top: 14px;
+  }
+
+  .hero-home #heroGroupShow .hero-group-img {
+    object-fit: contain !important;
+    object-position: center bottom !important;
+    transform-origin: center bottom;
+  }
+}
+
+
+/* TOBA GROUP PHOTO - LARGER FRAME, FULL IMAGE */
+@media (max-width: 760px) {
+
+  .hero-home #heroGroupShow {
+    width: 100% !important;
+    max-width: 100% !important;
+
+    /* Tambah ruang foto ke arah bawah */
+    aspect-ratio: 4 / 3 !important;
+    height: auto !important;
+    min-height: 0 !important;
+
+    margin-top: 14px !important;
+    margin-bottom: 0 !important;
+
+    overflow: hidden;
+    transform: none !important;
+  }
+
+  .hero-home #heroGroupShow .hero-group-img {
+    width: 100%;
+    height: 100%;
+
+    object-fit: contain !important;
+    object-position: center bottom !important;
+
+    transform: none !important;
+  }
+
+}
+
+
+
+/* TOBA COMMUNITY - OFFICIAL LOGO CARDS */
+.comm-photo.comm-logo-stage {
+  width: 100%;
+  aspect-ratio: 16 / 10 !important;
+  height: auto !important;
+  max-height: none !important;
+  padding: 18px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #E4EAE2;
+}
+
+.comm-photo.comm-logo-stage img.comm-team-logo {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  object-fit: contain !important;
+  object-position: center !important;
+  transform: none !important;
+}
+
+/* Disable old hover zoom on logos */
+.comm-photo-card:hover .comm-logo-stage img {
+  transform: none !important;
+}
+
+
+/* =====================================================
+   TOBA LOGO CARDS — ANIMATED IDENTITY GRADIENT
+   Bergerak perlahan, hanya di dalam kotak logo.
+   ===================================================== */
+
+
+/* TOBALADIES — soft rose gradient */
+.comm-photo-card.card-pink .comm-logo-stage {
+  background: linear-gradient(
+    120deg,
+    #A94368,
+    #C96788,
+    #E19AB0,
+    #C66A89,
+    #A94368
+  );
+  background-size: 250% 250%;
+  animation: tobaPinkFlow 7s ease-in-out infinite;
+}
+
+/* TOBADELI — soft burnt orange gradient */
+.comm-photo-card.card-orange .comm-logo-stage {
+  background: linear-gradient(
+    120deg,
+    #A94D2F,
+    #C96B43,
+    #E49A68,
+    #C66A42,
+    #A94D2F
+  );
+  background-size: 250% 250%;
+  animation: tobaOrangeFlow 7s ease-in-out infinite;
+}
+
+/* Smooth gradient movement */
+@keyframes tobaPinkFlow {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes tobaOrangeFlow {
+  0% {
+    background-position: 100% 50%;
+  }
+  50% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 100% 50%;
+  }
+}
+
+/* Keep team logos unchanged */
+.comm-photo-card .comm-logo-stage img.comm-team-logo {
+  transform: none !important;
+}
+
+/* Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .comm-photo-card.card-pink .comm-logo-stage,
+  .comm-photo-card.card-orange .comm-logo-stage {
+    animation: none;
+  }
+}
+
+
+/* =====================================================================
+   MERCH FLOATING CART MODAL (overlay, bukan inline)
+   Desktop: panel kanan; Mobile: near-fullscreen. Keranjang + form
+   pesanan + summary + CTA PESAN SEKARANG di dalam satu modal.
+   ===================================================================== */
+.cart-overlay {
+  position: fixed; inset: 0; z-index: 9996;
+  background: rgba(8, 13, 9, .45);
+  backdrop-filter: blur(2px);
+  display: flex; justify-content: flex-end; align-items: stretch;
+  padding: 24px;
+}
+.cart-overlay[hidden] { display: none !important; }
+.cart-modal {
+  width: min(400px, 100%);
+  background: var(--bg, #F7F6F0);
+  border-radius: var(--radius-lg, 18px);
+  box-shadow: 0 28px 70px rgba(8, 13, 9, .35);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+  animation: cart-pop .28s cubic-bezier(.22, .8, .24, 1) both;
+  margin-left: auto; /* desktop: panel sejajar kanan */
+}
+@keyframes cart-pop { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.cart-head {
+  display: flex; align-items: center; gap: 10px;
+  padding: 16px 18px;
+  background: var(--accent-dark, #14251A);
+  color: #F7F6F0;
+}
+.cart-head h3 { margin: 0; font: 800 16px/1.2 var(--font-head, Manrope, sans-serif); letter-spacing: .02em; }
+.cart-head-count {
+  min-width: 24px; height: 24px; padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent, #315A3B); color: #fff;
+  font: 700 12px/24px var(--font-head, Manrope, sans-serif);
+  text-align: center;
+}
+.cart-close {
+  margin-left: auto;
+  width: 32px; height: 32px; border: none; border-radius: 10px;
+  background: rgba(247, 246, 240, .12); color: #F7F6F0;
+  font-size: 20px; line-height: 1; cursor: pointer;
+  transition: background .18s ease;
+}
+.cart-close:hover { background: rgba(247, 246, 240, .22); }
+.cart-body {
+  flex: 1; overflow-y: auto; padding: 16px 18px;
+  -webkit-overflow-scrolling: touch;
+}
+.cart-empty { color: var(--muted, #6E7168); margin: 24px 0 12px; text-align: center; }
+.cart-browse { display: inline-flex; margin: 0 auto; }
+.cart-line {
+  display: grid;
+  grid-template-columns: 56px 1fr auto;
+  gap: 12px; align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line, #E4E0D4);
+}
+.cart-thumb { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; background: var(--accent-soft, #E2E8E0); }
+.cart-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cart-info strong { font: 700 13px/1.3 var(--font-head, Manrope, sans-serif); }
+.cart-info > span { font-size: 12px; color: var(--muted, #6E7168); }
+.cart-size { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted, #6E7168); }
+.cart-size select {
+  border: 1px solid var(--line, #E4E0D4); border-radius: 8px;
+  padding: 3px 6px; font: 600 12px var(--font-body, sans-serif);
+  background: var(--surface, #fff); color: var(--ink, #242522);
+}
+.cart-qty { display: flex; align-items: center; gap: 6px; }
+.cart-qty > span { min-width: 18px; text-align: center; font: 700 13px var(--font-head, Manrope, sans-serif); }
+.cart-step, .cart-del {
+  width: 28px; height: 28px;
+  border: 1px solid var(--line, #E4E0D4); border-radius: 8px;
+  background: var(--surface, #fff); color: var(--ink, #242522);
+  font-size: 15px; line-height: 1; cursor: pointer;
+  transition: background .15s ease, border-color .15s ease;
+}
+.cart-step:hover { background: var(--accent-soft, #E2E8E0); border-color: var(--accent, #315A3B); }
+.cart-del { border-color: transparent; color: var(--muted, #6E7168); }
+.cart-del:hover { color: #B4342A; background: rgba(180, 52, 42, .08); }
+.cart-form { margin-top: 16px; display: flex; flex-direction: column; gap: 10px; }
+.cart-form-title { margin: 0 0 2px; font: 800 13px var(--font-head, Manrope, sans-serif); letter-spacing: .06em; text-transform: uppercase; color: var(--accent, #315A3B); }
+.cart-form label { display: flex; flex-direction: column; gap: 4px; font: 600 12px var(--font-body, sans-serif); color: var(--ink, #242522); }
+.cart-form input, .cart-form textarea {
+  border: 1px solid var(--line, #E4E0D4); border-radius: 10px;
+  padding: 9px 11px; font: 500 13px var(--font-body, sans-serif);
+  background: var(--surface, #fff); color: var(--ink, #242522);
+}
+
+/* TOBA CART — SOFT INPUT FOCUS */
+.cart-form input:focus,
+.cart-form textarea:focus {
+  outline: 2px solid rgba(49, 90, 59, 0.16);
+  outline-offset: 1px;
+  border-color: #91AD96;
+  box-shadow: 0 0 0 3px rgba(49, 90, 59, 0.07);
+  background: #FFFFFF;
+}
+
+.cart-foot {
+  padding: 14px 18px calc(14px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line, #E4E0D4);
+  background: var(--surface, #fff);
+  display: flex; flex-direction: column; gap: 10px;
+}
+.cart-sum { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted, #6E7168); }
+.cart-sum b { color: var(--ink, #242522); font-weight: 800; }
+.cart-ship-note { flex-basis: 100%; font-style: italic; }
+/* Primary CTA: TOBA orange eksklusif untuk aksi submit pesanan */
+.cart-cta {
+  width: 100%;
+  padding: 13px 18px;
+  border: none; border-radius: var(--radius, 12px);
+  background: #E65C25; color: #fff;
+  font: 800 14px var(--font-head, Manrope, sans-serif);
+  letter-spacing: .08em; text-transform: uppercase;
+  cursor: pointer;
+  transition: background .18s ease, transform .12s ease;
+}
+.cart-cta:hover { background: #C94A1A; }
+.cart-cta:active { transform: scale(.985); background: #B04214; }
+.cart-cta:disabled { opacity: .6; cursor: wait; }
+.cart-cta:focus-visible { outline: 2px solid var(--accent-dark, #14251A); outline-offset: 2px; }
+/* clipboard fallback */
+.cart-clipboard-fallback {
+  position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%);
+  z-index: 9998; width: min(480px, calc(100vw - 32px));
+  background: var(--surface, #fff);
+  border: 1px solid var(--line, #E4E0D4); border-radius: 14px;
+  box-shadow: var(--shadow-lift, 0 18px 44px rgba(36, 39, 34, .12));
+  padding: 12px;
+}
+.cart-clipboard-fallback textarea {
+  width: 100%; font: 500 12px/1.5 var(--font-body, sans-serif);
+  border: 1px solid var(--line, #E4E0D4); border-radius: 8px;
+  padding: 8px; resize: vertical;
+}
+.cart-clipboard-fallback p { margin: 6px 0 0; color: var(--muted, #6E7168); font-size: 11px; }
+/* toolbar: filter kiri, TAS kanan - rata satu baris desktop, wrap aman mobile */
+.merch-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.merch-toolbar .cart-toggle { margin-left: auto; }
+/* Mobile: near-fullscreen modal */
+@media (max-width: 640px) {
+  .cart-overlay { padding: 10px; }
+  .cart-modal { width: 100%; border-radius: 16px; }
+  .cart-step, .cart-del { width: 32px; height: 32px; }
+}
+
+
+
+/* =====================================
+   TOBALADIES — SOFT SILK TEXTURE
+===================================== */
+
+.comm-photo-card.card-pink .comm-logo-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #BD8495;
+}
+
+.comm-photo-card.card-pink .comm-logo-stage::before {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  z-index: 0;
+  background:
+    linear-gradient(
+      125deg,
+      transparent 20%,
+      rgba(255,255,255,.28) 32%,
+      transparent 43%
+    ),
+    linear-gradient(
+      35deg,
+      #A95772 5%,
+      #D99BAE 28%,
+      #F0CAD1 43%,
+      #B96F87 61%,
+      #E5B3C0 78%,
+      #A95772 100%
+    ),
+    linear-gradient(
+      150deg,
+      rgba(255,255,255,.15),
+      transparent 55%
+    );
+  background-size: 200% 200%;
+  animation: pinkSilkFlow 10s ease-in-out infinite alternate;
+}
+
+
+/* =====================================
+   TOBADELI — SOFT TERRACOTTA SILK
+===================================== */
+
+.comm-photo-card.card-orange .comm-logo-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #BD704D;
+}
+
+.comm-photo-card.card-orange .comm-logo-stage::before {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  z-index: 0;
+  background:
+    linear-gradient(
+      125deg,
+      transparent 20%,
+      rgba(255,255,255,.24) 32%,
+      transparent 43%
+    ),
+    linear-gradient(
+      35deg,
+      #A64D30 5%,
+      #D58A63 28%,
+      #F0C29A 43%,
+      #B85C38 61%,
+      #E6A47B 78%,
+      #A64D30 100%
+    ),
+    linear-gradient(
+      150deg,
+      rgba(255,255,255,.12),
+      transparent 55%
+    );
+  background-size: 200% 200%;
+  animation: orangeSilkFlow 18s ease-in-out infinite alternate;
+}
+
+
+/* VERY SLOW FABRIC-LIKE MOVEMENT */
+
+@keyframes pinkSilkFlow {
+  0% {
+    background-position: 0% 30%;
+  }
+  100% {
+    background-position: 100% 70%;
+  }
+}
+
+@keyframes orangeSilkFlow {
+  0% {
+    background-position: 100% 30%;
+  }
+  100% {
+    background-position: 0% 70%;
+  }
+}
+
+
+/* KEEP LOGOS UNCHANGED */
+
+.comm-photo-card .comm-logo-stage img.comm-team-logo {
+  position: relative;
+  z-index: 1;
+  transform: none !important;
+}
+
+
+/* ACCESSIBILITY */
+
+@media (prefers-reduced-motion: reduce) {
+  .comm-photo-card.card-pink .comm-logo-stage::before,
+  .comm-photo-card.card-orange .comm-logo-stage::before {
+    animation: none;
+  }
+}
+
+
+/* TOBALADIES — flowing silk movement */
+@keyframes pinkSilkFlow {
+  0% {
+    background-position: 0% 30%;
+    transform: translate(-4%, -2%) rotate(-3deg) scale(1);
+  }
+
+  35% {
+    background-position: 65% 60%;
+    transform: translate(3%, 3%) rotate(2deg) scale(1.08);
+  }
+
+  70% {
+    background-position: 100% 35%;
+    transform: translate(-2%, 5%) rotate(-2deg) scale(1.04);
+  }
+
+  100% {
+    background-position: 20% 75%;
+    transform: translate(4%, -3%) rotate(3deg) scale(1.07);
+  }
+}
+
+
+/* TOBADELI — flowing terracotta movement */
+@keyframes orangeSilkFlow {
+  0% {
+    background-position: 100% 30%;
+    transform: translate(4%, 2%) rotate(3deg) scale(1);
+  }
+
+  35% {
+    background-position: 40% 70%;
+    transform: translate(-3%, -3%) rotate(-2deg) scale(1.08);
+  }
+
+  70% {
+    background-position: 0% 40%;
+    transform: translate(2%, -5%) rotate(2deg) scale(1.04);
+  }
+
+  100% {
+    background-position: 80% 75%;
+    transform: translate(-4%, 3%) rotate(-3deg) scale(1.07);
+  }
+}
+
+
+/* =====================================
+   TOBA CART — MOBILE SPACING IMPROVEMENT
+===================================== */
+
+.cart-line {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+}
+
+.cart-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.cart-info strong {
+  font-size: 15px;
+  line-height: 1.4;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.cart-info span {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.cart-size {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.cart-size select {
+  min-width: 64px;
+  min-height: 38px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.cart-qty {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  flex-wrap: nowrap;
+}
+
+.cart-qty span {
+  min-width: 24px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.cart-step,
+.cart-del {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border-radius: 10px;
+  font-size: 17px;
+}
+
+.cart-thumb {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+/* Mobile layout */
+@media (max-width: 640px) {
+  .cart-line {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding: 20px 0;
+  }
+
+  .cart-info {
+    gap: 9px;
+  }
+
+  .cart-qty {
+    justify-content: flex-start;
+    gap: 10px;
+  }
+
+  .cart-step,
+  .cart-del {
+    width: 40px;
+    height: 40px;
+    flex-basis: 40px;
+  }
+
+  .cart-size select {
+    min-height: 40px;
+  }
+}
+
+
+/* TOBA CART — PREMIUM SIZE DROPDOWN */
+
+.cart-size select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+
+  min-width: 64px;
+  min-height: 42px;
+
+  padding: 8px 38px 8px 13px;
+
+  border: 1px solid var(--line, #E4E0D4);
+  border-radius: 11px;
+
+  background-color: var(--surface, #fff);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236E7168' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");
+
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 15px 15px;
+
+  color: var(--ink, #242522);
+  font: 600 13px var(--font-body, sans-serif);
+
+  cursor: pointer;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.cart-size select:hover {
+  border-color: var(--accent, #315A3B);
+}
+
+.cart-size select:focus-visible {
+  outline: 2px solid var(--accent, #315A3B);
+  outline-offset: 2px;
+}
+
+
+/* Cart product thumbnail */
+.cart-thumb {
+  display: block;
+  width: 76px;
+  height: 88px;
+  flex: 0 0 76px;
+  object-fit: cover;
+  object-position: center;
+  border-radius: 10px;
+  background: #F0EEE7;
+  border: 1px solid #E8E3D8;
+}
+
+.cart-line {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+
+.cart-info {
+  min-width: 0;
+}
+
+.cart-qty {
+  grid-column: 2;
+  justify-content: flex-start;
+  margin-top: 2px;
+}
+
+@media (max-width: 640px) {
+  .cart-thumb {
+    width: 76px;
+    height: 88px;
+  }
+}
+
+
+
+/* TOBA CART — SOFT SIZE DROPDOWN FOCUS */
+
+.cart-size select:focus,
+.cart-size select:focus-visible {
+  outline: 2px solid rgba(112, 151, 119, 0.28);
+  outline-offset: 2px;
+  border-color: #B5C9B6;
+  box-shadow: 0 0 0 3px rgba(112, 151, 119, 0.08);
+  background-color: #FFFEFA;
+}
+
+/* Subtle hover */
+.cart-size select:hover {
+  border-color: #C5D2C4;
+}
+
+
+/* TOBA CART — INLINE VALIDATION MESSAGE */
+
+
+/* TOBA — PREMIUM INLINE VALIDATION */
+
+.cart-validation-note {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+
+  margin: 8px 0 18px;
+  padding: 11px 0;
+
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid #D9C9B9;
+  border-radius: 0;
+
+  color: #98634F;
+  font-size: 12px;
+  line-height: 1.65;
+  font-weight: 500;
+  letter-spacing: .01em;
+}
+
+.cart-form input[aria-invalid="true"],
+.cart-form textarea[aria-invalid="true"] {
+  border-color: #C9A18E;
+  background: #FFFEFB;
+  box-shadow: none;
+}
+
+@media (max-width: 640px) {
+  .cart-validation-note {
+    font-size: 12px;
+    padding: 10px 0;
+    margin-bottom: 16px;
+  }
+}
+
+
+/* TOBA CART — CLEAN HEADER CONTROLS */
+
+/* Remove background from item count */
+.cart-head-count {
+  background: transparent !important;
+  color: #F7F6F0 !important;
+  border: none !important;
+  box-shadow: none !important;
+
+  min-width: auto;
+  height: 24px;
+  padding: 0 2px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Close button — perfectly centered, no background */
+.cart-close {
+  margin-left: auto;
+
+  width: 36px;
+  height: 36px;
+  padding: 0;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  background: transparent !important;
+  border: none !important;
+  border-radius: 50%;
+
+  color: #F7F6F0;
+  font-size: 23px;
+  font-weight: 400;
+  line-height: 1;
+
+  cursor: pointer;
+  box-shadow: none !important;
+  transition: opacity .2s ease;
+}
+
+.cart-close:hover {
+  background: transparent !important;
+  opacity: .65;
+}
+
+.cart-close:focus-visible {
+  outline: 1px solid rgba(247, 246, 240, .55);
+  outline-offset: 2px;
+}
+
+
+/* TOBA CART — MINIMAL REMOVE ACTION */
+
+.cart-del {
+  width: auto !important;
+  height: auto !important;
+  min-width: 0;
+  flex: 0 0 auto !important;
+
+  padding: 8px 4px !important;
+  margin-left: 2px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+
+  color: #85857C;
+  font-size: 11px !important;
+  font-weight: 500;
+  line-height: 1.2;
+
+  cursor: pointer;
+  transition: color .2s ease;
+}
+
+.cart-del:hover {
+  background: transparent !important;
+  color: #A65F4B;
+}
+
+.cart-del:focus-visible {
+  outline: 1px solid #B5C9B6;
+  outline-offset: 3px;
+}
+
+
+/* TOBA MERCH — Perfectly Centered Orange Button */
+
+.product-card .add-cart {
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+
+  display: grid !important;
+  place-items: center !important;
+
+  position: relative !important;
+  box-sizing: border-box !important;
+
+  background: #E96A35 !important;
+  color: #FFFFFF !important;
+
+  border: none !important;
+  border-radius: 50% !important;
+  box-shadow: none !important;
+
+  font-family: Arial, sans-serif !important;
+  font-size: 0 !important;
+  line-height: 1 !important;
+}
+
+.product-card .add-cart::before {
+  content: "+" !important;
+  position: static !important;
+
+  display: block !important;
+  transform: none !important;
+
+  color: #FFFFFF !important;
+  font-family: Arial, sans-serif !important;
+  font-size: 22px !important;
+  font-weight: 400 !important;
+  line-height: 36px !important;
+
+  width: 22px;
+  height: 30px;
+  text-align: center;
+}
+
+.product-card .add-cart:hover {
+  background: #C94F25 !important;
+}
+
+.product-card .add-cart:active {
+  transform: scale(.94);
+}
+
+
+/* TOBA MERCH — Orange shopping cart icon */
+
+.product-card:not(.product-preview) .add-cart {
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  padding: 0 !important;
+
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+
+  background: #E96A35 !important;
+  color: #FFFFFF !important;
+  border: none !important;
+  border-radius: 50% !important;
+
+  box-shadow: none !important;
+}
+
+/* Remove the old plus pseudo-element */
+.product-card:not(.product-preview) .add-cart::before {
+  content: none !important;
+  display: none !important;
+}
+
+/* Shopping cart icon */
+.product-card:not(.product-preview) .add-cart svg {
+  display: block !important;
+  width: 17px !important;
+  height: 17px !important;
+  flex-shrink: 0;
+  color: #FFFFFF !important;
+  stroke: currentColor;
+}
+
+.product-card:not(.product-preview) .add-cart:hover {
+  background: #C94F25 !important;
+}
+
+/* FIX HOMEPAGE MERCH — Restore cart icon, remove plus overlay */
+
+.product-card.product-preview .add-cart::before,
+.product-card.product-preview .add-cart::after {
+  content: none !important;
+  display: none !important;
+}
+
+.product-card.product-preview .add-cart {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  position: relative !important;
+  font-size: 0 !important;
+}
+
+.product-card.product-preview .add-cart svg {
+  display: block !important;
+  width: 17px !important;
+  height: 17px !important;
+  flex: 0 0 17px !important;
+  position: static !important;
+  transform: none !important;
+  color: #FFFFFF !important;
+  stroke: currentColor !important;
+}
+/* Merchandise — editorial product collaboration CTA */
+.merch-collab-cta {
+  width: 100%;
+  box-sizing: border-box;
+  margin: clamp(48px, 8vh, 88px) 0 0;
+}
+
+.merch-collab-cta .gallery-cta-h {
+  max-width: 17ch;
+}
+
+.merch-collab-cta .gallery-cta-p {
+  max-width: 48ch;
+}
+
+
+/* MERCH COLLAB — Animated TOBA gradient headline */
+
+.merch-collab-cta .gallery-cta-h {
+  background: linear-gradient(
+    90deg,
+    #E98AB5,
+    #F0642B,
+    #2F854D,
+    #E98AB5
+  );
+
+  background-size: 200% 100%;
+  background-position: 0% 50%;
+
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+
+  animation: tobaColorFlow 8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .merch-collab-cta .gallery-cta-h {
+    animation: none;
+  }
+}
+
+
+/* Merchandise — Collaboration CTA button */
+.merch-collab-cta .pill,
+.merch-collab-cta a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  min-height: 48px;
+  padding: 0 26px;
+
+  background: #2F854D !important;
+  color: #FFFFFF !important;
+
+  border: 1px solid #2F854D !important;
+  border-radius: 999px !important;
+
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+
+  transition: background .2s ease, transform .2s ease;
+}
+
+.merch-collab-cta .pill:hover,
+.merch-collab-cta a:hover {
+  background: #246B3D !important;
+  border-color: #246B3D !important;
+  transform: translateY(-1px);
+}
+
+/* FIX FINAL — Merchandise collaboration button */
+body[data-page="merchandise"] #orderScrollTop,
+body[data-page="merchandise"] .order-actions a {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+
+  min-height: 48px !important;
+  padding: 0 26px !important;
+
+  background: #2F854D !important;
+  color: #FFFFFF !important;
+
+  border: 1px solid #2F854D !important;
+  border-radius: 999px !important;
+
+  font-family: inherit !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  text-decoration: none !important;
+
+  box-shadow: none !important;
+}
+body[data-page="merchandise"] #orderScrollTop,
+body[data-page="merchandise"] .order-actions a {
+  margin-top: 22px !important;
+}
+.cart-send-instruction {
+  margin: 0 0 12px;
+  color: #77786F;
+  font-size: 12px;
+  line-height: 1.6;
+  font-weight: 400;
+}
+/* Minimal Help link in mobile navigation */
+.drawer-footer .nav-link-help {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin: 14px auto 0;
+  padding: 5px 10px;
+  width: fit-content;
+  color: #777D73;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  text-transform: none;
+  border: 0;
+  background: transparent;
+}
+
+.drawer-footer .nav-link-help svg {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
+}
+
+.drawer-footer .nav-link-help:hover {
+  color: #287D49;
+}
+
+/* FIX: MOBILE DRAWER FOOTER + SMALL HELP LINK */
+@media (max-width: 1000px) {
+
+  /* Paksa footer drawer tampil */
+  #mainNav.open .drawer-footer {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    flex-shrink: 0 !important;
+    width: auto !important;
+    padding: 14px 2px calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+    border-top: 1px solid var(--line) !important;
+    margin-left: 18px !important;
+    margin-right: 18px !important;
+  }
+
+  /* Tombol Join Community tetap seperti semula */
+  #mainNav.open .drawer-footer .drawer-cta {
+    display: flex !important;
+    width: 100% !important;
+  }
+
+  /* Help kecil di bawah tombol */
+  #mainNav.open .drawer-footer #navHelpLink {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+
+    width: fit-content !important;
+    margin: 12px auto 0 !important;
+    padding: 5px 8px !important;
+
+    color: #777D73 !important;
+    font-family: var(--font-body) !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    letter-spacing: 0 !important;
+    line-height: 1 !important;
+    text-transform: none !important;
+    text-decoration: none !important;
+
+    border: 0 !important;
+    background: transparent !important;
+  }
+
+  #mainNav.open .drawer-footer #navHelpLink svg {
+    display: block !important;
+    width: 16px !important;
+    height: 16px !important;
+  }
+}
+
+/* Footer Help - icon + text */
+.footer-links .footer-help {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  width: fit-content;
+  color: #777D73 !important;
+  font-size: 12px !important;
+  font-weight: 500;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  text-decoration: none !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+
+.footer-links .footer-help svg {
+  display: block;
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
+}
+
+.footer-links .footer-help:hover {
+  color: #287D49 !important;
+}
+
+
+/* FIX ICON HELP - FOOTER ALL PAGES */
+.site-footer .footer-links a#footerHelpLink {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 7px !important;
+}
+
+.site-footer .footer-links a#footerHelpLink svg {
+  display: inline-block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+
+  width: 15px !important;
+  height: 15px !important;
+
+  min-width: 15px !important;
+  min-height: 15px !important;
+  max-width: 15px !important;
+  max-height: 15px !important;
+
+  flex: 0 0 15px !important;
+  overflow: visible !important;
+}
+
+.site-footer .footer-links a#footerHelpLink span {
+  display: inline !important;
+}
+
+
+/* TOBA MOBILE DRAWER - FINAL REFERENCE ALIGNMENT */
+@media (max-width: 1000px) {
+
+  /* PHOTO */
+  .main-nav .mega-panel {
+    display: block !important;
+    width: 100% !important;
+    padding: 0 !important;
+  }
+
+  .main-nav .mega-visual {
+    display: block !important;
+    width: calc(100% - 36px) !important;
+    max-width: none !important;
+    height: auto !important;
+    aspect-ratio: 0.82 !important;
+    margin: 6px auto 12px !important;
+    padding: 0 !important;
+    position: relative !important;
+    overflow: hidden !important;
+    border-radius: 15px !important;
+    box-sizing: border-box !important;
+  }
+
+  .main-nav .mega-visual img {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    object-position: center !important;
+  }
+
+  /* CATEGORY ALIGNMENT */
+  .main-nav .mega-groups {
+    display: block !important;
+    width: auto !important;
+    margin: 0 18px !important;
+    padding: 0 !important;
+    text-align: left !important;
+  }
+
+  .main-nav .mega-group {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    text-align: left !important;
+  }
+
+  .main-nav .mega-label {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    position: relative !important;
+    width: 100% !important;
+    min-height: 46px !important;
+    padding: 4px 24px 4px 0 !important;
+    margin: 0 !important;
+    text-align: left !important;
+  }
+
+  .main-nav .mega-label::after {
+    right: 6px !important;
+  }
+
+  .main-nav .mega-group .nav-link {
+    display: flex !important;
+    width: 100% !important;
+    min-height: 40px !important;
+    padding: 0 0 0 14px !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    text-align: left !important;
+  }
+
+  /* PHOTO TEXT */
+  .main-nav .mega-visual-copy {
+    position: absolute !important;
+    inset: auto 0 0 0 !important;
+    padding: 10px 14px !important;
+  }
+
 }

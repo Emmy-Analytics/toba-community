@@ -113,7 +113,7 @@ function startLive(){
   document.getElementById('lcR').textContent=LC.score.tobadeli;
   document.getElementById('lcClock').textContent=fmtClock(LC.clock);
   document.getElementById('lcLog').innerHTML=LC.log.slice(0,12).map(l=>`<li>${l}</li>`).join('');
-  if(!LC.over)LCraf=requestAnimationFrame(frame);else{LC.log.unshift('🏁 '+finalLine(LC));document.getElementById('lcLog').innerHTML=LC.log.slice(0,12).map(l=>`<li>${l}</li>`).join('');document.removeEventListener('keydown',kd);document.removeEventListener('keyup',ku);}
+  if(!LC.over)LCraf=requestAnimationFrame(frame);else{LC.log.unshift('[GAME OVER] '+finalLine(LC));document.getElementById('lcLog').innerHTML=LC.log.slice(0,12).map(l=>`<li>${l}</li>`).join('');document.removeEventListener('keydown',kd);document.removeEventListener('keyup',ku);}
  }
  LCraf=requestAnimationFrame(frame);
  document.getElementById('lcShoot').addEventListener('click',()=>{const r=liveShoot(LC,Math.random()*.6+.4);fb(`${r?t('game.hit'):t('game.miss')}`)});
