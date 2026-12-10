@@ -1,4 +1,4 @@
-/* TOBA COMMUNITY - premium editorial content & interactions (bilingual via i18n.js)
+﻿/* TOBA COMMUNITY - premium editorial content & interactions (bilingual via i18n.js)
  Preserved: events filtering, merchandise filtering + demo cart, partnership form,
  toasts, gallery API glue, language re-render, reveal system.
  Added: editorial page compositions, parallax engine, croc-eye interaction. */
@@ -103,26 +103,378 @@ const dateBadgeHTML = e => {
   if (e.month === 'weekly') return `<div class="date-badge">${e.date}<small>${e.month === 'weekly' ? t('events.weekly') : e.month}</small></div>`;
   return `<div class="date-badge">${e.date}<small>${e.month} ${e.year}</small></div>`;
 };
-const eventCard = e => { const place = e.place === 'tbc'? t('events.venue.tbc') : e.place;
- /* PROMPT 5/7: Workshop Coming Soon - tanpa tombol pendaftaran aktif; Fun Game & PIVOT pakai form pendaftaran */
- const action = e.comingSoon
-   ? `<span class="pill soon-pill">${((typeof EV_META !== 'undefined' && EV_META[currentLang]) || EV_META.id).comingSoon}</span>`
-   : `<button class="pill event-interest" data-event="${e.title}" data-event-comm="${e.community}" data-event-date="${e.date ? e.date + ' ' + e.month + ' ' + e.year : ''}">${t('ui.interest')}</button>`;
- /* fasilitas event (hanya yang memang mendapat): rapi satu baris chip kecil */
- const includeList = e.comingSoon
-  ? []
-  : (Array.isArray(e.includes)
-      ? e.includes
-      : String(e.includes || '').split(/[;,]/)
-    )
-      .map(item => String(item).trim())
-      .filter(Boolean);
 
-const includeHTML = includeList.length
-  ? `<ul class="event-include">${includeList.map(f => `<li>${f}</li>`).join('')}</ul>`
-  : '';
- return `<article class="event-card${e.comingSoon ? ' event-soon' : ''}" data-category="${e.type} ${e.community}"><div class="event-media">${e.img ? `<img src="${e.img}" alt="${t('ui.illust.basket')} - ${e.title}" loading="lazy">` : ''}${dateBadgeHTML(e)}</div><div class="pad"><span class="tag">${currentLang === 'id' && e.type === 'Tournament' ? 'Turnamen' : e.type}</span><h3>${e.title}</h3>${e.description? `<p class="event-description">${e.description}</p>`: ''}<div class="event-info-block"><p class="event-venue">${e.time}${place !== t('events.venue.tbc') ? '<br>' + place : ''}</p><p class="event-community">${e.community}</p>${e.fee != null ? `<p class="event-fee">${currentLang === 'id' ? 'Biaya' : 'Fee'}: <strong>${money(e.fee)}</strong></p>` : ''}</div>${includeHTML.length ? `<div class="event-benefits">${includeHTML}</div>` : ''}${action}</div></article>`; };
+
+const escapeEventCardText = value =>
+  String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[char]);
+
+const eventCard = (e, index) => {
+  const title = escapeEventCardText(e.title);
+  const community = escapeEventCardText(e.community);
+  const category = escapeEventCardText(e.type);
+
+  const image = e.img
+    ? `<img src="${escapeEventCardText(e.img)}"
+        alt="${title}" loading="lazy">`
+    : '';
+
+  const price = e.fee != null
+    ? money(e.fee)
+    : 'COMING SOON';
+
+  return `
+    <article
+      class="event-card event-card--visual"
+      data-category="${category} ${community}"
+      data-event-detail-index="${index}"
+      role="button"
+      tabindex="0"
+      aria-label="Lihat detail ${title}"
+    >
+      <div class="event-media">
+        ${image}
+      </div>
+
+      <div class="event-card-visual-meta">
+        <h3>${title}</h3>
+        <span class="event-card-visual-price">${price}</span>
+      </div>
+    </article>
+  `;
+};
+
 const eventScroller = cards => `<div class="event-scroll-wrap"><div class="event-grid events-scroll">${cards}</div></div>`;
+
+/* =========================================
+   TOBA EVENT DETAIL + GALLERY
+========================================= */
+
+let eventGalleryRequestId = 0;
+
+function closeEventDetail() {
+  const modal = document.getElementById('eventDetailOverlay');
+  if (!modal) return;
+
+  modal.hidden = true;
+  document.body.style.overflow = '';
+}
+
+function ensureEventDetailModal() {
+  let modal = document.getElementById('eventDetailOverlay');
+
+  if (modal) return modal;
+
+  modal = document.createElement('div');
+  modal.id = 'eventDetailOverlay';
+  modal.className = 'event-detail-overlay';
+  modal.hidden = true;
+
+  document.body.appendChild(modal);
+
+  modal.addEventListener('click', e => {
+    if (
+      e.target === modal ||
+      e.target.closest('[data-event-detail-close]') ||
+      e.target.closest('.event-detail-register')
+    ) {
+      closeEventDetail();
+    }
+  });
+
+  return modal;
+}
+
+function loadEventDetailGallery(event, gallery) {
+  const requestId = ++eventGalleryRequestId;
+  const callbackName = 'tobaEventGallery_' + requestId;
+  const script = document.createElement('script');
+
+  let finished = false;
+
+  const renderPhotos = photos => {
+    if (!gallery.isConnected) return;
+
+    const urls = [...new Set(
+      (photos || []).map(photo => {
+        const archiveId =
+          photo.archiveFileId ||
+          photo.archive_file_id ||
+          '';
+
+        const url = String(
+          photo.imageUrl ||
+          photo.url ||
+          (archiveId
+            ? 'https://drive.google.com/thumbnail?id=' +
+              encodeURIComponent(archiveId) + '&sz=w1000'
+            : '')
+        );
+
+        return /^https?:\/\//i.test(url) ? url : '';
+      }).filter(Boolean)
+    )];
+
+    const finalPhotos = urls.length
+      ? urls
+      : (event.img ? [event.img] : []);
+
+    gallery.innerHTML = finalPhotos.length
+      ? finalPhotos.map((url, index) => `
+          <figure class="event-detail-gallery-item">
+            <img
+              src="${escapeEventCardText(url)}"
+              alt="${escapeEventCardText(event.title)} - ${index + 1}"
+              loading="${index === 0 ? 'eager' : 'lazy'}"
+            >
+          </figure>
+        `).join('')
+      : `<p class="event-gallery-empty">
+          Belum ada foto dokumentasi.
+        </p>`;
+  };
+
+  function cleanup(photos) {
+    if (finished) return;
+    finished = true;
+
+    clearTimeout(timeout);
+    script.remove();
+    delete window[callbackName];
+
+    renderPhotos(photos);
+  }
+
+  window[callbackName] = response => {
+    cleanup(
+      response && Array.isArray(response.photos)
+        ? response.photos
+        : []
+    );
+  };
+
+  script.onerror = () => cleanup([]);
+
+  const timeout = setTimeout(() => cleanup([]), 12000);
+
+  const community = /all community/i.test(event.community || '')
+    ? ''
+    : event.community || '';
+
+  if (!event.eventId) {
+    cleanup([]);
+    console.warn('ID event tidak tersedia. Galeri tidak dimuat.');
+    return;
+  }
+
+  script.src =
+    `${EVENTS_API_URL}?api=gallery` +
+    `&event=${encodeURIComponent(event.eventId)}` +
+    `&callback=${callbackName}&_=${Date.now()}`;
+
+  document.body.appendChild(script);
+}
+
+function openEventDetail(index) {
+  const event = events[index];
+  if (!event) return;
+
+  const modal = ensureEventDetailModal();
+
+
+  const communityName = String(event.community || '')
+    .trim()
+    .toLowerCase();
+
+  const communityTheme =
+    communityName === 'tobaladies' ? 'tobaladies' :
+    communityName === 'tobadeli' ? 'tobadeli' :
+    'combined';
+
+
+  const includes = event.comingSoon
+    ? []
+    : (
+        Array.isArray(event.includes)
+          ? event.includes
+          : String(event.includes || '').split(/[;,]/)
+      )
+        .map(item => String(item).trim())
+        .filter(Boolean);
+
+  const dateText = event.month === 'weekly'
+    ? event.time
+    : [event.date, event.month, event.year]
+        .filter(Boolean)
+        .join(' ');
+
+  const place = event.place === 'tbc'
+    ? t('events.venue.tbc')
+    : event.place;
+
+  const registration = event.comingSoon
+    ? ''
+    : `
+      <button
+        type="button"
+        class="event-interest event-detail-register"
+        data-event="${escapeEventCardText(event.title)}"
+        data-event-comm="${escapeEventCardText(event.community)}"
+        data-event-date="${escapeEventCardText(
+          [event.date, event.month, event.year].filter(Boolean).join(' ')
+        )}"
+      >
+        ${t('ui.interest')}
+      </button>
+    `;
+
+  modal.innerHTML = `
+    <div class="event-detail-panel event-detail-panel--${communityTheme}">
+
+      <button
+        class="event-detail-close"
+        type="button"
+        data-event-detail-close
+        aria-label="Close"
+      >
+        &times;
+      </button>
+
+      <div class="event-detail-gallery"
+           id="eventDetailGallery">
+        <p class="event-gallery-loading">Memuat foto...</p>
+      </div>
+
+      <div class="event-detail-content">
+
+        <p class="event-detail-category">
+          ${escapeEventCardText(event.type)}
+          <span> / </span>
+          <span class="event-detail-community">
+            ${escapeEventCardText(event.community)}
+          </span>
+        </p>
+
+        <div class="event-detail-title-row">
+          <h2 id="eventDetailTitle">
+            ${escapeEventCardText(event.title)}
+          </h2>
+
+          ${event.fee != null
+            ? `<strong class="event-detail-price">${money(event.fee)}</strong>`
+            : ''
+          }
+        </div>
+
+        ${event.description
+          ? `<p class="event-detail-description">
+               ${escapeEventCardText(event.description)}
+             </p>`
+          : ''
+        }
+
+        <div class="event-detail-facts">
+          ${dateText
+            ? `<div>
+                <span>TANGGAL / WAKTU</span>
+                <strong>${escapeEventCardText(dateText)}</strong>
+              </div>`
+            : ''
+          }
+
+          ${place
+            ? `<div>
+                <span>LOKASI</span>
+                <strong>${escapeEventCardText(place)}</strong>
+              </div>`
+            : ''
+          }
+
+          <div>
+            <span>KOMUNITAS</span>
+            <strong class="event-detail-community">
+              ${escapeEventCardText(event.community)}
+            </strong>
+          </div>
+        </div>
+
+        ${includes.length
+          ? `<section class="event-detail-includes">
+               <h3>${currentLang === 'id'
+                 ? 'Yang termasuk'
+                 : "What's included"}</h3>
+               <ul>
+                 ${includes.map(item =>
+                   `<li>${escapeEventCardText(item)}</li>`
+                 ).join('')}
+               </ul>
+             </section>`
+          : ''
+        }
+
+
+        ${event.comingSoon
+          ? `
+            <p class="event-detail-status">
+              ${currentLang === 'id' ? 'SEGERA HADIR' : 'COMING SOON'}
+            </p>
+          `
+          : `
+            <div class="event-detail-footer">
+              ${registration}
+            </div>
+          `
+        }
+
+
+      </div>
+    </div>
+  `;
+  
+  modal.hidden = false;
+  document.body.style.overflow = 'hidden';
+
+  loadEventDetailGallery(
+    event,
+    modal.querySelector('#eventDetailGallery')
+  );
+}
+
+/* Klik kartu membuka detail, bukan langsung mendaftar. */
+document.addEventListener('click', e => {
+  const card = e.target.closest(
+    '.event-card[data-event-detail-index]'
+  );
+
+  if (!card || e.target.closest('.event-interest')) return;
+
+  openEventDetail(Number(card.dataset.eventDetailIndex));
+});
+
+/* Dukungan keyboard */
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    closeEventDetail();
+    return;
+  }
+
+  const card = e.target.closest?.(
+    '.event-card[data-event-detail-index]'
+  );
+
+  if (
+    card &&
+    (e.key === 'Enter' || e.key === ' ')
+  ) {
+    e.preventDefault();
+    openEventDetail(Number(card.dataset.eventDetailIndex));
+  }
+});
 
 /* ---------- GOOGLE SHEETS EVENTS API ---------- */
 const EVENTS_API_URL = 'https://script.google.com/macros/s/AKfycbxgx0kHXRa7uR3PuADKiEgvs_sLHp0U9UbxHsxkPwWl9kjlCZnQWa6iZBa1NW9tjrcLvg/exec';
@@ -228,6 +580,12 @@ if (isWeekly) {
     .join(', ');
 
   return {
+    eventId: String(
+      raw.eventId ||
+      raw.event_id ||
+      raw.id ||
+      ''
+    ).trim(),
     date,
     month,
     year,
@@ -6081,3 +6439,5 @@ const apply = () => {
     if (footHelp) { footHelp.style.display = ''; }
   });
 })();
+
+

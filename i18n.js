@@ -226,7 +226,7 @@ const EV_META = {
     igToast: 'Registration message copied. Send it as a DM to the official TOBA Instagram.'
   },
   id: {
-    comingSoon: 'COMING SOON',
+    comingSoon: 'SEGERA HADIR',
     igCta: 'Kirim via Instagram DM',
     workshopNote: 'Workshop TOBA masih COMING SOON. Belum ada jadwal atau detail - pantau channel resmi kami.',
     igNote: 'Klik kirim: pesan pendaftaran disalin, lalu DM Instagram resmi TOBA terbuka - tempel pesannya & tekan kirim di aplikasi Instagram.',
