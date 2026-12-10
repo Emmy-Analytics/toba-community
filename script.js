@@ -1,4 +1,4 @@
-﻿/* TOBA COMMUNITY - premium editorial content & interactions (bilingual via i18n.js)
+/* TOBA COMMUNITY - premium editorial content & interactions (bilingual via i18n.js)
  Preserved: events filtering, merchandise filtering + demo cart, partnership form,
  toasts, gallery API glue, language re-render, reveal system.
  Added: editorial page compositions, parallax engine, croc-eye interaction. */
@@ -121,7 +121,7 @@ const eventCard = e => { const place = e.place === 'tbc'? t('events.venue.tbc') 
 const includeHTML = includeList.length
   ? `<ul class="event-include">${includeList.map(f => `<li>${f}</li>`).join('')}</ul>`
   : '';
- return `<article class="event-card${e.comingSoon ? ' event-soon' : ''}" data-category="${e.type} ${e.community}"><img src="${e.img}" alt="${t('ui.illust.basket')} - ${e.title}" loading="lazy">${dateBadgeHTML(e)}<div class="pad"><span class="tag">${currentLang === 'id' && e.type === 'Tournament' ? 'Turnamen' : e.type}</span><h3>${e.title}</h3>${e.description? `<p class="event-description">${e.description}</p>`: ''}<p>${e.time}${place !== t('events.venue.tbc') ? '<br>' + place : ''}</p><div class="meta"><span>${e.community}</span></div>${e.fee != null ? `<p class="event-fee">${currentLang === 'id' ? 'Biaya' : 'Fee'}: <strong>${money(e.fee)}</strong></p>` : ''}${action}${includeHTML}</div></article>`; };
+ return `<article class="event-card${e.comingSoon ? ' event-soon' : ''}" data-category="${e.type} ${e.community}"><div class="event-media">${e.img ? `<img src="${e.img}" alt="${t('ui.illust.basket')} - ${e.title}" loading="lazy">` : ''}${dateBadgeHTML(e)}</div><div class="pad"><span class="tag">${currentLang === 'id' && e.type === 'Tournament' ? 'Turnamen' : e.type}</span><h3>${e.title}</h3>${e.description? `<p class="event-description">${e.description}</p>`: ''}<div class="event-info-block"><p class="event-venue">${e.time}${place !== t('events.venue.tbc') ? '<br>' + place : ''}</p><p class="event-community">${e.community}</p>${e.fee != null ? `<p class="event-fee">${currentLang === 'id' ? 'Biaya' : 'Fee'}: <strong>${money(e.fee)}</strong></p>` : ''}</div>${includeHTML.length ? `<div class="event-benefits">${includeHTML}</div>` : ''}${action}</div></article>`; };
 const eventScroller = cards => `<div class="event-scroll-wrap"><div class="event-grid events-scroll">${cards}</div></div>`;
 
 /* ---------- GOOGLE SHEETS EVENTS API ---------- */
@@ -520,7 +520,7 @@ function home() {
 
 <section class="section-wrap merch-section"><div class="section-heading"><div><p class="eyebrow">${t('home.merch.eyebrow')}</p><h2><span class="mw-ink">TOBA</span> <span class="accent-orange">MERCH.</span></h2></div><a class="text-link" href="merchandise.html">${t('home.merch.link')}</a></div><div class="product-grid">${products.slice(0, 4).map(productCard).join('')}</div></section>
 
-<section class="section-wrap contact-section"><button class="contact-card part-card-inner" id="joinCtaBtn" type="button" aria-label="${t('home.call.btn')}"><div class="contact-copy"><p class="eyebrow">${t('home.call.label')}</p><h3>${t('home.call.h')}</h3><p class="lede">${t('home.call.d')}</p></div><span class="pill contact-cta">${t('home.call.btn')}</span></button></section>
+<section class="section-wrap contact-section"><a class="contact-card part-card-inner" id="joinCtaBtn" href="partnership.html" aria-label="${t('home.call.btn')}"><div class="contact-copy"><p class="eyebrow">${t('home.call.label')}</p><h3>${t('home.call.h')}</h3><p class="lede">${t('home.call.d')}</p></div><span class="pill contact-cta">${t('home.call.btn')}</span></a></section>
 
 `
 }
@@ -729,6 +729,7 @@ function renderGalleryPageShell() {
     <input class="gallery-search" id="gallerySearch" type="search" placeholder="${t('gallery.search.ph')}" aria-label="${t('gallery.search.ph')}">
     <p class="gallery-search-hint">${searchHint}</p>
    </div>
+   <select class="gallery-select" id="galleryEvent" aria-label="${t('gallery.ev.all')}"><option value="">${t('gallery.ev.all')}</option></select>
    <select class="gallery-select" id="galleryPhotographer" aria-label="${t('gallery.ph.all')}"><option value="">${phOpts}</option></select>
    <label class="gallery-perpage" id="galleryPerPageWrap"><span>Halaman</span><select class="gallery-select gallery-select-sm" id="galleryPerPage" aria-label="Halaman">${perOpts}</select></label>
  </div>
@@ -1335,6 +1336,93 @@ document.getElementById('backTop')?.addEventListener('click', e => { e.preventDe
 
 /* ---------- live gallery: fetch after render (preserved) ---------- */
 if (page === 'gallery') { loadGallery(); }
+
+/* ---------- Homepage photo highlights: random picks dari API Gallery ----------
+   Sumber data = endpoint & dataset yang SAMA dengan halaman Gallery
+   (api=gallery, JSONP). Semua kategori (Tobaladies, Tobadeli, event,
+   training, komunitas) dicampur jadi satu pool, di-shuffle tiap load/
+   revisit, tanpa duplikat dalam satu seleksi. Layout & mekanisme cine
+   (loop 4 kelompok identik + lightbox) dipertahankan - hanya sumber foto
+   kartu yang diganti. Jika API gagal/lambat, foto lokal existing tetap
+   tampil (tidak ada layout rusak atau placeholder kosong). */
+if (page === 'home') {
+  const HOME_GAL_API = 'https://script.google.com/macros/s/AKfycbxgx0kHXRa7uR3PuADKiEgvs_sLHp0U9UbxHsxkPwWl9kjlCZnQWa6iZBa1NW9tjrcLvg/exec';
+  const HOME_ROW_SIZES = [cineRow1.length, cineRow2.length, cineRow3.length]; /* 8 / 11 / 8 */
+  let homeGalPool = null;
+
+  function applyHomeGalleryPhotos(){
+    if (!homeGalPool || !homeGalPool.length) return;
+    const rows = document.querySelectorAll('.cine-gallery .cine-g-row');
+    if (!rows.length) return;
+    /* shuffle pool penuh - komposisi baru tiap load (tidak berubah saat
+       pengunjung masih melihat halaman; hanya re-shuffle on load/revisit) */
+    const pool = homeGalPool.slice();
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    /* anti-duplikat dalam satu seleksi (dedupe by URL) */
+    const seen = new Set(); const picks = [];
+    for (const u of pool) { if (!seen.has(u)) { seen.add(u); picks.push(u); } }
+    if (picks.length < HOME_ROW_SIZES[0]) return; /* terlalu sedikit: biarkan foto lokal */
+
+    let cursor = 0;
+    rows.forEach((row, r) => {
+      const track = row.querySelector('.cine-g-track');
+      if (!track || cursor >= picks.length) return;
+      const n = HOME_ROW_SIZES[r] || 8;
+      const take = picks.slice(cursor, cursor + n);
+      if (!take.length) return;
+      cursor += take.length;
+      const seq = '<div class="cine-g-seq">' + take.map(u =>
+        '<figure class="cine-g-card"><img src="' + u + '" alt="' + t('cine.gallery.alt') + '" loading="lazy" decoding="async"></figure>'
+      ).join('') + '</div>';
+      /* 4 kelompok identik per baris - struktur loop seamless engine cine
+         dipertahankan persis seperti cineRow() yang lama */
+      track.innerHTML = seq + seq + seq + seq;
+      track.querySelectorAll('.cine-g-seq').forEach((s, idx) => { if (idx) s.setAttribute('aria-hidden', 'true'); });
+      /* foto gagal dimuat -> kartu disembunyikan, layout tidak rusak */
+      track.querySelectorAll('img').forEach(img => {
+        img.addEventListener('error', () => { img.parentElement.classList.add('cine-g-dead'); }, { once: true });
+      });
+    });
+    /* engine cine: re-measure lebar track setelah DOM foto berganti */
+    if (window.__cineReset) window.__cineReset();
+  }
+
+  window.tobaHomeGalleryCallback = function (res) {
+    if (!res || res.success === false || !Array.isArray(res.photos)) return;
+    const urls = res.photos
+      .map(p => {
+        const arch = p.archiveFileId || p.archive_file_id || '';
+        const u = String(p.imageUrl || p.url || (arch ? 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(arch) + '&sz=w800' : ''))
+          .replace(/=w\d+/i, '=w800');
+        return u && (/^https?:/.test(u) || /^data:/.test(u)) ? u : '';
+      })
+      .filter(Boolean);
+    if (!urls.length) return;
+    homeGalPool = urls;
+    applyHomeGalleryPhotos();
+  };
+
+  function requestHomeGalleryPhotos(){
+    const old = document.getElementById('tobaHomeGalleryJsonp'); if (old) old.remove();
+    const s = document.createElement('script');
+    s.id = 'tobaHomeGalleryJsonp';
+    s.src = HOME_GAL_API + '?api=gallery&community=&callback=tobaHomeGalleryCallback&_=' + Date.now();
+    s.onerror = () => { s.remove(); }; /* gagal: foto lokal existing tetap tampil */
+    document.body.appendChild(s);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', requestHomeGalleryPhotos, { once: true });
+  else requestHomeGalleryPhotos();
+  /* re-render bahasa membangun ulang DOM home -> terapkan ulang (shuffle baru) */
+  document.addEventListener('toba:langchange', () => {
+    if (page !== 'home') return;
+    homeGalPool = null;
+    requestHomeGalleryPhotos();
+  });
+}
 
 /* ---------- FAQ accordion behavior (single-open, keyboard friendly) ---------- */
 function initFaq() {
@@ -3269,7 +3357,7 @@ const apply = () => {
  <strong id="tobiName">TOBI</strong>
  <small><span class="tobi-dot" aria-hidden="true"></span><span id="tobiSub">Toba Assistant</span><span class="tobi-sep" aria-hidden="true">·</span><span id="tobiStatus"></span></small>
  </div>
- <button class="tobi-head-btn" id="tobiMinimize" type="button" aria-label="Minimize chat">&minus;</button>
+ <!-- PROMPT 6: hanya SATU kontrol - tombol X (minimize dihapus) -->
  <button class="tobi-head-btn" id="tobiClose" type="button" aria-label="Tutup chat">&times;</button>
  </header>
  <div class="tobi-log" id="tobiLog" role="log" aria-live="polite"></div>
@@ -3533,6 +3621,7 @@ const apply = () => {
  }
  renderChips(); /* PROMPT 9: chips mengikuti konteks setelah setiap balasan */
  } catch (err) {
+ console.error('[TOBI] handler error:', err);
  /* error handling: jangan pura-pura AI paham pesan - tampilkan
  kendala jujur + opsi coba lagi, bukan fallback seolah jawaban AI */
  typing(false);
@@ -3558,11 +3647,10 @@ const apply = () => {
  bervariasi per konteks; klik chip = kirim pertanyaan lewat pipeline normal
  (persona? small talk? FAQ) supaya jadwal & partnership juga terjawab. */
  function renderChips(){
- /* Quick suggestions hanya saat percakapan baru dimulai -
- setelah pengguna kirim pesan sendiri (bukan balasan welcome), chips
- awal disembunyikan. Hitung hanya pesan pengguna, bukan bot welcome. */
- const userMsgs = log.querySelectorAll('.tobi-msg.tobi-user').length;
- if (userMsgs > 0) { chips.innerHTML = ''; return; }
+ /* PROMPT 2 (Master 1-10): chips TETAP TAMPIL sepanjang percakapan
+ (sebelumnya disembunyikan setelah user mengirim pesan pertama).
+ Persona engine sudah memutar konteks via chipOffset, jadi rotasi
+ alami tanpa berubah acak tiap render. */
  let list = null;
  try { list = (window.tobiPersona && window.tobiPersona.chips()) || null; } catch(_){ list = null; }
  /* fallback: persona belum siap -> rekomendasi awal tetap tampil (fitur tidak hilang) */
@@ -3642,10 +3730,8 @@ const apply = () => {
  setTimeout(() => input.focus(), 120);
  }
  }
- root.querySelector('#tobiMinimize').addEventListener('click', () => {
-  toggleChat(false);
-});
  root.querySelector('#tobiClose').addEventListener('click', () => toggleChat(false));
+ /* PROMPT 6: referensi minimize dihapus bersih - tidak ada handler yatim */
  document.addEventListener('keydown', e => { if (e.key === 'Escape' && open) toggleChat(false); });
 
  /* ---------- CORRECTION: auto-hide launcher saat scroll dihapus ----------
@@ -3911,6 +3997,27 @@ const apply = () => {
  window.__tobiPersonaLoaded = true;
 
  const isId = () => document.documentElement.lang!== 'en';
+ /* FIX: deteksi bahasa PER-PESAN - site lang hanya default. Pesan Indonesia
+    dijawab Indonesia, pesan Inggris dijawab Inggris, ambigu ikuti situs.
+    Ini akar masalah jawaban berbahasa campur. */
+ const ID_MARKS = /\b(aku|saya|kamu|gimana|dimana|di mana|berapa|kapan|dong|sih|nih|bisa|mau|boleh|jadwal|biaya|gabung|latihan|tempat|halo|hai|pagi|siang|sore|malam|terima kasih|makasih|pantun|tebak|teka|nyerah|petunjuk|lagi|sama|kenalan|oke|sip)\b/gi;
+ const EN_MARKS = /\b(what|where|when|how much|how can|how do|tell me|give me|show me|do you|can you|could you|thanks|thank you|please|hello|hey|about|want|need|know|let's|let us|another|one more|play|join|cost|price|schedule)\b/gi;
+ function langId(raw){
+   const q = String(raw||'').toLowerCase();
+   /* STRONG: kata Inggris khas tidak ada di ID, dan sebaliknya - menang
+      mutlak. Menyelesaikan pesan pendek seperti "Kamu siapa?" vs "Who
+      are you?" yang sebelumnya ambigu di jalur normalisasi. */
+   const STRONG_EN = /\b(who|are|you|your|what|where|when|how|much|tell|give|show|thanks|thank|please|hello|hey|about|want|need|know|play|join|cost|price|schedule|map|another|more)\b/i;
+   const STRONG_ID = /\b(kamu|siapa|aku|saya|apa|dimana|di mana|berapa|kapan|gimana|dong|sih|nih|mau|boleh|bisa|jadwal|biaya|gabung|latihan|tempat|halo|hai|pagi|siang|sore|malam|terima kasih|makasih|pantun|tebak|teka|nyerah|petunjuk|lagi|kenalan)\b/i;
+   const sE = STRONG_EN.test(q), sI = STRONG_ID.test(q);
+   if (sE &&!sI) return false;
+   if (sI &&!sE) return true;
+   const i = (q.match(ID_MARKS)||[]).length;
+   const e = (q.match(EN_MARKS)||[]).length;
+   if (i > e) return true;
+   if (e > i) return false;
+   return isId();
+ }
  const NAME_KEY = 'tobi.name';
  const DELI = 'Tobadeli', LADIES = 'Tobaladies';
  const JAM_DELI = '20.00-22.00 WIB', JAM_LADIES = '18.00-20.00 WIB';
@@ -3932,7 +4039,7 @@ const apply = () => {
  return 'formal';
  }
  /* playful: tawa/ngakak/emoji bercanda */
- if (/|haha|ngakak|lol|lmao||/i.test(s)) return 'playful';
+ if (/(haha|ngakak|lol|lmao|wkwk)/i.test(s)) return 'playful';
  return 'casual';
  }
  function pick(cat, arr){
@@ -4025,7 +4132,10 @@ const apply = () => {
  /* 4. CASUAL + FUN MODE */
  { id:'', re:/^(wkw*k+|wk(wk)+k*|ha*ha+|he+he+|lol+|lmao+|xixi+|awokawok+|asuu+|anjir|anjrit|bjir|wihh+|woww?|buset|buset\!|gokil|kocak|ngakak|receh banget|ada-ada aja|ada ada aja|yaelah|yaelah\.|lahh|lah kok|waduh)[\s!.]*$/i },
  { id:'', re:/(anjir bisa aja|bisa aja|anjir|ngakak|kocak banget|lucu banget|ngakak banget)/i, need:/^(?!.*(jadwal|biaya|daftar|gabung|lokasi|partnership|sponsor))/i },
- { id:'gameAsk', re:/(tebak[- ]tebakan|tebak dong|tebakan|main tebak|jokes dong|pantun dong|minta pantun|kasih jokes|tebak emoji|emoji|main game|main dong|buat joke|garing dong|mau quiz|quiz basket|quiz dong|play a riddle|tell me a rhyme|emoji guessing)/i },
+ /* FIX CREATIVE RESTORE: "ada pantun?"/"pantun"/"teka-teki"/"riddle"/
+    "poem" tidak tertangkap regex lama (hanya "pantun dong") -> jatuh ke
+    fallback santai. Diperluas ke variasi natural ID+EN. */
+ { id:'gameAsk', re:/(tebak[- ]tebakan|tebak dong|tebakan|main tebak|jokes dong|pantun\b|pantun ada|ada pantun|mau pantun|buat pantun|pantun lagi|minta pantun|kasih jokes|tebak emoji|emoji|main game|main dong|buat joke|garing dong|mau quiz|quiz basket|quiz dong|teka[- ]?teki|teki teka|play a riddle|tell me a riddle|tell me a rhyme|give me a riddle|guessing game|write a (poem|rhyme)|basketball poem|make me a poem|do you have a poem)/i },
  { id:'sad', re:/(sedih|nangis|kecewa|patah hati|hilang semangat|nggak semangat|ga semangat|putus asa|down banget|galau)/i },
  { id:'confirmOhh', re:/^(ohh?\s*\w+\s*ya\??|ohh?\s*ya\??|oh iya|ohh iya|gitu ya|betul ya|ya betul|sama ya|jadwalnya sama|sama\?|sama bukan|sama nggak)[\s!.?]*$/i },
  { id:'confused2', re:/^(hah\??|hah\s+serius\??|serius\??|masa sih\??|kok bisa\??|maksudnya gimana\??|terus gimana\??|lahh?|loh|lah kok|ohh pantes|oh pantes|oalahh?)[\s!.?]*$/i },
@@ -4480,6 +4590,32 @@ const apply = () => {
  'Oke, ini malah bikin tambah penasaran sama basket nih ',
  'Hehe, seru juga kan? Bayangin kalau yang dimainin bola beneran '
  ],
+ /* EN pantun/poetry: pantun struktur asli ditulis natural dalam Inggris,
+    struktur tradisional dipertahankan TANPA diterjemahkan mentah. */
+ pantunEN: [
+ 'Bounced on the court from dusk to dawn,\nSweat and shoes and a friendly crew.\nIf you\'re bored and feeling drawn,\nCome play a game with TOBA\'s crew! ',
+ 'Ran through the park at break of day,\nStopped to grab a coconut drink.\nBasketball keeps boredom away,\nCome join TOBA - quicker than you think! ',
+ 'Orange ball and a wooden floor,\nSneakers squeak as the scoreboard glows.\nWant to find your basketball crew?\nTOBA\'s got friends you haven\'t met yet! ',
+ 'A ball, a hoop, a summer sky,\nLaughter echoing after the game.\nWhy play basketball alone? Why,\nTobaladies and Tobadeli know your name! '
+ ],
+ pantunEN: [
+ 'Bounced on the court from dusk to dawn,\nSweat and shoes and a friendly crew.\nIf you\'re bored and feeling drawn,\nCome play a game with TOBA\'s crew! ',
+ 'Ran through the park at break of day,\nStopped to grab a coconut drink.\nBasketball keeps boredom away,\nCome join TOBA - quicker than you think! ',
+ 'Orange ball and a wooden floor,\nSneakers squeak as the scoreboard glows.\nWant to find your basketball crew?\nTOBA\'s got friends you haven\'t met yet! ',
+ 'A ball, a hoop, a summer sky,\nLaughter echoing after the game.\nWhy play basketball alone? Why,\nTobaladies and Tobadeli know your name! '
+ ],
+ gameAfterInviteEN: [
+ 'And hey - real hoops beat riddles any day. Ever thought about playing with us? ',
+ 'Riddles are fun, but an actual game is even better. Want to know more about TOBA? '
+ ],
+ riddleGamesEN: [
+ { q: 'What gets passed around every game but never complains? Keep guessing!', answers: ['ball','basketball','the ball'], hint: 'Orange and round, always bouncing ' },
+ { q: 'Why do basketball players never feel lonely? Take a guess!', answers: ['rebound','because of rebounds'], hint: 'It\'s a term for a missed shot grabbed back ' },
+ { q: 'What do you call a basketball that falls in love? Guess!', answers: ['falling in the ring','falls in the ring'], hint: 'Connected to the hoop ' },
+ { q: 'The more you chase it, the further it gets. What is it? Guess!', answers: ['the past','past','time'], hint: 'You can never repeat a moment ' },
+ { q: 'Why is the calendar always stressed? Take a guess!', answers: ['end of the month','date due','bills'], hint: 'Related to money ' },
+ { q: 'Why are fish never late? Guess!', answers: ['they always swim on time','swimming on time','they always swim'], hint: 'They always arrive on time ' }
+ ],
  pantun: [
  'Ke lapangan membawa bola,\nPulangnya mampir beli ketan.\nDaripada bengong sendirian,\nGimana kalau cari teman main barengan? ',
  'Jalan-jalan ke Kota Tua,\nJangan lupa beli es kelapa.\nNggak harus jago dari awal juga,\nYang penting berani coba! ',
@@ -4544,6 +4680,7 @@ const apply = () => {
  };
  const A_EN = {
  whoami: ['I\'m TOBI! Your TOBA Community chat buddy. Ask me anything about the community!'],
+ /* alias: pick(...) varian EN untuk pantun/poem diambil dari A.pantunEN */
  greet: ['Hey! Anything I can help with about TOBA?'],
  schedLadies: [LADIES + ' plays every ' + HARI_LADIES + ', ' + JAM_LADIES + '.'],
  schedDeli: [DELI + ' plays every ' + HARI_DELI + ', ' + JAM_DELI + '.'],
@@ -4572,7 +4709,15 @@ const apply = () => {
  activities: ['TOBA runs Weekly Fun Games, skill training, friendly games, and events like tournaments.'],
  vibe: ['Super fun! Friendly vibe, play while making new friends.'],
  outOfTopic: ['That\'s outside my court But anything about TOBA, ask away!'],
- fallback: ['Not sure I follow - schedule, joining, or collaboration?']
+ fallback: ['Not sure I follow - schedule, joining, or collaboration?'],
+ pantunEN: [
+ 'Bounced on the court from dusk to dawn,\nSweat and shoes and a friendly crew.\nIf you\'re bored and feeling drawn,\nCome play a game with TOBA\'s crew! ',
+ 'Ran through the park at break of day,\nStopped to grab a coconut drink.\nBasketball keeps boredom away,\nCome join TOBA - quicker than you think! '
+ ],
+ gameAfterInviteEN: [
+ 'And hey - real hoops beat riddles any day. Ever thought about playing with us? ',
+ 'Riddles are fun, but an actual game is even better. Want to know more about TOBA? '
+ ]
  };
 
  /* ---------- FAQ resmi dari i18n (biaya/daftar/member tidak diubah) ---------- */
@@ -4595,34 +4740,34 @@ const apply = () => {
  shower: true, canteen: true, parking: true, musholla: true,
  toilet: null, changing: null, seating: null, water: true, indoor: null
  };
- function facilityAnswer(qs){
+ function facilityAnswer(qs, qsId){
  const V = 'Brickhouse The East, Duren Sawit';
- const adaList = id0()
+ const adaList = qsId
  ? 'Fasilitas venue yang terkonfirmasi: Shower Facility, Canteen, Parking Spot, dan Musholla.'
  : 'Confirmed venue facilities: Shower Facility, Canteen, Parking Spot, and Musholla.';
- const belum = id0()
+ const belum = qsId
  ? 'Untuk fasilitas ini, aku belum punya informasi yang terkonfirmasi nih. Biar nggak kasih info yang salah, kamu bisa konfirmasi dulu ke admin TOBA lewat WhatsApp ya.'
  : 'I don\'t have confirmed info for that facility yet. To avoid giving wrong info, please double-check with the TOBA admins via WhatsApp first.';
  /* fasilitas TOBA (bukan venue): air minum & dokumentasi */
  if (/(air minum|drinking water|water)/i.test(qs)) return VENUE_CONFIRMED.water
- ? (id0()
+ ? (qsId
  ? 'Fasilitas dari TOBA (bukan dari venue): peserta mendapatkan air minum selama kegiatan, plus dokumentasi foto dan video.'
  : 'Facilities provided BY TOBA (not the venue): drinking water during sessions, plus photo and video documentation.')
  : belum;
- if (/(shower)/i.test(qs)) return id0()
+ if (/(shower)/i.test(qs)) return qsId
  ? 'Venue-nya punya Shower Facility. Terkonfirmasi ya, bukan asumsi.'
  : 'The venue has a Shower Facility. That\'s confirmed info.';
- if (/(kantin|canteen|makanan venue)/i.test(qs)) return id0()
+ if (/(kantin|canteen|makanan venue)/i.test(qs)) return qsId
  ? 'Ada Canteen di venue. Aman ya.'
  : 'There\'s a Canteen at the venue. Confirmed.';
  if (/(parkiran|parkir|parking)/i.test(qs)) return VENUE_CONFIRMED.parking
- ? (id0()
+ ? (qsId
  ? 'Venue ' + V + ' punya Parking Spot. Soal bisa muat mobil, aku belum punya detail kapasitasnya - mending konfirmasi ke admin ya.'
  : 'The ' + V + ' venue has a Parking Spot. I don\'t have details on car capacity though - best to confirm with the admins.')
  : belum;
  if (/(musholla|mushola|mesjid|masjid)/i.test(qs)) return VENUE_CONFIRMED.musholla
- ? (id0() ? 'Ada Musholla di venue.' : 'There\'s a Musholla at the venue.')
- : (id0()
+ ? (qsId ? 'Ada Musholla di venue.' : 'There\'s a Musholla at the venue.')
+ : (qsId
  ? 'Untuk Musholla, aku belum punya info terkonfirmasi di data venue. Biar nggak salah kasih info, konfirmasi dulu ke admin TOBA ya.'
  : 'I don\'t have confirmed info about a Musholla at the venue. To avoid wrong info, please check with the TOBA admins first.');
  if (/(kamar mandi|toilet)/i.test(qs)) return belum;
@@ -4631,7 +4776,7 @@ const apply = () => {
  if (/(indoor|outdoor|kondisi lapangan|lapangannya)/i.test(qs)) return belum;
  if (/(tempat tunggu|waiting area)/i.test(qs)) return belum;
  /* fasilitas umum venue ("fasilitas apa aja?") */
- return adaList + (id0()
+ return adaList + (qsId
  ? ' Fasilitas yang diberikan TOBA sendiri ke peserta: air minum dan dokumentasi foto/video. Facility lain (kamar mandi, ruang ganti, tempat duduk penonton) aku belum punya datanya - tanya admin TOBA ya biar akurat.'
  : ' Facilities TOBA provides to participants: drinking water and photo/video documentation. Other facilities (toilets, changing rooms, spectator seating) - I don\'t have that data, so best ask the admins.');
  }
@@ -4776,14 +4921,22 @@ const apply = () => {
  }
 
  /* ---------- FUN MODE state ----------
- game = null | { type:'emoji'|'riddle', item, tries, revealed } */
+ game = null | { type:'emoji'|'riddle', item, tries, revealed, id }
+ lastGame: ronde terakhir yang sudah selesai (dijawab benar/nyerah) -
+ dipakai agar "lagi/lagi dong/lagiiii" SETELAH ronde selesai tetap
+ diterjemahkan sebagai RONDE BARU, bukan obrolan santai (root cause
+ CASE A: game di-null-kan setelah jawaban benar sehingga "lagiii"
+ hilang konteksnya dan jatuh ke fallback santai). */
  let game = null;
- function startGame(kind){
- const bank = kind === 'emoji'? A.emojiGames : A.riddleGames;
+ let lastGame = null; /* {type,id} ronde terakhir - aktivitas belum ditutup */
+ function startGame(kind, inId){
+ const gid = (inId === undefined)? isId() : !!inId;
+ const bank = kind === 'emoji'? A.emojiGames : (gid? A.riddleGames : A.riddleGamesEN);
  let s;
  const lastItem = game? game.item : null;
  do { s = Math.floor(Math.random() * bank.length); } while (bank.length > 1 && lastItem && bank[s] === lastItem);
- game = { type: kind, item: bank[s], tries: 0, revealed: false };
+ game = { type: kind, item: bank[s], tries: 0, revealed: false, id: gid };
+ lastGame = { type: kind, id: gid }; /* aktivitas berjalan */
  ctx.topics.push('gameRound');
  if (ctx.topics.length > 8) ctx.topics.shift();
  ctx.lastGameItem = game.item;
@@ -4791,8 +4944,16 @@ const apply = () => {
 ? 'Okeee! Coba tebak ini dong \n' + game.item.emojis
  : game.item.q + ' ';
  }
+ /* FIX CASE A: "lagi/lagi dong/lagiiii/hahaha lagi" SETELAH ronde selesai
+   (game sudah null) tetap berarti RONDE BARU dari permainan yang sama -
+   bukan obrolan santai. Diproses lebih dulu di tobiPersonaHandle via
+   wantsGameContinue(). Juga dipakai saat ronde masih aktif (di bawah). */
+ function wantsGameContinue(raw){
+   return /^(ulang|lagi+|lagi dong|lagiii+|lagii|hahahah? lagi|haha lagi|wkwk lagi|tebak lagi|main lagi|ronde lagi|one more|again|another one|next one|one more please|lanjut|satu lagi|ada lagi|boleh lagi|gas lagi|sekali lagi|ayo lagi)[\s!.]*$/i.test(normalize(raw));
+ }
  function handleGameAnswer(raw){
  if (!game) return null;
+ const gid = game.id;
  const q = normalize(raw).toLowerCase();
  /* variasi cara membuka jawaban - tidak selalu "Jawabannya:..." */
  const reveal = a => pick('rv', [
@@ -4811,17 +4972,33 @@ const apply = () => {
  'Ngomong-ngomong, kamu memang suka tebak-tebakan begini atau lagi gabut aja? ',
  'Kalau tebak-tebakan aja sudah seru, kebayang nggak kalau main basket bareng? '
  ]);
- if (/^(nyerah|nyerah deh|aku nyerah|susah deh|gak tahu|nggak tahu|no idea|skip)/i.test(q)){
+ /* PROMPT: akhir game TIDAK menutup aktivitas - tawarkan ronde lagi. */
+ const endOpen = () => pick('end2', gid? [
+ 'Mau lanjut ke teka-teki berikutnya? ',
+ 'Mau satu ronde lagi? ',
+ 'Seri nih, lanjut ronde berikutnya yuk? '
+ ] : [
+ 'Want to go for another round? ',
+ 'One more riddle? ',
+ 'Should we do the next one? '
+ ]);
+ if (/^(nyerah|nyerah deh|aku nyerah|susah deh|gak tahu|nggak tahu|no idea|skip|aku menyerah|i give up|give up|menyerah)/i.test(q)){
  const a = game.item.answers[0];
  game = null;
- return pick('giveup', A.gameGiveUp) + '\n' + reveal(a) + '\n' + ending();
+ return (gid? pick('giveup', A.gameGiveUp) : pick('giveupe', ['Okay, here you go - no red marks! ', 'Fine, I\'ll spill it. What matters is the fun! '])) + '\n' + (gid? reveal(a) : 'The answer is ' + a + '.') + '\n' + endOpen();
  }
- if (/^(hint|petunjuk|kasih petunjuk|beri petunjuk|bocorin)/i.test(q)){
- return 'Petunjuknya: ' + game.item.hint;
+ if (/^(hint|petunjuk|kasih petunjuk|beri petunjuk|bocorin|clue dong|kasih clue|give me a hint|what's the clue|whats the clue|clue)/i.test(q)){
+ return gid? ('Petunjuknya: ' + game.item.hint) : ('Hint: ' + game.item.hint);
  }
- if (/^(udah ah|capek mikir|stop|udahan|cukup|stop dulu|udah dulu|nggak jadi|ga jadi|enggak dulu)/i.test(q)){
+ if (/^(jawaban|apa jawabannya|jawabannya apa|apa jawaban|what's the answer|whats the answer|the answer|reveal|reveal the answer)/i.test(q)){
+ const a0 = game.item.answers[0];
+ game = null;
+ return (gid? reveal(a0) : 'The answer is ' + a0 + '.') + '\n' + endOpen();
+ }
+ if (/^(udah ah|capek mikir|stop|udahan|cukup|stop dulu|udah dulu|nggak jadi|ga jadi|enggak dulu|udahan dulu|nanti lagi|sudah ya)/i.test(q)){
  const a = game.item.answers[0];
  game = null;
+ lastGame = null; /* user eksplisit menutup aktivitas */
  return pick('stop', [
  ', kita ambil istirahat sebentar yaa. Boleh, kita ngobrol biasa aja.',
  'Okeee, kita pensiun dulu dari dunia tebak-tebakan.',
@@ -4829,18 +5006,23 @@ const apply = () => {
  'Siapp, sekarang bebas mau ngobrolin apa '
  ]);
  }
- if (/^(ulang|lagi|tebak lagi|main lagi|one more|again|lanjut)/i.test(q)){
+ /* FIX "hahaha lagi"/"lagiii" saat ronde game: = minta ronde berikutnya,
+    bukan obrolan santai. Ditangkap SEBELUM blok reaksi tawa. */
+ /* BUG FIX "hahahah lagi" saat ronde AKTIF: variabel bank tidak ada di
+     blok ini (referensi lama melempar ReferenceError yang mematikan engine
+     dan jawaban berubah jadi hiccup/fallback). Gunakan gbank yang benar. */
+ if (/^(ulang|lagi|lagi dong|lagiii+|hahahah? lagi|haha lagi|tebak lagi|main lagi|one more|again|another one|next one|lanjut|satu lagi|ada lagi|boleh lagi|gas lagi|sekali lagi)/i.test(q)){
  const kind = game.type;
- /* jangan ulang item yang sama persis */
- const bank = kind === 'emoji'? A.emojiGames : A.riddleGames;
+ const gbank = kind === 'emoji'? A.emojiGames : (gid? A.riddleGames : A.riddleGamesEN);
  let s;
- do { s = Math.floor(Math.random() * bank.length); } while (bank.length > 1 && bank[s] === game.item);
- game = { type: kind, item: bank[s], tries: 0, revealed: false };
+ do { s = Math.floor(Math.random() * gbank.length); } while (gbank.length > 1 && gbank[s] === game.item);
+ game = { type: kind, item: gbank[s], tries: 0, revealed: false, id: gid };
+ lastGame = { type: kind, id: gid };
  ctx.topics.push('gameRound');
  if (ctx.topics.length > 8) ctx.topics.shift();
- return kind === 'emoji'
-? 'SIAP! Kali ini aku kasih yang sedikit menjebak \n' + game.item.emojis
- : 'Okeee, yang ini lebih menantang: ' + game.item.q + ' ';
+ return (gid
+ ? (kind === 'emoji'? 'SIAP! Kali ini aku kasih yang sedikit menjebak \n' + game.item.emojis : 'Wkwk, masih semangat! Oke, kita lanjut ronde berikutnya. ' + game.item.q + ' ')
+ : (kind === 'emoji'? 'Alright! A trickier one this time \n' + game.item.emojis : 'Haha, still going! Next round: ' + game.item.q + ' '));
  }
  game.tries++;
  const item = game.item;
@@ -4849,14 +5031,15 @@ const apply = () => {
 ? /ngantuk|laper|mager|galau|basket|buaya|tidur|makan|scroll/.test(q)
  : /bola|ring|rebound|masa lalu|tanggal tua|ikan/.test(q);
  if (correct){
+ lastGame = { type: game.type, id: gid }; /* aktivitas TETAP terbuka */
  game = null;
- return pick('gc', A.gameCorrect) + '\n' + ending();
+ return (gid? pick('gc', A.gameCorrect) : pick('gce', ['BETULLL! 100 points from TOBI. ', 'Nailed it! ', 'Yes, that\'s the one! '])) + '\n' + endOpen();
  }
  if (near){
  if (game.tries >= 2){
  const a = item.answers[0];
  game = null;
- return 'Deket banget! ' + reveal(a) + '\n' + ending();
+ return (gid? 'Deket banget! ' : 'So close! ') + (gid? reveal(a) : 'The answer is ' + a + '.') + '\n' + endOpen();
  }
  return pick('nr', [
  'Hampirrr! Dikit lagi koneksinya nyambung ' + item.hint,
@@ -4869,24 +5052,41 @@ const apply = () => {
  if (game.tries >= 2){
  const a = item.answers[0];
  game = null;
- return pick('gl', [
+ return (gid? pick('gl', [
  'Oke, kesempatan terakhir udah habis. ' + reveal(a),
  'ternyata jebakannya berhasil. ' + reveal(a),
  'HAHAHA, kali ini aku menang satu poin! ' + reveal(a)
- ]) + '\n' + ending();
+ ]) : pick('gle', [
+ 'Last chance used up. The answer is ' + a + '.',
+ 'HAHAHA, that one goes to me! The answer is ' + a + '.'
+ ])) + '\n' + endOpen();
  }
  if (/mantan|gebetan|dosen|gaji|politik|pacar/i.test(q)) return pick('ga', A.gameAbsurd);
- return pick('gw', [
+ return gid? pick('gw', [
  'Waduhh, tinggal satu langkah lagi! Coba sekali lagi.',
  'HAHAHA, jawabannya masih muter sedikit. Gas lagi!',
  'dikit lagi! Mau petunjuk?',
  'Yahh, belum tepat nih. Mau petunjuk?',
  'Hampir tepat! Coba sekali lagi '
+ ]) : pick('gwe', [
+ 'Not quite - one more try!',
+ 'Haha, you\'re circling it. Go again!',
+ 'Close-ish! Want a hint?',
+ 'Not it yet. Want a hint?',
+ 'Almost! Try once more '
  ]);
  }
  /* perintah game yang jatuh ke persona meski ronde belum aktif */
  function wantsGame(raw){
- return /tebak lagi|tebak lagi dong|main lagi|lagi dong|tebak dong|jokes dong|pantun dong|minta pantun|tebak emoji|kasih jokes|tebak[- ]tebakan|kasih yang gampang|yang tentang basket/i.test(normalize(raw));
+ /* BREAKING berpasangan: "pantun ada?" - kata kreatif menang atas
+    pertanyaan "ada", "teka-teki" menang atas "ada", begitu pula
+    "riddle"/"poem". Dicek SEBELUM blok generic lain di pipeline.
+    FIX CASE B: "ada pantun" / "mau pantun ada?" / typo "pntun" /
+    "teka teki" / "tebak tebakan" -> kata kreatif dikenali walau
+    dibalik urutannya atau tanpa tanda baca. */
+ const CREATIVE_TEST = /(pantun|pntun|poem|puisi|rhyme|teka[- ]?teki|teka teki|tebak[- ]?tebakan|tebak tebakan|riddle|guessing game|quiz)/i;
+ const nq = normalize(raw);
+ return CREATIVE_TEST.test(nq) || CREATIVE_TEST.test(raw);
  }
 
  /* ---------- deteksi nama ---------- */
@@ -4982,8 +5182,36 @@ const apply = () => {
  /* tobiPersonaHandle: badan asli handle() dipindah ke fungsi ini, supaya
  bisa dibungkus wrapper yang menyimpan ctx.lastBotAnswer. */
  function tobiPersonaHandle(raw0){
- /* FUN MODE: ronde game aktif ? jawaban pengunjung diproses dulu (SEBELUM
- deteksi nama, supaya jawaban game tidak salah dianggap nama). */
+ /* FIX CASE C: PAGE NAVIGATION - "halaman tobadeli" / "buka halaman
+ tobaladies" / "show me the merch page" = permintaan navigasi halaman,
+ BUKAN pertanyaan jadwal dan BUKAN obrolan santai. Link asli website
+ (tobadeli.html dll) dipakai, tidak ada URL dikarang. */
+ const navQ = normalize(raw0);
+ const navMatch = navQ.match(/\b(tobaladies|tobadeli|events|event|merch|merchandise|gallery|galeri|partnership|home|game)\b/);
+ const navAsk = /(halaman|page|buka|open|show|lihat|visit|link)/i.test(navQ);
+ if (navAsk && navMatch && navQ.split(/\s+/).length <= 5){
+ const PAGE_OF = { tobaladies:'tobaladies.html', tobadeli:'tobadeli.html', events:'events.html', event:'events.html', merch:'merchandise.html', merchandise:'merchandise.html', gallery:'gallery.html', galeri:'gallery.html', partnership:'partnership.html', home:'index.html', game:'game.html' };
+ const target = PAGE_OF[navMatch[1]] || null;
+ if (target){
+ ctx.topics.push('nav:' + target);
+ setTimeout(() => { try { location.href = target; } catch(_){} }, 1400);
+ return (langId(raw0)? 'Oke, aku antar kamu ke halaman ' : 'Okay, taking you to the ') + target.replace('.html','').toUpperCase() + (langId(raw0)? ' ya!' : ' page!');
+ }
+ }
+ /* FIX: pengunjung menjawab PERTANYAAN nama TOBI ("Boleh tahu nama
+ kamu?" -> "Emmy" / "Aku Emmy" / "Panggil aku Em") HARUS dikenali
+ SEBELUM intent apa pun, termasuk sebelum FUN MODE gate. Kegagalan lama:
+ pesan nama diproses sebagai jawaban tebakan / acknowledgement. */
+ if (ctx.askedName &&!ctx.name){
+ const nameFirst = extractName(raw0);
+ if (nameFirst &&!/^(kasih|thanks|thank you|thx|udah|sudah|belum)$/i.test(nameFirst) &&!isNameDecline(raw0)){
+ ctx.name = nameFirst; ctx.askedName = false;
+ try { sessionStorage.setItem(NAME_KEY, nameFirst); } catch(_){}
+ return pick('nameGot', A.nameIntroGot).replace('{name}', nameFirst);
+ }
+ }
+ /* FUN MODE gate untuk ronde AKTIF - JANGAN menelan jawaban nama di atas */
+ if (game &&!/namaku|nama saya|panggil/i.test(raw0)){
  /* PROMPT 8 (topik switch): selama ronde game, pertanyaan TOBA yang jelas
  (jadwal/lokasi/biaya/join/partnership) tetap DIJAWAB - game dijeda,
  bukan dianggap jawaban tebakan. */
@@ -5016,13 +5244,23 @@ const apply = () => {
  }
  if (!game &&!ctx.askedName && wantsGame(raw0)){
  const qw = normalize(raw0);
- if (/pantun/i.test(qw)) return pick('pn', A.pantun) + '\n' + pick('inv', A.gameAfterInvite);
+ const mid = langId(raw0);
+ if (/pantun/i.test(qw)) return mid? (pick('pn', A.pantun) + '\n' + pick('inv', A.gameAfterInvite)) : (pick('pne2', A.pantunEN) + '\n' + pick('inve2', A.gameAfterInviteEN));
+ if (/poem|rhyme/i.test(qw)) return mid? (pick('pn', A.pantun) + '\n' + pick('inv', A.gameAfterInvite)) : (pick('pne2', A.pantunEN) + '\n' + pick('inve2', A.gameAfterInviteEN));
  if (/joke/i.test(qw)) return pick('jk', A.jokes);
- return startGame(/emoji/i.test(qw)? 'emoji' : 'riddle');
+ return startGame(/emoji/i.test(qw)? 'emoji' : 'riddle', mid);
+ }
+ /* FIX CASE A: "lagiii"/"hahahah lagi"/"satu lagi" SETELAH ronde selesai
+    (game sudah null, lastGame masih terbuka) = RONDE BARU, bukan fallback
+    santai. Diproses SEBELUM blok persona lain supaya konteks tidak hilang. */
+ if (!game && lastGame && wantsGameContinue(raw0)){
+ return startGame(lastGame.type === 'emoji'? 'emoji' : 'riddle', langId(raw0));
  }
  const raw = raw0;
  const q = normalize(raw);
- const id = isId();
+ /* FIX BILINGUAL: `id` dihitung dari bahasa PESAN (per-message), bukan
+    hanya bahasa situs. Ini akar masalah jawaban berbahasa campur. */
+ const id = langId(raw);
  /* ADAPTIVE PERSONA: formal jika pesan ini formal; playful hanya jika 2 streak; selain itu santai */
  const newTone = detectTone(q, raw);
  ctx.toneHistory = ctx.toneHistory || [];
@@ -5039,7 +5277,9 @@ const apply = () => {
  ("emmy", "aku emmy", "em") dianggap jawaban nama, BUKAN fallback. */
  if (ctx.askedName &&!ctx.name){
  const cand = extractName(raw0);
- if (cand &&!isNameDecline(raw0)){
+ /* FIX "Thank you" = nama: ucapan terima kasih diproses dulu, ekstraksi
+    nama tidak boleh menelan "Kasih" dari "Terima kasih". */
+ if (cand &&!/^(kasih|thanks|thank you|thx)$/i.test(cand) &&!isNameDecline(raw0)){
  ctx.name = cand; ctx.askedName = false;
  try { sessionStorage.setItem(NAME_KEY, cand); } catch(_){}
  return pick('nameGot', A.nameIntroGot).replace('{name}', cand);
@@ -5077,9 +5317,12 @@ const apply = () => {
  }
 
  /* 1) NAMA - tangani paling awal, TAPI jangan halangi intent JOIN:
- kalau pengunjung jelas-jelas mau gabung, langsung kasih Form Gabung. */
+ kalau pengunjung jelas-jelas mau gabung, langsung kasih Form Gabung.
+ FIX "Who are you?" crash: bukan perkenalan nama, dan pesan bertanya
+ (ada tanda tanya) tidak diekstrak jadi nama. */
  const isJoinMsg = /(mau gabung|mau daftar|cara gabung|cara daftar|mau ikut|ikut dong|mau bergabung|bergabung|mau jadi member|cara ikut)/i.test(q);
- const name = extractName(raw);
+ const isQuestionMsg = /\?/.test(raw0) || /^(who|what|where|when|why|how|siapa|apa|dimana|kapan|kenapa|gimana)\b/i.test(q.trim());
+ const name = (!isQuestionMsg)? extractName(raw) : null;
  if (ctx.askedName &&!ctx.name && name &&!isNameDecline(raw) &&!isJoinMsg){
  ctx.name = name; ctx.askedName = false;
  try { sessionStorage.setItem(NAME_KEY, name); } catch(_){}
@@ -5090,8 +5333,14 @@ const apply = () => {
  return pick('skip', A.nameSkip);
  }
  /* FIX: terima juga "aku Emmy" / "saya Emmy" (2 kata, tanpa prefix)
- sebagai perkenalan/perubahan nama - asal bukan pertanyaan atau intent lain. */
- if (ctx.name && raw.split(/\s+/).length <= 2 &&!/\?|\b(kapan|dimana|gimana|apa|mau|ikut|daftar|gabung|jadwal|lokasi|biaya|when|where|how|what)\b/i.test(q)){
+ sebagai perkenalan/perubahan nama - asal bukan pertanyaan atau intent lain.
+ PROMPT 1.1: "Terima kasih" / "Thanks!" BUKAN nama. Blok thanks sudah
+ dijalankan SEBELUM blok ini, tapi "Hai Kasih!" masih bocor karena kata
+ sapaan (hai) dianggap awal perkenalan. Fix: hentikan ekstraksi nama
+ jika pesan mengandung sapaan/ucapan terima kasih. */
+ if (/(terima kasih|makasih|thanks|thank you|\bhai\b|\bhalo\b|\bhallo\b|\bhello\b|\bhey\b)/i.test(q)) {
+   /* fall through: bukan perkenalan nama */
+ } else if (ctx.name && raw.split(/\s+/).length <= 2 &&!/\?|\b(kapan|dimana|gimana|apa|mau|ikut|daftar|gabung|jadwal|lokasi|biaya|when|where|how|what)\b/i.test(q)){
  const n2 = extractName(raw);
  if (n2){
  if (n2.toLowerCase()!== ctx.name.toLowerCase()){
@@ -5100,7 +5349,7 @@ const apply = () => {
  return pick('chg', A.nameChange).replace('{name}', n2);
  }
  /* nama sama dikonfirmasi ulang: balasan singkat, bukan null */
- return isId()? ('Iyaa, ' + ctx.name + '! Ada yang bisa dibantu?') : ('Yep, ' + ctx.name + '! What can I do for you?');
+ return id? ('Iyaa, ' + ctx.name + '! Ada yang bisa dibantu?') : ('Yep, ' + ctx.name + '! What can I do for you?');
  }
  }
  /* bare name repeat ("Emmy") saat nama sudah tersimpan: balasan singkat.
@@ -5261,10 +5510,24 @@ const apply = () => {
  : 'Let\'s go! You can fill out the TOBA Join Form using the button below my message!';
  }
  }
+ /* PROMPT 5.1: "Do you have a map?" / "Ada maps-nya?" = minta link Maps
+    venue ( Maps-only follow-up shortMsg hanya jalan untuk pesan <=3 kata,
+    jadi bentuk lengkap ini butuh penangkap sendiri). */
+ if (/^(do you have a map|got a map|got maps|ada map|ada maps|ada maps-nya|punya maps|show me the map|send me the map|maps-nya ada)[\s?.!]*$/i.test(q)){
+ ctx.topics.push('location');
+ return (id? pickF('locM2b', A.locationMapsAgain) : pick('locM2be', A_EN.locationMapsAgain)) + '\n' + (id? A.MAPS_URL : A_EN.MAPS_URL);
+ }
  /* PROMPT 8: pesan pendek implisit - kapan/dimana/berapa merujuk topik
  yang sedang dibahas, bukan fallback generik. Diproses SEBELUM intent
  matcher supaya tidak tersandera keyword panjang. */
  if (shortMsg){
+ /* PROMPT 5.1: map-after-location - "maps-nya?" / "Ada maps?" di bawah
+    pesan lokasi - link Maps venue yang sama. */
+ if (/^(maps|map|maps-nya|map-nya|ada maps|ada maps\?|have a map|do you have a map|got a map)[\s?.!]*$/i.test(q)
+ &&!/jadwal|biaya|harga|daftar|gabung|event|schedule|price/i.test(q)){
+ ctx.topics.push('location');
+ return (id? pickF('locM2', A.locationMapsAgain) : pick('locM2e', A_EN.locationMapsAgain)) + '\n' + (id? A.MAPS_URL : A_EN.MAPS_URL);
+ }
  /* PROMPT 8 skenario C: kembali ke topik lama - "yang Sabtu itu Tobaladies kan?" */
  if (/^(tadi|yang)\b.*\b(sabtu|kamis|tobaladies|tobadeli)\b.*\b(kan|ya|bener|benar|betul)\??$/i.test(q)){
  if (/sabtu|tobaladies/i.test(q)){
@@ -5291,16 +5554,18 @@ const apply = () => {
  return pickF('sW', id? A.schedThisWeek : [A_EN.schedDeli[0] + ' ' + A_EN.schedLadies[0]]);
  }
  /* dimana ? lokasi */
- if (/^(di mana|dimana|di mana sih|where)[\s?.!]*$/i.test(q)){
+ /* dimana ? lokasi (rujuk topik: masih konteks sama) + EN "Where do you
+    play?" / "Where is the practice?" = lokasi, bukan chat santai. */
+ if (/^(di mana|dimana|di mana sih|where|mainnya di mana|main di mana|latihan di mana|latihannya di mana|lokasinya di mana|where do you play|where is the practice|where's the practice)[\s?.!]*$/i.test(q)
+ || /^(dimana sih|dimana nih|where is it|where at)[\s?.!]*$/i.test(q)){
  window.tobiPersona.lastIntent = null;
  ctx.topics.push('location');
- return pick('loc', id? A.location : A_EN.location);
+ return (id? pick('loc', A.location) : pick('locE', A_EN.location)) + '\n' + (id? A.MAPS_URL : A_EN.MAPS_URL);
  }
- /* dimana ? lokasi (rujuk topik: masih konteks sama) */
- if (/^(dimana sih|dimana nih|where is it|where at)[\s?.!]*$/i.test(q)){
- window.tobiPersona.lastIntent = null;
+ /* PROMPT 5.1: "Do you have a map?" = minta link Maps venue, bukan chat santai */
+ if (/^(do you have a map|got a map|ada map|ada maps|punya maps|show me the map|send me the map)[\s?.!]*$/i.test(q)){
  ctx.topics.push('location');
- return pick('loc', id? A.location : A_EN.location);
+ return (id? pickF('locM2', A.locationMapsAgain) : pick('locM2e', A_EN.locationMapsAgain)) + '\n' + (id? A.MAPS_URL : A_EN.MAPS_URL);
  }
  /* berapa ? biaya (diproses di blok shortMsg atas, jadi duplikat dihapus) */
  if (/^(berapa dong|kapan\?|brp dong)$/i.test(q)){
@@ -5648,7 +5913,7 @@ const apply = () => {
  }
  case 'venueFacility':
  ctx.topics.push('venueFacility');
- return facilityAnswer(qs);
+ return facilityAnswer(qs, id);
  case 'confused2':
  return pick('c2', id? A.confused2 : ['Let me explain again!']);
  case 'agree2':
@@ -5688,9 +5953,9 @@ const apply = () => {
  case 'gameAsk': {
  /* mood gate: jangan ajak main kalau sedang serius/sedih */
  if (ctx.topics.includes('sad')) return pick('sd', id? A.sad : ['Take care first.']);
- if (/pantun/i.test(q)) return pick('pn', id? A.pantun : ['Here\'s one!']) + '\n' + pick('inv', A.gameAfterInvite);
+ if (/pantun|poem|rhyme/i.test(q)) return id? (pick('pn', A.pantun) + '\n' + pick('inv', A.gameAfterInvite)) : (pick('pne2', A.pantunEN) + '\n' + pick('inve2', A.gameAfterInviteEN));
  if (/joke/i.test(q)) return pick('jk', id? A.jokes : ['Haha, got one for you!']);
- return startGame(/emoji/i.test(q)? 'emoji' : 'riddle');
+ return startGame(/emoji/i.test(q)? 'emoji' : 'riddle', id);
  }
  }
 
@@ -5699,7 +5964,11 @@ const apply = () => {
  pertahankan suasana santai - jangan jatuh ke fallback FAQ. */
  if (!hitId){
  const recentInvite = ctx.topics.some(x => x === 'gameRound' || x === 'declined' || x === 'talkOnly');
- if (recentInvite && raw.split(/\s+/).length <= 6){
+ /* PROMPT: pertanyaan LOKASI/BIA YA/JOIN tertangkap intent di atas - blok
+    santai ini tidak boleh menelan "Mainnya di mana?", "Where do you
+    play?", "Do you have a map?" saat baru selesai game. */
+ const hasRealAsk = /(dimana|di ?mana|lokasi|maps?|alamat|jadwal|kapan|biaya|berapa|gabung|daftar|join|membership|where|how much|when|schedule|price|cost)/i.test(q);
+ if (recentInvite && !hasRealAsk && raw.split(/\s+/).length <= 6){
  return pick('keep', id? [
  'Hehe, santai aja Ngobrol aja yuk, nggak harus soal TOBA terus.',
  'oke, kita santuy aja Ada lagi yang mau diomongin?',
@@ -5725,6 +5994,7 @@ const apply = () => {
 ? ['', 'Oke! ', 'Nahh, ini yang kamu cari: ', 'Ohh, paham. Begini: ']
  : ['', 'Sure. ', 'Good question. ']);
  }
+}
 })();
 /* =====================================================================
    TOBI CORRECTION - launcher dihapus, chat dibuka dari link HELP
@@ -5779,6 +6049,17 @@ const apply = () => {
       }
       const input = document.getElementById('tobiInput');
       if (input) setTimeout(() => input.focus(), 220);
+      /* NAVIGATE TO PAGE WITH NO OTHER PATH: bila panel belum terpasang
+         (intro belum selesai), coba lagi berkala sampai panel merespons. */
+      if (!document.getElementById('tobiPanel')) {
+        let tries2 = 0;
+        const t2 = setInterval(() => {
+          if (document.getElementById('tobiPanel') || ++tries2 > 80) {
+            clearInterval(t2);
+            if (document.getElementById('tobiPanel')) tobiOpen();
+          }
+        }, 125);
+      }
     };
     const bind = () => {
       const navHelp = document.getElementById('navHelpLink');

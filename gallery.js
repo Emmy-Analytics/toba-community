@@ -12,6 +12,7 @@ let jsonpToken=0;                       /* anti stale-response: token tiap reque
 let galleryCommunityFilter='All';
 let gallerySearch='',gallerySearchRaw='';
 let galleryPhotographer='';           /* '' = Semua Fotografer */
+let galleryEventFilter='';            /* '' = Semua Kegiatan (event filter) */
 let galleryPage=1,galleryPerPage=100; /* default 100 foto/hal */
 let galleryFiltered=[];               /* hasil filter aktif (tanpa pagination) */
 
@@ -93,6 +94,7 @@ function filteredPhotos(){
   const out=galleryPhotos.filter(p=>{           /* SELALU dari master collection */
     if(galleryCommunityFilter!=='All'&&String(p.community||'').toLowerCase()!==galleryCommunityFilter.toLowerCase())return false;
     if(galleryPhotographer&&(p.photographer||'')!==galleryPhotographer)return false;
+    if(galleryEventFilter&&!photoMatchesEvent(p,galleryEventFilter))return false;
     if(q){
       const cap=(p.caption||'').toLowerCase();
       const tit=(p.title||'').toLowerCase();
@@ -101,6 +103,80 @@ function filteredPhotos(){
     return true;
   });
   return out;
+}
+/* ---------- EVENT / KEGIATAN OPTIONS (gallery event filter) ----------
+   DINAMIS dari Google Sheets: nama kegiatan diambil dari deployment Apps
+   Script yang SAMA (api=events — database Sheets yang sudah ada, tanpa
+   endpoint/proyek baru). Nama yang tampil = nama asli terdaftar di Sheets.
+   FOTO tidak punya field event/kegiatan di API galeri (hanya community/
+   title/caption/photographer) — keterbatasan data: foto dicocokkan ke nama
+   kegiatan terdaftar via keyword caption/title (photoMatchesEvent), bukan
+   teks mirip sembarangan. GALLERY_EVENTS hanya fallback jika request
+   Sheets gagal — bukan pengganti data dinamis. */
+const GALLERY_EVENTS=['Fun Game Tobadeli','Fun Game Tobaladies','PIVOT','Workshop','3x3 August Rush'];
+/* Nama kegiatan LIVE dari Google Sheets (api=events, deployment sama). */
+let gallerySheetEvents=null,gallerySheetEventsState='loading';
+window.tobaGalleryEventsCallback=function(res){
+  if(res&&res.success&&Array.isArray(res.events)){
+    gallerySheetEvents=res.events
+      .map(e=>String((e&&(e.title||e.eventTitle||e.name))||'').trim())
+      .filter(Boolean);
+    gallerySheetEventsState='ok';
+  }else{
+    gallerySheetEventsState='error';
+  }
+  if(document.body.dataset.page==='gallery')syncEventDropdown();
+};
+window.tobaGalleryEventsCallbackFail=function(){
+  gallerySheetEventsState='error';
+  if(document.body.dataset.page==='gallery')syncEventDropdown();
+};
+(function loadGallerySheetEvents(){
+  if(document.body.dataset.page!=='gallery')return;
+  const s=document.createElement('script');
+  s.id='tobaGalleryEventsJsonp';
+  s.src=GALLERY_API+'?api=events&callback=tobaGalleryEventsCallback&onerrorCB=tobaGalleryEventsCallbackFail&_='+Date.now();
+  s.onerror=()=>{tobaGalleryEventsCallbackFail();s.remove();};
+  document.body.appendChild(s);
+})();
+function collectGalleryEvents(){
+  const out=[];
+  /* 1) kegiatan LIVE dari Google Sheets (nama asli terdaftar) */
+  if(Array.isArray(gallerySheetEvents))gallerySheetEvents.forEach(n=>{if(n&&!out.includes(n))out.push(n);});
+  /* 2) event terpublikasi lain yang sudah dimuat (jangan dikarang) */
+  try{
+    (typeof events!=='undefined'?events:[]).forEach(e=>{ if(e&&!e.comingSoon&&e.title&&!out.includes(e.title))out.push(e.title); });
+  }catch(_){}
+  /* fallback HANYA jika Sheets belum/belum berhasil merespons */
+  if(gallerySheetEventsState!=='ok')GALLERY_EVENTS.forEach(ev=>{ if(!out.includes(ev))out.push(ev); });
+  return out;
+}
+function photoMatchesEvent(p,ev){
+  const hay=((p.caption||'')+' '+(p.title||'')+' '+(p.community||'')).toLowerCase();
+  const kw=(ev==='Fun Game Tobadeli')?'fun game tobadeli':
+           (ev==='Fun Game Tobaladies')?'fun game tobaladies':
+           (ev==='PIVOT')?'pivot':
+           (ev==='Workshop')?'workshop':
+           (ev==='3x3 August Rush')?'august rush':ev.toLowerCase();
+  return hay.includes(kw);
+}
+function eventOptions(){ return collectGalleryEvents().filter(ev=>galleryPhotos.some(p=>photoMatchesEvent(p,ev))); }
+function syncEventDropdown(){
+  const sel=document.getElementById('galleryEvent');
+  if(!sel)return;
+  if(gallerySheetEventsState==='loading'){
+    /* loading state: dropdown tetap ada & bisa dipakai, hanya opsi dimuat */
+    sel.innerHTML='<option value="">'+t('gallery.ev.all')+'</option>'
+      +'<option value="" disabled>…</option>';
+    sel.value='';
+    /* saat Sheets merespons, syncEventDropdown dipanggil ulang otomatis */
+    return;
+  }
+  const opts=eventOptions();
+  const cur=galleryEventFilter;
+  sel.innerHTML='<option value="">'+t('gallery.ev.all')+'</option>'+opts.map(n=>`<option value="${escAttr(n)}">${escText(n)}</option>`).join('');
+  if(cur&&!opts.includes(cur)){galleryEventFilter='';}
+  sel.value=galleryEventFilter;
 }
 function photographerOptions(){
   const seen=new Set();
@@ -478,6 +554,7 @@ function renderGalleryUI(){
   }
   if(statusBox)statusBox.innerHTML='';
   syncPhotographerDropdown();
+  syncEventDropdown();
   galleryFiltered=filteredPhotos();
   const totalPages=Math.max(1,Math.ceil(galleryFiltered.length/galleryPerPage));
   if(galleryPage>totalPages)galleryPage=totalPages;
@@ -668,6 +745,7 @@ document.addEventListener('input',e=>{
 /* dropdown fotografer + perpage + jump */
 document.addEventListener('change',e=>{
   if(e.target.id==='galleryPhotographer'){galleryPhotographer=e.target.value;galleryPage=1;renderGalleryUI();}
+  if(e.target.id==='galleryEvent'){galleryEventFilter=e.target.value;galleryPage=1;renderGalleryUI();}
   if(e.target.id==='galleryPerPage'){
     galleryPerPage=Number(e.target.value)||100;
     galleryPage=1;renderGalleryUI();

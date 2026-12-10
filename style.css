@@ -1545,11 +1545,21 @@ section:first-child {
   box-shadow: var(--shadow-lift)
 }
 
-.event-card img {
+/* Event image: satu frame konsisten, foto tetap dominan.
+   Kartu tanpa gambar (mis. Workshop) menampilkan blok warna brand,
+   bukan gambar rusak. */
+.event-media {
+  position: relative;
+  background: var(--accent-soft);
+}
+
+.event-media img {
+  display: block;
   width: 100%;
   aspect-ratio: 16 / 10;
   height: auto;
   object-fit: cover;
+  object-position: center;
   filter: saturate(.92)
 }
 
@@ -1558,19 +1568,19 @@ section:first-child {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
+  gap: 8px;
   flex: 1
 }
 
 .event-card h3 {
   font-size: 21px;
-  margin: 4px 0 6px
+  margin: 2px 0 4px
 }
 
 .event-card p {
   font-size: 13.5px;
   color: var(--muted);
-  margin: 0 0 14px;
+  margin: 0;
   line-height: 1.55
 }
 
@@ -1578,6 +1588,47 @@ section:first-child {
   margin-top: auto;
   padding: 10px 20px;
   font-size: 12px
+}
+
+/* Grup informasi event: venue, komunitas, biaya - satu blok rapi dengan
+   pemisah tipis, edge kiri konsisten, tanpa gap menggantung. */
+.event-info-block {
+  width: 100%;
+  margin: 6px 0 2px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 6px
+}
+
+.event-venue {
+  color: var(--ink) !important;
+  font-weight: 500
+}
+
+.event-community {
+  font-size: 11px !important;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--accent, #2E7D46) !important
+}
+
+.event-fee { color: var(--muted) }
+
+.event-benefits {
+  width: 100%;
+  margin: 2px 0 12px
+}
+
+.event-benefits .event-include { margin: 0 }
+
+.event-card .pad > .pill,
+.event-card .pad > .soon-pill {
+  margin-top: auto;
+  align-self: stretch;
+  text-align: center;
+  justify-content: center
 }
 
 .date-badge {
@@ -3564,7 +3615,7 @@ body:not([data-page="home"]) .hero-court path { animation: obiDraw 1.6s var(--ea
     aspect-ratio: 16 / 9
   }
 
-  .event-card img {
+  .event-media img {
     aspect-ratio: 16 / 9
   }
 
@@ -3642,8 +3693,11 @@ body:not([data-page="home"]) .hero-court path { animation: obiDraw 1.6s var(--ea
   }
 
   .event-card .pad {
-    padding: 16px 16px 18px
+    padding: 16px 16px 18px;
+    gap: 6px
   }
+
+  .event-info-block { padding-top: 8px }
 
   .event-card h3 {
     font-size: 18px
@@ -5064,6 +5118,24 @@ body:not([data-page="home"]) .hero-court path { animation: obiDraw 1.6s var(--ea
 .event-card h3 { color: var(--ink); }
 .event-card .tag { background: var(--accent-soft); color: var(--accent-dark); }
 .event-card .pill { color: #fff; }
+/* CTA MAU IKUT: blok hijau TOBA penuh di dasar card - jelas & mudah ditemukan */
+.event-card .pad > .pill.event-interest,
+.event-card .pill.event-interest {
+  background: var(--accent, #2E7D46);
+  color: #fff;
+  width: 100%;
+  justify-content: center;
+  font-weight: 800;
+  letter-spacing: .06em;
+}
+.event-card .pill.event-interest:hover { background: var(--accent-dark, #1D5A30); }
+/* Coming Soon pill tetap netral, bukan CTA */
+.event-card .pill.soon-pill {
+  width: 100%;
+  justify-content: center;
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+}
 
 /* active state di mobile untuk semua card interaktif */
 @media (hover: none) {
@@ -5233,11 +5305,11 @@ body:not([data-page="home"]) .hero-court path { animation: obiDraw 1.6s var(--ea
 }
 
 /* transisi gambar halus tanpa layout shift */
-.event-card img, .product-art {
+.event-media img, .product-art {
   transition: transform .5s var(--ease-out), filter .3s ease;
 }
 
-.event-card:hover img { transform: scale(1.03); }
+.event-card:hover .event-media img { transform: scale(1.03); }
 
 /* overlay samar saat hover card event */
 .event-card { position: relative; }
@@ -6619,7 +6691,7 @@ h3 { letter-spacing: -.015em }
   .comm-photo,
   .founder-photo,
   .mega-visual,
-  .event-card img,
+  .event-media img,
   .comm-photo img {
     display: block !important;
     visibility: visible !important;
@@ -6648,7 +6720,7 @@ h3 { letter-spacing: -.015em }
    foto yang sudah diputar tidak kembali menyamping, tanpa rotasi ganda.
    Berlaku untuk foto lama maupun baru, tanpa mengubah file aslinya. */
 .gallery-item img,
-.event-card img,
+.event-media img,
 .comm-photo img,
 .cine-g-card img,
 .cine-rbg-img,
@@ -8573,8 +8645,24 @@ body.tm-panel-open { overflow: '' !important; }
   width: 30px; height: 30px; border-radius: 9px; border: 0; cursor: pointer;
   background: rgba(255,255,255,.14); color: #fff; font-size: 15px; line-height: 1;
   display: grid; place-items: center; flex: none;
+  transition: background .25s ease, transform .3s var(--ease-out, ease);
 }
 .tobi-head-btn:hover { background: rgba(255,255,255,.26); }
+/* PROMPT 6: X berotasi 90deg halus saat hover (desktop), pressed di mobile,
+reduced-motion dihormati */
+.tobi-head-btn:hover svg, .tobi-head-btn:hover {
+  transform: rotate(90deg);
+}
+.tobi-head-btn:active { transform: scale(.92) }
+@media (max-width: 640px) {
+  .tobi-head-btn { width: 40px; height: 40px }
+  .tobi-head-btn:hover { transform: none }
+  .tobi-head-btn:active { transform: scale(.9) rotate(90deg) }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tobi-head-btn { transition: none }
+  .tobi-head-btn:hover { transform: none }
+}
 
 /* ---------- log ---------- */
 .tobi-log { flex: 1; overflow-y: auto; padding: 14px 14px 8px; display: flex; flex-direction: column; gap: 10px; scrollbar-width: thin; }
@@ -11241,7 +11329,7 @@ html[lang='en'] .hp-inner h1 {
    memanjangkan kartu. Ikon check sederhana inline (tanpa aset baru).
    ================================================================== */
 .event-fee {
-  margin: 0 0 8px;
+  margin: 0;
   font-size: 13px;
   color: var(--muted);
 }
@@ -12865,4 +12953,61 @@ body[data-page="merchandise"] .order-actions a {
     padding: 10px 14px !important;
   }
 
+}
+
+/* =====================================================================
+   MASTER PROMPT 8 & 9 (Nov 2026) — homepage gradient kontinu + founder
+   story container transparan. Homepage-only (body[data-page="home"]).
+   ===================================================================== */
+
+/* ---------- PROMPT 9: founder text container transparan ----------
+   Card look (bg/border/shadow) dihapus hanya dari teks founder;
+   konten (eyebrow, nama, label, cerita) tetap utuh. */
+.founder-story {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.founder-copy {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+.founder-story .founder-copy .story-copy,
+.founder-story .founder-copy p {
+  /* readability di atas gradient halaman tetap dijaga lewat warna teks */
+  color: #33372F;
+}
+@media (max-width: 900px) {
+  .founder-story .founder-photo img { max-width: min(300px, 78vw); }
+}
+
+/* ---------- PROMPT 8: gradient kontinu green → pink → orange ----------
+   Homepage-only: layer ::before eksisting diganti gradasi 3 fase lembut
+   (green → blush → peach) mengalir top→bottom. Footer tidak tersentuh
+   (bukan body::before, tapi wrapper via body::before di homepage). */
+body[data-page="home"]::before {
+  background: linear-gradient(
+    178deg,
+    #F4F7F1 0%,        /* cream-green awal (hero) */
+    #E9F0E4 12%,       /* soft green */
+    #EFEAE2 30%,       /* cream netral */
+    #F4E9E6 46%,       /* blush pink halus */
+    #F2E7DE 60%,       /* warm cream-pink */
+    #F6E9DA 74%,       /* warm peach */
+    #F2EEE1 88%,       /* kembali cream */
+    #F0F3EB 100%       /* soft green penutup */
+  );
+  background-size: 100% 100%;
+  animation: none;     /* gradasi statis kontinu, tanpa band bergerak */
+}
+@media (max-width: 760px) {
+  body[data-page="home"]::before {
+    background: linear-gradient(
+      172deg,
+      #F4F7F1 0%, #E9F0E4 10%, #EFEAE2 28%,
+      #F4E9E6 44%, #F2E7DE 58%, #F6E9DA 72%, #F0F3EB 100%
+    );
+  }
 }

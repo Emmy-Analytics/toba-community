@@ -165,9 +165,12 @@
     document.addEventListener('click', function(e){
 
       // Tombol Yuk, gabung TOBA tetap membuka modal pendaftaran
+      // PROMPT 7: #joinCtaBtn (card Partnership) TIDAK termasuk -
+      // harus menuju halaman Partnership, bukan modal gabung.
       const joinButton = e.target.closest(
-        '#joinCtaBtn, .contact-section .contact-card, .header-cta, .hero-actions .hero-join-btn'
+        '.contact-section .contact-card, .header-cta, .hero-actions .hero-join-btn'
       );
+      if (joinButton && joinButton.id === 'joinCtaBtn') return; /* PROMPT 7: card Partnership ikut navigasi native */
 
       if(joinButton){
         e.preventDefault();
