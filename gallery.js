@@ -650,6 +650,23 @@ function openLightbox(i,list){
       lb.classList.remove('swipe-next','swipe-prev','swipe-reset');
       if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)){dx<0?stepLightbox(1):stepLightbox(-1);}
     },{passive:true});
+    /* PROMPT 1: swipe pointer (click-and-drag) untuk desktop — gestur
+       horizontal di atas foto; klik/tap biasa tetap dibiarkan lewat. */
+    let pdx=0,pdy=0,pdrag=false,pswiped=false;
+    lb.addEventListener('pointerdown',e=>{
+      if(e.pointerType==='touch')return;            /* touch sudah lewat jalur swipe di atas */
+      if(e.target.closest('.lightbox-x,.lightbox-nav,.lightbox-dl'))return;
+      pdx=e.clientX;pdy=e.clientY;pdrag=true;pswiped=false;
+    });
+    lb.addEventListener('pointermove',e=>{
+      if(!pdrag)return;
+      const dx=e.clientX-pdx,dy=e.clientY-pdy;
+      if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)&&!pswiped){
+        pswiped=true;dx<0?stepLightbox(1):stepLightbox(-1);
+      }
+    });
+    lb.addEventListener('pointerup',()=>{pdrag=false;});
+    lb.addEventListener('pointercancel',()=>{pdrag=false;});
     document.addEventListener('keydown',e=>{
       if(!lb.classList.contains('open'))return;
       if(e.key==='Escape')closeLightbox();

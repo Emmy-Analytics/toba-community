@@ -138,7 +138,11 @@ id:{
   'merch.collab.eyebrow':'KOLABORASI PRODUK',
   'merch.collab.h':'PUNYA IDE PRODUK BARENG TOBA?',
   'merch.collab.p':'Punya ide untuk apparel, limited drop, atau kolaborasi brand? Yuk, kita obrolkan dan wujudkan bareng.',
-  'merch.cart.sendnote':'Klik kirim: pesan pendaftaran disalin, lalu DM Instagram resmi TOBA terbuka — tempel pesannya & tekan kirim di aplikasi Instagram.'
+  'merch.cart.sendnote':'Klik kirim: pesan pendaftaran disalin, lalu DM Instagram resmi TOBA terbuka — tempel pesannya & tekan kirim di aplikasi Instagram.',
+  /* PROMPT 35: label Community Stats */
+  'stats.members':'MEMBERS',
+  'stats.years':'YEARS',
+  'stats.games':'GAMES'
 }};
 /* tPair(en,id): teks bilingual inline untuk template literal - fallback aman ke EN */
 function tPair(en,id){return currentLang==='id'?(id!==undefined&&id!==''?id:en):en;}
@@ -223,13 +227,21 @@ const EV_META = {
     igCta: 'Send via Instagram DM',
     workshopNote: 'Workshop TOBA is COMING SOON. No schedule or details yet - stay tuned on our official channels.',
     igNote: 'Click send: your registration message is copied, then the official TOBA Instagram DM opens - paste it & press send in the Instagram app.',
-    igToast: 'Registration message copied. Send it as a DM to the official TOBA Instagram.'
+    igToast: 'Registration message copied. Send it as a DM to the official TOBA Instagram.',
+    /* PROMPT 35: label Community Stats */
+    statsMembers: 'MEMBERS',
+    statsYears: 'YEARS',
+    statsGames: 'GAMES'
   },
   id: {
     comingSoon: 'SEGERA HADIR',
     igCta: 'Kirim via Instagram DM',
     workshopNote: 'Workshop TOBA masih COMING SOON. Belum ada jadwal atau detail - pantau channel resmi kami.',
     igNote: 'Klik kirim: pesan pendaftaran disalin, lalu DM Instagram resmi TOBA terbuka - tempel pesannya & tekan kirim di aplikasi Instagram.',
-    igToast: 'Pesan pendaftaran tersalin. Kirim sebagai DM ke Instagram resmi TOBA.'
+    igToast: 'Pesan pendaftaran tersalin. Kirim sebagai DM ke Instagram resmi TOBA.',
+    /* PROMPT 35: label Community Stats */
+    statsMembers: 'ANGGOTA',
+    statsYears: 'TAHUN',
+    statsGames: 'PERTANDINGAN'
   }
 };

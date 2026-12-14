@@ -37,6 +37,19 @@
       }
     }
 
+    /* PROMPT 4: tema warna form mengikuti pilihan komunitas secara langsung
+       (pink = Tobaladies, orange = Tobadeli, default/hijau = tanpa pilihan). */
+    var applyPanelTheme = function (team) {
+      var panel = m.querySelector('.join-panel');
+      if (!panel) return;
+      panel.classList.remove('theme-join-pink', 'theme-join-deli');
+      if (team === 'Tobaladies') panel.classList.add('theme-join-pink');
+      else if (team === 'Tobadeli') panel.classList.add('theme-join-deli');
+    };
+    radios.forEach(function (r) {
+      r.addEventListener('change', function () { applyPanelTheme(r.value); });
+    });
+
     var openJoin = function () {
       if (!m.hidden) return;
       /* PROMPT 7: mode default (bukan pendaftaran event) -> label & catatan WhatsApp */
@@ -56,18 +69,28 @@
       }
       m.hidden = false;
       document.body.style.overflow = 'hidden';
+      /* PROMPT 4: saat dibuka tanpa event, tema mengikuti pilihan radio saat ini
+         (default hijau TOBA jika belum ada pilihan). */
+      var sel = m.querySelector('input[name="team"]:checked');
+      if (typeof applyPanelTheme === 'function') applyPanelTheme(sel ? sel.value : '');
       var f = m.querySelector('input'); if (f) f.focus();
     };
     var closeModal = function () {
       m.hidden = true;
       document.body.style.overflow = '';
+      /* PROMPT 2: setelah form pendaftaran ditutup (X / Batal / backdrop /
+         Escape), kembalikan tampilan ke DETAIL EVENT yang sedang terpilih —
+         bukan langsung ke daftar kartu event. */
+      if (typeof window.__reopenEventDetailAfterForm === 'function') {
+        window.__reopenEventDetailAfterForm();
+      }
     };
 
     /* tombol Gabung di halaman komunitas dirender dinamis oleh script.js:
        .callout a.pill (CTA gabung) & .contact-card - buka modal, bukan pindah halaman */
     document.addEventListener('click', function (e) {
       var t = e.target.closest(
-        '.callout a.pill, .contact-card, #joinCtaBtn, .header-cta, .drawer-cta'
+        '.callout a.pill, .contact-card, #joinCtaBtn, .header-cta, .drawer-cta, .tob-ed-cta'
       );
       if (!t) return;
       /* .contact-card hanya pada homepage; di halaman komunitas callout CTA gabung
@@ -142,7 +165,12 @@
           toastFail();
         }
         window.__tobaEventContext = null;
+        /* PROMPT 2: submit SUKSES ? tetap tutup semuanya (perilaku sukses
+           lama dipertahankan). Nonaktifkan reopen detail sebelum closeModal. */
+        var reopen = window.__reopenEventDetailAfterForm;
+        window.__reopenEventDetailAfterForm = null;
         closeModal();
+        window.__reopenEventDetailAfterForm = reopen;
         /* reset label tombol & catatan ke mode WhatsApp (gabung komunitas) */
         var regBtn2 = m.querySelector('#joinForm button[type="submit"]');
         if (regBtn2 && typeof t === 'function') regBtn2.textContent = t('join.submit');
@@ -156,7 +184,11 @@
         .replace('{ig}', ig).replace('{domisili}', dom).replace('{team}', team);
       window.open(WA + '?text=' + encodeURIComponent(msg), '_blank', 'noopener');
       if (typeof window.toast === 'function') window.toast(t('join.wa.ok'));
+      /* sukses gabung komunitas: tutup saja, tidak ada detail event dibuka */
+      var reopen2 = window.__reopenEventDetailAfterForm;
+      window.__reopenEventDetailAfterForm = null;
       closeModal();
+      window.__reopenEventDetailAfterForm = reopen2;
     });
   });
 })();

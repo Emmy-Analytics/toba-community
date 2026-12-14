@@ -104,12 +104,29 @@ body::before {
   animation: tobaBgFlow 26s ease-in-out infinite alternate;
   pointer-events: none;
 }
+/* PROMPT 11/13/14: identitas komunitas lewat aksen radial halus di atas
+   dasar cream-sage. Tobaladies: pink lembut (identitas pink dipertahankan,
+   tanpa hijau dominan). Tobadeli: warm cream + sage + jejak orange. */
 .theme-tobaladies body::before {
-  background: linear-gradient(160deg, #F3E9E9 0%, #F0E6E8 35%, #F2E3E1 65%, #F3E9E9 100%);
+  background:
+    radial-gradient(110% 80% at 12% 0%, rgba(214, 77, 120, .12) 0%, transparent 58%),
+    radial-gradient(90% 60% at 90% 100%, rgba(214, 77, 120, .07) 0%, transparent 55%),
+    linear-gradient(165deg, #F8EDED 0%, #F3E9E9 40%, #F5ECE6 75%, #F6EFE7 100%);
   background-size: 220% 220%;
 }
 .theme-tobadeli body::before {
-  background: linear-gradient(160deg, #F1E9DC 0%, #F2E7D8 35%, #EFE3CE 65%, #F1E9DC 100%);
+  background:
+    radial-gradient(110% 80% at 88% 0%, rgba(230, 92, 37, .10) 0%, transparent 58%),
+    linear-gradient(160deg, #F1E9DC 0%, #EDEFE6 35%, #E3EAE2 65%, #F0EADC 100%);
+  background-size: 220% 220%;
+}
+/* PROMPT 11: kembalikan tema CREAM SAGE di semua halaman non-home.
+   Gradient homepage orange/pink/green (Prompt 9) dicabut dari layer global
+   karena membuat halaman lain terlihat kusam & terlalu banyak warna.
+   Homepage TIDAK terpengaruh: body[data-page="home"]::before (PROMPT 8,
+   bagian bawah file) menimpa rule ini dengan specificity lebih tinggi. */
+body::before {
+  background: linear-gradient(160deg, #F7F6F0 0%, #EDEFE6 30%, #E3EAE2 55%, #F0EDE2 80%, #F7F6F0 100%);
   background-size: 220% 220%;
 }
 @keyframes tobaBgFlow {
@@ -1691,6 +1708,47 @@ section:first-child {
   background: var(--accent);
   border-color: var(--accent);
   color: #fff
+}
+
+/* Events: year filter */
+.event-filters {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.event-year-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 100px;
+  background: var(--paper);
+  color: var(--muted);
+  font-size: 12px;
+  flex: 0 0 auto;
+}
+
+.event-year-filter {
+  min-height: 38px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .event-filters {
+    gap: 8px;
+  }
+
+  .event-year-wrap {
+    max-width: 100%;
+  }
 }
 
 /* ---------- merch ---------- */
@@ -5066,8 +5124,9 @@ body:not([data-page="home"]) .hero-court path { animation: obiDraw 1.6s var(--ea
     -webkit-overflow-scrolling: touch;
     gap: 12px;
     padding: 4px 4px 22px;
-    margin-inline: -18px;   /* card bisa melewati tepi aman container */
-    padding-inline: 18px 18px;
+    margin-inline: 0;
+    padding-inline: 16px;
+    box-sizing: border-box;
     scrollbar-width: none;
   }
   .event-grid.events-scroll::-webkit-scrollbar { display: none; }
@@ -5145,29 +5204,27 @@ body:not([data-page="home"]) .hero-court path { animation: obiDraw 1.6s var(--ea
   }
 }
 
-/* ---------- 5. Gallery background: identitas per halaman, tidak hitam ---------- */
-/* TOBA Community: forest green / warm ivory */
+/* ---------- 5. Gallery background: identitas per halaman, tidak hitam ----------
+   PROMPT 9: shell galeri kini transparan agar gradient homepage (body::before)
+   terlihat konsisten — hanya kedalaman radial halus dipertahankan. */
 .gallery-shell {
   background:
-    radial-gradient(120% 90% at 85% -10%, rgba(49, 90, 59, .08) 0%, transparent 60%),
-    linear-gradient(180deg, var(--bg) 0%, var(--bg-warm) 100%);
+    radial-gradient(120% 90% at 85% -10%, rgba(49, 90, 59, .06) 0%, transparent 60%);
   margin-left: calc(50% - 50vw);
   margin-right: calc(50% - 50vw);
   padding: clamp(28px, 4vh, 56px) 0 clamp(40px, 6vh, 72px);
 }
 
-/* Tobaladies: rose dewasa + warm neutral */
+/* Tobaladies: aksen radial rose — gradient dasar mengikuti homepage (Prompt 9) */
 .theme-tobaladies .gallery-shell {
   background:
-    radial-gradient(110% 80% at 12% 0%, rgba(214, 77, 120, .07) 0%, transparent 58%),
-    linear-gradient(180deg, #F3E9E9 0%, #ECDFDF 100%);
+    radial-gradient(110% 80% at 12% 0%, rgba(214, 77, 120, .07) 0%, transparent 58%);
 }
 
-/* Tobadeli: burnt orange + warm sand */
+/* Tobadeli: aksen radial orange — gradient dasar mengikuti homepage (Prompt 9) */
 .theme-tobadeli .gallery-shell {
   background:
-    radial-gradient(110% 80% at 88% 0%, rgba(230, 92, 37, .07) 0%, transparent 58%),
-    linear-gradient(180deg, #F1E9DC 0%, #E9DFCE 100%);
+    radial-gradient(110% 80% at 88% 0%, rgba(230, 92, 37, .07) 0%, transparent 58%);
 }
 
 /* galeri diberi shell terang; foto tetap elemen utama */
@@ -7624,6 +7681,19 @@ main.page-content section:last-of-type {
 .theme-join-deli .join-radio:has(input:checked) { border-color: #E65C25; background: #fdeee6; }
 .theme-join-deli .join-radio input { accent-color: #E65C25; }
 .theme-join-deli .join-submit { background: #E65C25; border-color: #E65C25; }
+/* PROMPT 4: tema dinamis juga untuk panel join modal di halaman Events/
+   homepage (event Tobaladies = pink, Tobadeli = orange, gabungan/default
+   = hijau TOBA). Struktur form sama, warna aksen mengikuti event. */
+.join-panel.theme-join-pink .eyebrow { color: #D64D78; }
+.join-panel.theme-join-pink input:focus { border-color: #D64D78; }
+.join-panel.theme-join-pink .join-radio:has(input:checked) { border-color: #D64D78; background: #fdeef3; }
+.join-panel.theme-join-pink .join-radio input { accent-color: #D64D78; }
+.join-panel.theme-join-pink .join-submit { background: #D64D78; border-color: #D64D78; }
+.join-panel.theme-join-deli .eyebrow { color: #E65C25; }
+.join-panel.theme-join-deli input:focus { border-color: #E65C25; }
+.join-panel.theme-join-deli .join-radio:has(input:checked) { border-color: #E65C25; background: #fdeee6; }
+.join-panel.theme-join-deli .join-radio input { accent-color: #E65C25; }
+.join-panel.theme-join-deli .join-submit { background: #E65C25; border-color: #E65C25; }
 /* Prompt 52: ikon IG PortoWeb juga outline, bukan kotak solid */
 .pw-ig rect:first-of-type { fill: none; stroke: currentColor; stroke-width: 1.6 }
 
@@ -7812,6 +7882,7 @@ section.cine-gallery { margin-top: clamp(6px, 3vh, 40px); }
   gap: 12px;
   transform: scale(.96);
   transition: transform .35s var(--ease-out);
+  touch-action: pan-y;   /* PROMPT 12: swipe horizontal terdeteksi, scroll vertikal tetap aman */
 }
 .cine-lightbox.open figure { transform: scale(1); }
 .cine-lightbox img {
@@ -13035,28 +13106,56 @@ body[data-page="home"]::before {
 .event-card--visual .event-media img {
   display: block;
   width: 100%;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 16 / 10;
   object-fit: cover;
+  object-position: center;
   transition: transform .5s ease;
+}
+
+/* date badge: tetap di atas foto, proporsional & tidak menutupi subjek */
+.event-card--visual .date-badge {
+  z-index: 2;
+  top: 12px;
+  left: 12px;
+  padding: 7px 11px;
+  font-size: 17px;
 }
 
 .event-card--visual:hover .event-media img {
   transform: scale(1.035);
 }
 
-.event-card-visual-meta {
+/* PROMPT 6 restore: kartu compact kembali - foto + kategori/nama + harga.
+   Detail lengkap hanya di modal detail (klik kartu). */
+.event-card--visual .event-card-visual-meta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 15px 16px 17px;
+  padding: 14px 16px 16px;
+}
+
+.event-card--visual .event-card-visual-info {
+  min-width: 0;
+}
+
+.event-card--visual .event-card-cat {
+  margin: 0 0 3px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--accent);
 }
 
 .event-card--visual .event-card-visual-meta h3 {
   margin: 0;
   font-size: 19px;
   font-weight: 800;
-  letter-spacing: -.04em;
+  letter-spacing: -.02em;
+  line-height: 1.25;
+  color: var(--ink);
 }
 
 .event-card-visual-price {
@@ -13626,7 +13725,42 @@ body[data-page="home"]::before {
 .event-card[data-category*="Combined"] .event-fee strong {
   color: #2E7D46 !important;
 }
+/* Coming Soon — text only */
+.event-card--visual .event-card-coming {
+  display: block;
+  flex: 0 0 100%;
+  width: 100%;
+  padding: 10px 0 2px;
+  margin: 0;
 
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+
+  font-family: var(--font-head);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  line-height: 1.5;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+/* Homepage dan All Community — hijau */
+.event-card[data-category*="All Community"] .event-card-coming {
+  color: #2E7D46;
+}
+
+/* Tobaladies — pink */
+.event-card[data-category*="Tobaladies"] .event-card-coming {
+  color: #D64D78;
+}
+
+/* Tobadeli — orange */
+.event-card[data-category*="Tobadeli"] .event-card-coming {
+  color: #E65C25;
+}
 .event-detail-close {
   position: absolute;
   top: 12px;
@@ -13712,4 +13846,495 @@ body[data-page="home"]::before {
   body[data-page="events"] #eventGrid {
     padding-left: 2px !important;
   }
+}
+
+/* =====================================================================
+   PROMPT 13/14 - MINIMAL EDITORIAL COMMUNITY PAGES (Tobaladies + Tobadeli)
+   Struktur sama (hero + about + agenda + benefits + photo + closing),
+   identitas beda: Tobaladies pink/logo, Tobadeli green+orange/maskot.
+   Tidak ada dark green section, tidak ada tumpukan card.
+   ===================================================================== */
+/* hero: grid copy + logo, tanpa croc overlap, foto tidak bertumpuk */
+.tob-ed-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+  align-items: center;
+  gap: clamp(28px, 5vw, 72px);
+  padding-top: clamp(40px, 6vh, 80px);
+  padding-bottom: clamp(40px, 6vh, 80px);
+}
+.tob-ed-hero-copy { position: relative; z-index: 2 }
+.tob-ed-hero-head {
+  font-size: clamp(2.4rem, 6vw, 4.6rem);
+  max-width: 14ch;
+}
+.tob-ed-hero-sub { margin-top: 14px; max-width: 40ch }
+.tob-ed-hero-logo {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  padding: clamp(18px, 3vw, 40px);
+  background: rgba(255, 255, 255, .5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+.tob-ed-hero-logo img {
+  width: min(100%, 340px);
+  height: auto;
+  object-fit: contain;
+}
+@media (max-width: 900px) {
+  .tob-ed-hero { grid-template-columns: 1fr; gap: 28px }
+  .tob-ed-hero-logo { order: -1; padding: 20px }
+  .tob-ed-hero-logo img { width: min(70%, 260px) }
+}
+/* about: 1 foto + 1 judul, dua kolom rapi tanpa overlap */
+.tob-ed-about { padding-top: clamp(20px, 4vh, 48px) }
+.tob-ed-about-grid { align-items: center }
+.tob-ed-about-copy h2 { font-size: clamp(2rem, 4vw, 3rem); margin: 8px 0 14px }
+.tob-ed-about-copy .lede { max-width: 44ch }
+/* foto strip kedua: full-width frame, tidak ada absolute overlap */
+.tob-ed-photo2 { padding-top: clamp(8px, 2vh, 24px); padding-bottom: clamp(8px, 2vh, 24px) }
+.tob-ed-photo-wide {
+  aspect-ratio: 16 / 7;
+  position: relative;
+}
+.tob-ed-photo-wide img { width: 100%; height: 100%; object-fit: cover; display: block }
+.tob-ed-photo-cap {
+  position: absolute;
+  left: 18px;
+  bottom: 14px;
+  font-family: var(--font-head);
+  font-weight: 800;
+  font-size: clamp(.95rem, 1.6vw, 1.25rem);
+  letter-spacing: .08em;
+  color: #fff;
+  z-index: 2;
+}
+@media (max-width: 640px) {
+  .tob-ed-photo-wide { aspect-ratio: 4 / 3 }
+}
+/* benefits: editorial typography, garis pemisah + accent, tanpa card */
+.tob-ed-benefits { padding-top: clamp(36px, 6vh, 72px); padding-bottom: clamp(36px, 6vh, 72px) }
+.tob-ed-benefits-label {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 18px;
+}
+.tob-ed-benefit-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+.tob-ed-benefit-list li {
+  font-family: var(--font-head);
+  font-weight: 800;
+  font-size: clamp(1.3rem, 3.2vw, 2.3rem);
+  letter-spacing: -.02em;
+  line-height: 1.15;
+  padding: clamp(14px, 2.4vh, 24px) 4px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.tob-ed-benefit-list li::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex: none;
+}
+.theme-tobaladies .tob-ed-benefit-list li::before { background: #D64D78 }
+.theme-tobadeli .tob-ed-benefit-list li::before { background: #E65C25 }
+/* agenda: grid compact event card, empty state sederhana */
+.tob-ed-agenda { margin-top: 4px }
+.tob-ed-empty {
+  color: var(--muted);
+  font-size: 15px;
+  padding: 24px 0;
+}
+/* closing: headline besar editorial, background menyatu halaman */
+.tob-ed-closing {
+  padding: clamp(64px, 10vh, 130px) 0 clamp(56px, 9vh, 110px);
+  text-align: center;
+}
+.tob-ed-closing-inner { display: flex; flex-direction: column; align-items: center; gap: 18px }
+.tob-ed-closing-head {
+  font-size: clamp(2.6rem, 7.5vw, 5.6rem);
+  max-width: 14ch;
+}
+.tob-ed-closing-sub { color: var(--muted); font-size: clamp(15px, 1.4vw, 18px); margin: 0 }
+.tob-ed-cta { margin-top: 8px; font-size: 14px; padding: 16px 34px }
+
+
+/* TOBA EVENT DETAIL — SHOW FULL IMAGE */
+.event-detail-gallery-item img {
+  width: 100%;
+  height: 270px;
+  object-fit: contain !important;
+  object-position: center;
+  background: #f3f1eb;
+}
+
+/* FIX: EVENT DETAIL GALLERY — FULL IMAGE */
+.event-detail-gallery {
+  max-height: none !important;
+  height: auto !important;
+  align-items: flex-start !important;
+}
+
+.event-detail-gallery-item {
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+  align-self: flex-start !important;
+}
+
+.event-detail-gallery-item img {
+  display: block !important;
+  width: 100% !important;
+  height: auto !important;
+  max-height: 360px !important;
+  object-fit: contain !important;
+  object-position: center !important;
+}
+
+/* EVENT DETAIL — CATEGORY FOLLOWS COMMUNITY THEME */
+
+.event-detail-panel .event-detail-category {
+  color: var(--event-accent) !important;
+}
+
+/* SHARED EVENT AGENDA LAYOUT */
+
+.agenda-section .event-grid,
+.tob-ed-agenda {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+  gap: 18px;
+}
+
+@media (max-width: 760px) {
+  .agenda-section .event-grid,
+  .tob-ed-agenda {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 14px;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 4px 2px 18px;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .agenda-section .event-grid::-webkit-scrollbar,
+  .tob-ed-agenda::-webkit-scrollbar {
+    display: none;
+  }
+
+  .agenda-section .event-grid > .event-card,
+  .tob-ed-agenda > .event-card {
+    flex: 0 0 84%;
+    width: 84%;
+    min-width: 0;
+    max-width: none;
+    scroll-snap-align: start;
+  }
+}
+
+/* ============================================================
+   PROMPT 23 - SEAMLESS CUTOUT PLAYER MARQUEE
+   Tobaladies & Tobadeli: foto cutout transparan berjajar
+   kanan->kiri tanpa jeda (duplicated track + translateX -50%).
+   Identitas warna hanya di background halaman (tak dipaksa sama).
+   ============================================================ */
+.community-cutout-mq {
+  margin-block: clamp(40px, 7vh, 88px);
+  overflow: hidden;
+}
+.community-cutout-mq[hidden] { display: none !important; }
+.cmq-mask {
+  overflow: hidden;
+  width: 100%;
+  padding-bottom: clamp(10px, 2vh, 22px);   /* ruang drop-shadow */
+}
+.cmq-track {
+  display: flex;
+  align-items: flex-end;                    /* lantai imajiner: baseline konsisten */
+  width: max-content;
+  will-change: transform;
+  transform: translateZ(0);
+}
+.cmq-inner {
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(20px, 3vw, 44px);              /* jarak antarpemain, tak bertumpuk */
+  padding-right: clamp(20px, 3vw, 44px);    /* pitch konsisten di titik wrap */
+}
+.cmq-item {
+  margin: 0;
+  flex: 0 0 auto;
+  line-height: 0;
+}
+.cmq-item img {
+  display: block;
+  height: calc(clamp(190px, 30vh, 330px) * var(--cmq-h, 1));
+  width: auto;
+  max-width: none;
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(0 12px 26px rgba(20, 37, 26, .16));
+}
+.cmq-track.cmq-go {
+  animation: cmqScroll var(--cmq-dur, 34s) linear infinite;
+}
+@keyframes cmqScroll {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }     /* -50% = lebar satu seq -> seamless */
+}
+/* hover: berhenti sementara (desktop), lanjut setelah hover selesai */
+@media (hover: hover) {
+  .cmq-track.cmq-go:hover { animation-play-state: paused; }
+}
+/* tablet & mobile: foto tetap jelas, tak menyusut berlebihan */
+@media (max-width: 760px) {
+  .cmq-item img { height: calc(clamp(150px, 34vh, 240px) * var(--cmq-h, 1)); }
+  .cmq-inner { gap: clamp(14px, 4vw, 24px); padding-right: clamp(14px, 4vw, 24px); }
+}
+/* reduced motion: animasi berhenti, foto tampil statis & tetap bisa digulir */
+@media (prefers-reduced-motion: reduce) {
+  .cmq-track.cmq-go { animation: none; }
+  .cmq-mask { overflow-x: auto; scroll-behavior: auto; }
+}
+
+/* ============================================================
+   PROMPT 24 - CARD PARITY: logo stage komunitas = kartu index
+   Halaman Tobaladies/Tobadeli kini memakai .comm-logo-stage yang
+   sama dengan kartu pilihan komunitas di halaman index (silk
+   gradient + logo contain, tanpa kotak putih tambahan).
+   ============================================================ */
+.tob-ed-hero .comm-photo.comm-logo-stage {
+  width: 100%;
+  max-width: 420px;
+  aspect-ratio: 16 / 10 !important;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  justify-self: center;
+  padding: clamp(18px, 3vw, 34px);
+  box-sizing: border-box;
+}
+/* identitas silk diwarisi dari aturan kartu index: pink utk Tobaladies,
+   orange utk Tobadeli - scope di sini memastikan halaman komunitas
+   dapat efek silk yang sama tanpa mengubah index. */
+.tob-ed-hero .comm-photo.comm-logo-stage::before { content: ''; position: absolute; inset: -20%; z-index: 0; }
+.theme-tobaladies .tob-ed-hero .comm-photo.comm-logo-stage {
+  background: #BD8495;
+}
+.theme-tobaladies .tob-ed-hero .comm-photo.comm-logo-stage::before {
+  background:
+    linear-gradient(125deg, transparent 20%, rgba(255,255,255,.28) 32%, transparent 43%),
+    linear-gradient(35deg, #A95772 5%, #D99BAE 28%, #F0CAD1 43%, #B96F87 61%, #E5B3C0 78%, #A95772 100%),
+    linear-gradient(150deg, rgba(255,255,255,.15), transparent 55%);
+  background-size: 200% 200%;
+  animation: pinkSilkFlow 10s ease-in-out infinite alternate;
+}
+.theme-tobadeli .tob-ed-hero .comm-photo.comm-logo-stage {
+  background: #BD704D;
+}
+.theme-tobadeli .tob-ed-hero .comm-photo.comm-logo-stage::before {
+  background:
+    linear-gradient(125deg, transparent 20%, rgba(255,255,255,.24) 32%, transparent 43%),
+    linear-gradient(35deg, #A64D30 5%, #D58A63 28%, #F0C29A 43%, #B85C38 61%, #E6A47B 78%, #A64D30 100%),
+    linear-gradient(150deg, rgba(255,255,255,.12), transparent 55%);
+  background-size: 200% 200%;
+  animation: orangeSilkFlow 18s ease-in-out infinite alternate;
+}
+/* proporsi & posisi logo sama dengan kartu index */
+.tob-ed-hero .comm-photo.comm-logo-stage img.comm-team-logo {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  object-fit: contain !important;
+  object-position: center !important;
+  transform: none !important;
+  position: relative;
+  z-index: 1;
+}
+/* lama .tob-ed-hero-logo tidak dipakai lagi */
+.tob-ed-hero-logo { display: none !important; }
+/* komposisi hero komunitas: logo stage berjajar dengan copy */
+@media (min-width: 901px) {
+  .tob-ed-hero { align-items: center; }
+  .tob-ed-hero .comm-photo.comm-logo-stage { max-width: 460px; }
+}
+@media (max-width: 900px) {
+  .tob-ed-hero .comm-photo.comm-logo-stage { order: -1; max-width: 340px; margin-inline: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tob-ed-hero .comm-photo.comm-logo-stage::before { animation: none; }
+}
+
+/* ============================================================
+   PROMPT 27 - BENEFIT LIST KOMUNITAS = IKON CENTANG LINGKARAN
+   Reuse struktur .feature-strip/.feature-checklist dari Index.
+   Warna ikon: pink (Tobaladies) / orange (Tobadeli) via tema halaman.
+   ============================================================ */
+.tob-ed-benefits .feature-strip {
+  border-top: 0;
+  margin-top: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 40px;
+}
+.tob-ed-benefits .feature {
+  border-left: 0;
+  padding: 10px 0;
+}
+.tob-ed-benefits .check-copy span {
+  display: block;
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 15.5px;
+  letter-spacing: -.01em;
+  line-height: 1.5;
+  color: var(--ink);
+}
+/* ikon lingkaran + centang per identitas komunitas */
+.theme-tobaladies .tob-ed-benefits .check-ind {
+  background: #D64D78;
+}
+.theme-tobaladies .tob-ed-benefits .check-ind svg path { stroke: #fff; }
+.theme-tobadeli .tob-ed-benefits .check-ind {
+  background: #E65C25;
+}
+.theme-tobadeli .tob-ed-benefits .check-ind svg path { stroke: #fff; }
+/* tanpa garis pemisah antar benefit (Prompt 27) */
+.tob-ed-benefits .feature-checklist * { border: 0 !important; }
+@media (max-width: 640px) {
+  .tob-ed-benefits .feature-strip { grid-template-columns: 1fr; gap: 4px; }
+  .tob-ed-benefits .feature { padding: 8px 0; }
+}
+/* gaya benefit-list lama tidak dipakai lagi */
+.tob-ed-benefit-list { display: none !important; }
+
+/* ============================================================
+   PROMPT 30 - FASILITAS DETAIL EVENT: IKON CENTANG LINGKARAN
+   Warna mengikuti tema panel (pink/orange/green), bukan strip hijau.
+   ============================================================ */
+.event-detail-includes ul { list-style: none; }
+.event-detail-includes li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.event-detail-includes li::before { display: none !important; }  /* hapus strip lama */
+.event-detail-check {
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--event-accent, #2E7D46);   /* hijau utk event umum/gabungan */
+  color: #fff;
+  display: inline-grid;
+  place-items: center;
+}
+.event-detail-check svg { display: block; }
+.event-detail-check svg path { stroke: #fff; stroke-width: 2.2; }
+/* konsistensi dgn benefit Prompt 27: 26px di desktop */
+@media (min-width: 761px) {
+  .event-detail-check { flex-basis: 26px; width: 26px; height: 26px; }
+  .event-detail-check svg { width: 13px; height: 13px; }
+}
+
+.event-detail-panel .event-detail-status {
+  display: block;
+  width: 100%;
+  margin: 18px 0 0;
+  padding: 16px 0 0;
+
+  border-top: 1px solid var(--line);
+  background: transparent;
+
+  color: var(--event-accent) !important;
+  font-family: var(--font-head);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-align: center;
+  text-transform: uppercase;
+}
+/* ============================================================
+   PROMPT 32 - BACKGROUND HERO KOMUNITAS: CREAM-SAGE, IDENTITAS
+   PINK/ORANGE HANYA DI AREA LOGO
+   ============================================================ */
+/* hilangkan background glass putih generik di hero logo komunitas -
+   area logo kini memakai comm-logo-stage silk (sama dengan kartu Index). */
+.tob-ed-hero .comm-photo.comm-logo-stage {
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+/* pastikan tema halaman tidak memberi warna aksen ke hero-copy/section
+   (warna identitas tetap pada eyebrow/check-ind/logo stage saja) */
+
+/* ============================================================
+   PROMPT 35 - COMMUNITY STATS (rolling number)
+   Tiga statistik horizontal, angka besar + label kecil.
+   Identitas: pink (Tobaladies) / orange (Tobadeli).
+   ============================================================ */
+.community-stats {
+  margin-block: clamp(28px, 5vh, 56px) 0;
+  padding-block: clamp(8px, 2vh, 20px);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.community-stats .stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(16px, 3vw, 48px);
+  text-align: center;
+  align-items: baseline;
+}
+.community-stats .stat-num {
+  display: block;
+  font-family: var(--font-head);
+  font-weight: 800;
+  letter-spacing: -.03em;
+  line-height: 1;
+  font-size: clamp(2.4rem, 5.5vw, 4.2rem);
+}
+.theme-tobaladies .community-stats .stat-num { color: #D64D78; }
+.theme-tobadeli .community-stats .stat-num { color: #E65C25; }
+.community-stats .stat-label {
+  display: block;
+  margin-top: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+@media (max-width: 640px) {
+  .community-stats .stats-row { gap: 10px; }
+  .community-stats .stat-num { font-size: clamp(1.9rem, 8vw, 2.6rem); }
+  .community-stats .stat-label { font-size: 9.5px; letter-spacing: .12em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .community-stats .stat-num { font-variant-numeric: tabular-nums; }
 }

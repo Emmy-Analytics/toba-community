@@ -261,6 +261,24 @@
   </div>
   
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script>
+  /* PROMPT 16: TOBI "Daftar Event" ? buka form pendaftaran event yang
+  sudah tersedia di halaman Events (modal #joinModal mode event, mekanisme
+  join-community.js yang sama dengan tombol Daftar di kartu event). */
+  document.addEventListener('DOMContentLoaded', function(){
+    try {
+      if (sessionStorage.getItem('tobi.openEventReg') === '1'){
+        sessionStorage.removeItem('tobi.openEventReg');
+        var wait = setInterval(function(){
+          var m = document.getElementById('joinModal');
+          if (m){ clearInterval(wait); m.hidden = false; document.body.style.overflow = 'hidden';
+            var f = m.querySelector('input'); if (f) f.focus(); }
+        }, 300);
+        setTimeout(function(){ clearInterval(wait); }, 8000);
+      }
+    } catch(_){}
+  });
+  </script>
   <script src="join-community.js"></script>
   <script src="i18n.js"></script>
   <script src="court-geometry.js"></script>
