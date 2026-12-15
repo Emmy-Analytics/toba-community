@@ -151,6 +151,16 @@ const escapeEventCardText = value =>
     "'": '&#39;'
   })[char]);
 
+/* Prompt 18/24: tema warna aksen event card dari field `community` Sheets.
+   Satu fungsi normalisasi - dipakai renderer kartu, bukan CSS override
+   bertumpuk. Index/Events memakai kelas data-event-theme; halaman komunitas
+   tetap memakai tema halaman (rule CSS .theme-* sudah ada). */
+function eventCommunityTheme(raw) {
+  const c = String(raw || '').trim().toUpperCase();
+  if (c.includes('TOBALADIES')) return 'tobaladies';
+  if (c.includes('TOBADELI')) return 'tobadeli';
+  return 'general';   /* ALL COMMUNITY / BOTH / kosong / tak dikenal -> hijau */
+}
 const eventCard = (e, index) => {
   const title = escapeEventCardText(e.title);
   const community = escapeEventCardText(e.community);
@@ -170,7 +180,7 @@ const eventCard = (e, index) => {
 
   return `
     <article
-      class="event-card event-card--visual"
+      class="event-card event-card--visual theme-ev-${eventCommunityTheme(e.community)}"
       data-category="${category} ${community}"
       data-event-year="${escapeEventCardText(e.year || '')}"
       data-event-id="${escapeEventCardText(e.eventId || '')}"
@@ -203,6 +213,53 @@ const eventCard = (e, index) => {
 };
 
 const eventScroller = cards => `<div class="event-scroll-wrap"><div class="event-grid events-scroll">${cards}</div></div>`;
+
+/* Prompt 23: drag/swipe mouse pada carousel event card horizontal.
+   Pointer events (mouse + touch konsisten); klik kartu tetap membuka
+   detail bila TIDAK ada pergeseran (drag tidak dianggap klik).
+   Scroll vertikal halaman tidak terganggu (touch-action: pan-y). */
+(function eventCardDrag(){
+ function bind(root){
+  root.querySelectorAll('.events-scroll:not([data-drag-bound]), .event-detail-gallery:not([data-drag-bound])').forEach(sc => {
+   sc.dataset.dragBound = '1';
+   let down = null;   /* {x, scrollLeft, moved} */
+   sc.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse') return;   /* touch sudah native scroll */
+    down = { x: e.clientX, sl: sc.scrollLeft, moved: false, id: e.pointerId };
+   });
+   sc.addEventListener('pointermove', e => {
+    if (!down || e.pointerId !== down.id) return;
+    const dx = e.clientX - down.x;
+    if (Math.abs(dx) > 6) {
+     if (!down.moved) { down.moved = true; sc.classList.add('ev-dragging'); }
+     sc.scrollLeft = down.sl - dx;
+     e.preventDefault();
+    }
+   });
+   const up = () => {
+    if (down && down.moved) {
+     /* blok klik kartu yang menyusul (drag, bukan klik) */
+     sc.dataset.dragJustMoved = '1';
+     setTimeout(() => { delete sc.dataset.dragJustMoved; }, 120);
+    }
+    if (down) sc.classList.remove('ev-dragging');
+    down = null;
+   };
+   sc.addEventListener('pointerup', up);
+   sc.addEventListener('pointercancel', up);
+   sc.addEventListener('pointerleave', () => { if (down && down.moved) up(); });
+   sc.addEventListener('click', e => {
+    if (sc.dataset.dragJustMoved) { e.preventDefault(); e.stopPropagation(); }
+   }, true);
+  });
+ }
+ var run = function(){ bind(document); };
+ if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run, { once: true });
+ else run();
+ /* re-render bahasa & update Sheets membangun ulang grid - rebind */
+ document.addEventListener('toba:langchange', () => bind(document));
+ document.addEventListener('toba:heroPhotos', () => bind(document));
+})();
 
 /* =========================================
    TOBA EVENT DETAIL + GALLERY
@@ -384,14 +441,9 @@ function openEventDetail(idOrIndex) {
   const modal = ensureEventDetailModal();
 
 
-  const communityName = String(event.community || '')
-    .trim()
-    .toLowerCase();
-
-  const communityTheme =
-    communityName === 'tobaladies' ? 'tobaladies' :
-    communityName === 'tobadeli' ? 'tobadeli' :
-    'combined';
+  /* Prompt 18: pakai normalisasi yang sama dengan renderer kartu -
+     komunitas dari field Sheets, bukan nama event. */
+  const communityTheme = eventCommunityTheme(event.community);
 
 
   const includes = event.comingSoon
@@ -404,11 +456,14 @@ function openEventDetail(idOrIndex) {
         .map(item => String(item).trim())
         .filter(Boolean);
 
+
+
   const dateText = event.month === 'weekly'
-    ? event.time
+    ? ''
     : [event.date, event.month, event.year]
         .filter(Boolean)
         .join(' ');
+
 
   const place = event.place === 'tbc'
     ? t('events.venue.tbc')
@@ -476,13 +531,27 @@ function openEventDetail(idOrIndex) {
         }
 
         <div class="event-detail-facts">
-          ${dateText
-            ? `<div>
-                <span>TANGGAL / WAKTU</span>
-                <strong>${escapeEventCardText(dateText)}</strong>
+
+          ${event.date || event.month || event.year
+            ? `<div class="event-detail-date">
+                <span>TANGGAL</span>
+                <strong>${escapeEventCardText(
+                  [event.date, event.month, event.year]
+                    .filter(Boolean)
+                    .join(' ')
+                )}</strong>
               </div>`
             : ''
           }
+
+          ${event.time
+            ? `<div class="event-detail-time">
+                <span>WAKTU</span>
+                <strong>${escapeEventCardText(event.time)}</strong>
+              </div>`
+            : ''
+          }
+
 
           ${place
             ? `<div>
@@ -601,8 +670,15 @@ const EVENTS_API_URL = 'https://script.google.com/macros/s/AKfycbxgx0kHXRa7uR3Pu
 
 let publishedEventsFromApi = null;
 
+
 function formatEventTime(value) {
-  if (!value) return '';
+  if (value == null || value === '') return '';
+
+  const raw = String(value).trim();
+
+  // Data dari input Admin atau Google Sheets berbentuk HH:mm.
+  const directMatch = raw.match(/^([01]\d|2[0-3]):([0-5]\d)$/);
+  if (directMatch) return raw;
 
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return '';
@@ -612,6 +688,7 @@ function formatEventTime(value) {
     { hour: '2-digit', minute: '2-digit', hour12: false }
   );
 }
+
 
 function mapApiEvent(raw) {
   const description = String(raw.description || '');
@@ -655,12 +732,21 @@ if (isWeekly) {
     year = String(eventDate.getFullYear());
   }
 
-  // Keterangan jadwal rutin tetap ditampilkan
-  time = isThursday
-    ? (currentLang === 'id' ? 'Setiap Kamis' : 'Every Thursday')
-    : isSaturday
-      ? (currentLang === 'id' ? 'Setiap Sabtu' : 'Every Saturday')
-      : description;
+
+  // Jam dari Admin menjadi prioritas.
+  const start = formatEventTime(raw.startTime);
+  const end = formatEventTime(raw.endTime);
+
+  time = start && end
+    ? `${start} - ${end}`
+    : start || end || (
+        isThursday
+          ? (currentLang === 'id' ? 'Setiap Kamis' : 'Every Thursday')
+          : isSaturday
+            ? (currentLang === 'id' ? 'Setiap Sabtu' : 'Every Saturday')
+            : description
+      );
+
 
 } else {
   const eventDate = new Date(raw.eventDate);
@@ -773,6 +859,18 @@ function renderApiEvents() {
     agendaGrid.innerHTML = html;
   }
 
+  /* PROMPT 1: agenda komunitas (.tob-ed-agenda) ikut di-update saat data
+     Sheets tiba - tanpa ini kartu komunitas hanya muncul setelah ganti
+     bahasa (re-render halaman), karena dibangun sekali dari array events. */
+  const commAgenda = document.querySelector('.tob-ed-agenda');
+  if (commAgenda) {
+    const myCommunity = document.body.dataset.page === 'tobaladies' ? 'TOBALADIES' : 'TOBADELI';
+    const mine = events.filter(e => (e.community || '').toUpperCase() === myCommunity || (e.community || '').toUpperCase() === 'ALL COMMUNITY').slice(0, 3);
+    commAgenda.innerHTML = mine.length
+      ? mine.map(event => eventCard(event, events.indexOf(event))).join('')
+      : `<p class="tob-ed-empty">${currentLang === 'en' ? 'No scheduled activities yet. Check back soon!' : 'Belum ada agenda terjadwal. Nantikan ya!'}</p>`;
+  }
+
   initReveal();
 }
 
@@ -789,12 +887,18 @@ function applyPublishedEvents() {
   const workshop = events.filter(event => event.comingSoon);
   const staticExtras = events.filter(e => !e.comingSoon && !e.eventId.startsWith('EVENT-'));
   const apiIds = new Set(publishedEventsFromApi.map(e => String(e.eventId || '').trim()));
+  /* PROMPT 2: dedupe by (type|community) - eventId statis (FG-LADIES dst)
+     tidak sama dengan Sheets (EVENT-00x) sehingga Fun Game/PIVOT muncul
+     dua kali. Event dengan event_id SAMA tetap satu; event beda nama tapi
+     type+community sudah terwakili Sheets tidak ditambahkan ulang. */
+  const dupKey = e => (String(e.type || '') + '|' + String(e.community || '')).trim().toLowerCase();
+  const apiKeys = new Set(publishedEventsFromApi.map(dupKey));
 
   events.splice(
     0,
     events.length,
     ...publishedEventsFromApi.map(mapApiEvent),
-    ...staticExtras.filter(e => !apiIds.has(e.eventId)),
+    ...staticExtras.filter(e => !apiIds.has(e.eventId) && !apiKeys.has(dupKey(e))),
     ...workshop
   );
 
@@ -1028,7 +1132,7 @@ function home() {
 <section class="section-wrap agenda-section"><div class="section-heading"><div><p class="eyebrow">${t('home.events.eyebrow')}</p><h2>${t('home.events.h')}</h2></div><a class="text-link" href="events.html">${t('home.events.link')}</a></div>
  <!-- Prompt 9: filter kategori agenda - sistem & label sama dengan halaman Events -->
  <div class="filters agenda-filters" id="agendaFilters">${t('events.filters').split('|').map((x, i) => `<button class="filter-btn ${i === 0? 'active' : ''}" data-filter="${x}">${x}</button>`).join('')}</div>
- <div class="event-grid" id="agendaGrid">${events.map(eventCard).join('')}</div>
+ <div class="event-grid events-scroll" id="agendaGrid">${events.map(eventCard).join('')}</div>
 </section>
 
 <section class="cine-gallery" aria-label="${t('cine.gallery.aria')}">
@@ -1092,7 +1196,6 @@ function communityPage(which) {
  const ctaAgendaTxt = women? t('comm.cta2') : t('deli.cta2');
  const logoAsset = women? 'assets/img/web/tobaladies-logo.png' : 'assets/img/web/tobadeli-logo.svg';
  const imgAbout = women? 'assets/img/web/toba-054.jpg' : photos.men;
- const imgStory = women? photos.ladies3 : photos.men2;
  const benefitItems = [
   { id: 'comm.f1' },
   { id: 'comm.f2' },
@@ -1138,11 +1241,11 @@ function communityPage(which) {
 
 <!-- ============ PROMPT 35: COMMUNITY STATS (rolling number) ============ -->
 <section class="community-stats" id="communityStats" data-targets="${women ? '147,1,104' : '100,2,156'}">
- <div class="stats-row">
+ <div class="stats-inner"><div class="stats-row">
   <div class="stat-item"><strong class="stat-num" data-target="${women ? 147 : 100}">0</strong><span class="stat-label" data-stat-label="members"></span></div>
   <div class="stat-item"><strong class="stat-num" data-target="${women ? 1 : 2}">0</strong><span class="stat-label" data-stat-label="years"></span></div>
   <div class="stat-item"><strong class="stat-num" data-target="${women ? 104 : 156}">0</strong><span class="stat-label" data-stat-label="games"></span></div>
- </div>
+ </div></div>
 </section>
 
 <!-- ============ ABOUT: 1 foto kuat + judul editorial ============ -->
@@ -1179,6 +1282,24 @@ function communityPage(which) {
  <div class="event-grid tob-ed-agenda">${agendaCards}</div>
 </section>
 
+<!-- ============ PROMPT 27: PRICING STRIP (Tobaladies saja) ============ -->
+${women ? `<section class="section-wrap tob-ed-pricing">
+ <p class="tob-ed-pricing-eyebrow">${currentLang === 'en' ? 'GAME PRICING' : 'HARGA PERMAINAN'}</p>
+ <div class="tob-ed-pricing-row">
+  <div class="tob-ed-price-block tob-ed-price-member">
+   <span class="tob-ed-price-tag">${currentLang === 'en' ? 'MEMBERS' : 'KHUSUS MEMBER'}</span>
+   <strong class="tob-ed-price-num">Rp30.000<small> / ${currentLang === 'en' ? 'game' : 'game'}</small></strong>
+  </div>
+  <div class="tob-ed-price-block tob-ed-price-new">
+   <span class="tob-ed-price-tag">${currentLang === 'en' ? 'NEW MEMBERS' : 'MEMBER BARU'}</span>
+   <strong class="tob-ed-price-num">Rp50.000<small> / ${currentLang === 'en' ? 'first game' : 'game pertama'}</small></strong>
+   <p class="tob-ed-price-note">${currentLang === 'en'
+    ? 'Second game onward Rp30.000 / game (member rate).'
+    : 'Game kedua dan seterusnya Rp30.000 / game (mengikuti harga member).'}</p>
+  </div>
+ </div>
+</section>` : ''}
+
 <!-- ============ BENEFITS: editorial typography, bukan card ============ -->
 <section class="section-wrap tob-ed-benefits">
  <p class="tob-ed-benefits-label">${women
@@ -1194,14 +1315,6 @@ function communityPage(which) {
    <div class="cmq-inner"></div>
   </div>
  </div>
-</section>
-
-<!-- ============ PHOTO STRIP: satu foto kedua tanpa overlap ============ -->
-<section class="section-wrap tob-ed-photo2">
- <figure class="photo-frame img-reveal tob-ed-photo-wide">
-  <img src="${imgStory}" alt="${t('comm.illust')} ${name}" loading="lazy">
-  <figcaption class="tob-ed-photo-cap accent-${tone}">${name}</figcaption>
- </figure>
 </section>
 
 <!-- ============ CLOSING: headline besar editorial ============ -->
@@ -1234,11 +1347,14 @@ function communityPage(which) {
    transparansi asli dipertahankan.
    ===================================================================== */
 (function communityCutoutMarquee(){
- var running = false;
+ var built = false;   /* host yang sudah terisi (Prompt 9/13: rebuild aman
+    setelah re-render bahasa membangun ulang DOM) */
 
  function buildMarquee(host, photos){
-  if (running || host.hidden) return;
-  running = true;
+  /* Prompt 12 fix: host BARU setelah re-render bahasa harus bisa dibangun
+     ulang; tolak hanya bila host yang sama sudah terisi (cegah duplikat). */
+  if (host.dataset.cmqBuilt) return;
+  host.dataset.cmqBuilt = '1';
 
   /* PROMPT 23: tinggi bervariasi sedikit tapi baseline bawah konsisten
      - lineup pemain basket, bukan grid gallery. */
@@ -1265,9 +1381,43 @@ function communityPage(which) {
   var track = host.querySelector('.cmq-track');
   if (track) {
    var seqW = inner.scrollWidth / 2 || 0;
-   var pxPerSec = 55;
-   track.style.setProperty('--cmq-dur', Math.max(22, Math.round(seqW / pxPerSec)) + 's');
+   /* Prompt 26: autoplay lambat & elegan (desktop 22 px/s, mobile 16 px/s) */
+   var pxPerSec = window.matchMedia('(max-width: 760px)').matches ? 16 : 22;
+   track.style.setProperty('--cmq-dur', Math.max(30, Math.round(seqW / pxPerSec)) + 's');
    track.classList.add('cmq-go');
+  }
+
+  /* PROMPT 9: swipe (mobile) & drag (desktop) pada track tanpa library.
+     Auto-play dijeda saat interaksi, dilanjut halus setelah lepas. */
+  if (track && !track.dataset.dragBound) {
+   track.dataset.dragBound = '1';
+   var down = null;   /* {x, offset} */
+   var getOffset = function () {
+    var m = new DOMMatrixReadOnly(getComputedStyle(track).transform);
+    return m.m41;
+   };
+   track.addEventListener('pointerdown', function (e) {
+    down = { x: e.clientX, off: getOffset() };
+    track.classList.add('cmq-drag');
+    track.style.animationPlayState = 'paused';
+   });
+   window.addEventListener('pointermove', function (e) {
+    if (!down) return;
+    e.preventDefault();
+    track.style.transform = 'translateX(' + (down.off + (e.clientX - down.x)) + 'px)';
+   }, { passive: false });
+   window.addEventListener('pointerup', function () {
+    if (!down) return;
+    down = null;
+    track.classList.remove('cmq-drag');
+    /* snap balik ke garis animasi: offset modulo lebar seq, lalu lanjut */
+    var seqW2 = (inner.scrollWidth / 2) || 1;
+    var cur = getOffset();
+    var snapped = Math.floor(cur / seqW2) * seqW2;
+    track.style.transform = 'translateX(' + snapped + 'px)';
+    requestAnimationFrame(function () { track.style.animationPlayState = ''; });
+   });
+   track.addEventListener('dragstart', function (e) { e.preventDefault(); });
   }
  }
 
@@ -1289,6 +1439,36 @@ function communityPage(which) {
      Isi di sini HANYA jika user memverifikasi kepemilikan aset sendiri. */
   var CMQ_FALLBACK = { TOBALADIES: [], TOBADELI: [] };
 
+  /* ===== Prompt 22: CACHE PERSISTEN FOTO CUTOUT (IndexedDB) =====
+      Payload foto berupa SVG base64 besar (ratusan KB per foto) - TIDAK
+      disimpan di localStorage/sessionStorage (kuota & parsing berat).
+      Pola stale-while-revalidate: tampilkan cache instan, lalu API terbaru
+      menimpa bila berbeda. Cache dibedakan per komunitas. */
+  var CMQ_DB = 'tobaCutoutCache.v1';
+  function cmqDbGet(store, cb){
+    try {
+     var rq = indexedDB.open(CMQ_DB, 1);
+     rq.onupgradeneeded = function (e) { e.target.result.createObjectStore(store); };
+     rq.onsuccess = function (e) {
+      try {
+       var tx = e.target.result.transaction(store, 'readonly').objectStore(store).get(store);
+       tx.onsuccess = function(){ cb(tx.result || null); };
+       tx.onerror = function(){ cb(null); };
+      } catch (_) { cb(null); }
+     };
+     rq.onerror = function(){ cb(null); };
+    } catch (_) { cb(null); }
+  }
+  function cmqDbSet(store, val){
+    try {
+     var rq = indexedDB.open(CMQ_DB, 1);
+     rq.onupgradeneeded = function (e) { e.target.result.createObjectStore(store); };
+     rq.onsuccess = function (e) {
+      try { e.target.result.transaction(store, 'readwrite').objectStore(store).put(val, store); } catch (_) {}
+     };
+    } catch (_) {}
+  }
+
   /* PROMPT 23: fallback ASET CUTOUT LOKAL TERVERIFIKASI dipakai LANGSUNG
      (tanpa menunggu Sheets - API bisa lambat/blokir). Begitu tab Hero punya
      kolom community/is_cutout (Prompt 23A) dan foto Sheets ter-validasi
@@ -1299,6 +1479,19 @@ function communityPage(which) {
     community: which, isCutout: true, order: i };
   });
   if (fb.length) buildMarquee(host, fb);
+
+  /* Prompt 22: stale-while-revalidate - foto terakhir dari IndexedDB
+     ditampilkan INSTAN saat halaman dibuka/refresh, lalu data API terbaru
+     menimpa bila ada perubahan. Filter komunitas sama dengan API. */
+  cmqDbGet('cmq:' + which, function (cachedList) {
+   if (cachedList && cachedList.length && !host.dataset.cmqBuilt) {
+    var cached = cachedList.filter(function (p) {
+     var c = (p.community || '').toUpperCase();
+     return (c === which || c === 'BOTH') && p.isCutout === true && p.type === 'PLAYER';
+    });
+    if (cached.length) buildMarquee(host, cached);
+   }
+  });
 
   var apiDone = function (list) {
    if (!list || !list.length) return;   /* fallback sudah tampil */
@@ -1311,6 +1504,9 @@ function communityPage(which) {
    });
    if (!mine.length) return;                        /* Sheet belum dikategorikan: fallback tetap */
    buildMarquee(host, mine);
+   /* Prompt 22: simpan hasil valid (sudah difilter) ke cache persisten
+      untuk tampilan instan pada kunjungan/refresh berikutnya. */
+   cmqDbSet('cmq:' + which, mine);
   };
 
   /* Prompt 23A: hero JSONP module mengekspos foto beserta metadata
@@ -1344,6 +1540,17 @@ function communityPage(which) {
    });
    if (mine.length) buildMarquee(host2, mine);
   });
+  /* Prompt 12/13: re-render bahasa membangun ulang DOM - host baru belum
+     berisi cmqBuilt, jadi rebuild dari data yang sudah ada (tanpa fetch). */
+  document.addEventListener('toba:langchange', function () {
+   var host2 = document.getElementById('communityCutoutMarquee');
+   if (!host2 || host2.dataset.cmqBuilt || !window.__tobaHeroPhotos) return;
+   var mine = window.__tobaHeroPhotos.filter(function (p) {
+    var c = (p.community || '').toUpperCase();
+    return (c === host2.dataset.community || c === 'BOTH') && p.isCutout === true && p.type === 'PLAYER';
+   });
+   if (mine.length) buildMarquee(host2, mine);
+  });
  };
  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initMq, { once: true });
  else initMq();
@@ -1358,6 +1565,8 @@ function communityPage(which) {
    ===================================================================== */
 (function communityStats(){
  var REDUCE = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ var animStarted = false;   /* Prompt 4: animasi hanya SEKALI sepanjang sesi,
+   pergantian bahasa tidak boleh me-reset angka atau mengulang animasi. */
 
  function paintLabels(){
   var lang = (typeof currentLang !== 'undefined' && currentLang) || document.documentElement.lang || 'en';
@@ -1372,6 +1581,7 @@ function communityPage(which) {
 
  function runCount(el){
   var target = parseInt(el.dataset.target, 10) || 0;
+  el.dataset.done = '1';
   if (REDUCE) { el.textContent = String(target); return; }   /* reduced-motion: angka final */
   var DUR = 1800;                                            /* 1.5-2 detik */
   var start = null;
@@ -1389,7 +1599,10 @@ function communityPage(which) {
 
  var initStats = function () {
   var box = document.getElementById('communityStats');
-  if (!box) return;   /* hanya di halaman komunitas */
+  if (!box) return;
+  /* Prompt 4: re-render bahasa membangun ulang elemen - dataset Bound hilang,
+     jadi init ulang aman; angka final di DOM baru di-set tanpa reset 0. */
+  box.dataset.statsBound = '1';
   paintLabels();
   /* label ikut pergantian bahasa tanpa reload; angka TIDAK berubah */
   document.addEventListener('toba:langchange', paintLabels);
@@ -1405,14 +1618,31 @@ function communityPage(which) {
   var io = new IntersectionObserver(function (entries) {
    entries.forEach(function (en) {
     if (!en.isIntersecting) return;
-    nums.forEach(runCount);
+    /* Prompt 4: re-render bahasa membangun ulang DOM dgn angka 0 -
+       jalankan ulang count dari 0 ke target HANYA di DOM baru yang
+       belum selesai; angka final & animasi berjalan tidak diganggu. */
+    nums.forEach(function (el) { if (el.dataset.done !== '1') runCount(el); });
     io.disconnect();          /* tidak mengulang saat scroll naik-turun */
    });
   }, { threshold: 0.4 });
-  io.observe(box);
+  if (animStarted) {
+   /* animasi sudah pernah dijalankan: angka final langsung (bukan 0) */
+   nums.forEach(function (el) {
+    if (el.dataset.done !== '1') { el.textContent = String(parseInt(el.dataset.target, 10) || 0); el.dataset.done = '1'; }
+   });
+  } else {
+   io.observe(box);
+  }
  };
  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initStats, { once: true });
  else initStats();
+ /* re-render bahasa membangun ulang DOM (listener re-render terdaftar LEBIH
+    AKHIR di file, jadi dijalankan SETELAH handler ini). Tunda init supaya
+    angka di DOM BARU langsung diisi final value, bukan reset ke 0. */
+ document.addEventListener('toba:langchange', function () {
+  paintLabels();
+  setTimeout(initStats, 0);
+ });
 })();
 
 /* ---------- P25: FAQ - percakapan TOBA Assistant dipindah ke chatbot global
@@ -2309,11 +2539,14 @@ if (page === 'home') {
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', requestHomeGalleryPhotos, { once: true });
   else requestHomeGalleryPhotos();
-  /* re-render bahasa membangun ulang DOM home -> terapkan ulang (shuffle baru) */
+  /* re-render bahasa membangun ulang DOM home -> terapkan ulang (shuffle baru)
+     Prompt 12: pool Sheets TIDAK di-fetch ulang saat ganti bahasa - hanya
+     di-shuffle ulang dari data yang sudah ada (fetch rutin tetap via initial
+     load; data baru diambil saat reload halaman). */
   document.addEventListener('toba:langchange', () => {
     if (page !== 'home') return;
-    homeGalPool = null;
-    requestHomeGalleryPhotos();
+    if (!homeGalPool || !homeGalPool.length) { requestHomeGalleryPhotos(); return; }
+    applyHomeGalleryPhotos();
   });
 }
 
@@ -2340,8 +2573,20 @@ function initFaq() {
 /* ---------- language re-render (preserved) ---------- */
 document.addEventListener('toba:langchange', () => { if (page === 'game') return; appEl.innerHTML = (renderers[page] || home)(); if (page === 'merchandise') {renderCartUI();}document.querySelector(`[data-nav="${page}"]`)?.classList.add('active'); if (page === 'gallery') { galleryState === 'ok'? renderGalleryUI() : loadGallery(); } setFilterButtons(); initReveal(); initStorySteps(); initParallax(); initKinetic(); initPointerScene(); initMerchTilt(); initFaq(); window.__cineReset && window.__cineReset(); window.__starsReset && window.__starsReset(); });
 
-/* ---------- reveal system (preserved + clip reveal for images) ---------- */
+/* ---------- reveal system (preserved + clip reveal for images) ----------
+   Prompt 16/17 FIX: elemen .img-reveal punya clip-path inset(0 0 100% 0) =
+   area interseksi 0px -> IntersectionObserver TIDAK PERNAH melihatnya
+   (IO menghitung clip-path) -> class 'in' tak pernah diberikan -> deadlock.
+   Solusi: observe SECTION INDUK (tanpa clip); saat terlihat, reveal semua
+   .img-reveal/.reveal di dalamnya. */
 const revealObserver = ('IntersectionObserver' in window)? new IntersectionObserver(es => { es.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); revealObserver.unobserve(en.target) } }) }, { threshold:.12 }) : null;
+const revealHostObserver = ('IntersectionObserver' in window)? new IntersectionObserver(es => {
+ es.forEach(en => {
+  if (!en.isIntersecting) return;
+  revealHostObserver.unobserve(en.target);
+  en.target.querySelectorAll('.img-reveal:not(.in),.reveal:not(.in)').forEach(kid => kid.classList.add('in'));
+ });
+}, { threshold:.06, rootMargin: '60px' }) : null;
 function initReveal() {
  const els = document.querySelectorAll('.section-wrap,.event-card,.product-card,.community-card,.photo-frame,.dark-section,.tl-founder-photo,.tl-story-photo');
  els.forEach((el, i) => {
@@ -2351,6 +2596,13 @@ function initReveal() {
  if (el.getBoundingClientRect().top < window.innerHeight) el.classList.add('in');
  else { el.style.transitionDelay = (Math.min(i % 6, 5) * 60) + 'ms'; revealObserver.observe(el) }
  })
+ /* Prompt 16/17: host tanpa clip di-observe, anak yang ter-clip di-reveal
+    lewat host. Elemen .reveal biasa (opacity, bukan clip) tetap pakai
+    observer lama karena aman dari deadlock. */
+ document.querySelectorAll('.img-reveal:not(.in)').forEach(el => {
+  const host = el.closest('.section-wrap, .two-col, main.page-content') || el.parentElement;
+  if (revealHostObserver && !host.dataset.revealHost) { host.dataset.revealHost = '1'; revealHostObserver.observe(host); }
+ });
  /* re-check after images/layout settle so late-shifted elements also reveal */
  setTimeout(() => {
  document.querySelectorAll('.img-reveal:not(.in),.reveal:not(.in)').forEach(el => {
@@ -2468,9 +2720,15 @@ if (!reduceMotion && window.matchMedia('(pointer: fine)').matches) {
 }
 
 /* first paint: run after all definitions (no TDZ issues) */
+ /* first paint: run after all definitions (no TDZ issues) */
 initKinetic();
 initPointerScene();
 initFaq();
+/* Prompt 16/17: initial render selesai di sini (renderers dijalankan di atas)
+   - jalankan reveal SEKALI LAGI setelah seluruh DOM halaman ada, supaya
+   photo-frame aktivitas komunitas yang dirender oleh communityPage()
+   ter-observe & ter-reveal saat halaman pertama dibuka (tanpa refresh). */
+initReveal();
 
 /* =====================================================================
  PROMPT 54-55 - CINEMATIC SCROLL ENGINE - hero collage drifts RIGHT
@@ -2632,8 +2890,86 @@ let heroApiDone = null;   /* PROMPT 25: dipindah ke atas agar MARQUEE_ONLY jalur
  const HERO_API = 'https://script.google.com/macros/s/AKfycbxgx0kHXRa7uR3PuADKiEgvs_sLHp0U9UbxHsxkPwWl9kjlCZnQWa6iZBa1NW9tjrcLvg/exec';
  const HERO_CACHE_KEY = 'tobaHeroCache.v5';
  const HERO_CACHE_TTL = 5 * 60 * 1000;
+
+ /* PROMPT FIX: deklarasi heroJsonp, heroSvgRequestSeq & window.tobaHeroCallback
+    HARUS sebelum pemanggilan heroFetchApi di jalur MARQUEE_ONLY - sebelumnya
+    pemanggilan TDZ membuat fetch api=hero gagal (ReferenceError 'heroJsonp' /
+    'heroSvgRequestSeq' before initialization) sehingga marquee &
+    window.__tobaHeroPhotos tak pernah terisi di halaman komunitas. */
+ let heroJsonp = null;
+ let heroSvgRequestSeq = 0;
+
+ window.tobaHeroCallback = async function (res) {
+   if (heroJsonp) {
+     clearTimeout(heroJsonp.timeout);
+     heroJsonp.script.remove();
+     heroJsonp = null;
+   }
+
+   const out = [];
+
+   if (res && res.success && Array.isArray(res.photos)) {
+     const photos = res.photos.filter(p =>
+       p &&
+       (p.active === undefined ||
+         p.active === true ||
+         p.active === 'TRUE' ||
+         p.active === 'true') &&
+       p.photoId
+     );
+
+     /* Prompt 12: fetch SVG per foto PARALEL (sebelumnya berurutan via
+        await loop - 13 foto = 13 request berantai). Hasil tetap diurut
+        displayOrder; foto gagal dibuang. */
+     const raws = await Promise.all(photos.map(p => heroFetchSvg(p.photoId)));
+     photos.forEach((p, i) => {
+       const raw = raws[i];
+       const imageDataUrl = raw && typeof raw === 'object'
+         ? (raw.imageDataUrl || raw.imageUrl || raw.url || null)
+         : raw;
+       console.log('[TOBA Hero] svg result', p.photoId, imageDataUrl ? ('OK url=' + String(imageDataUrl).slice(0, 60)) : 'NULL');
+       if (!imageDataUrl) {
+         console.warn('[TOBA Hero] SVG gagal:', p.photoId);
+         return;
+       }
+       if (window.__tobaHeroDebug !== false) console.log('[TOBA Hero] foto:', p.photoId, 'type=' + (p.photoType || '?'), 'community=' + (p.community === undefined ? 'TIDAK DIKIRIM API' : p.community), 'isCutout=' + (p.isCutout === undefined ? 'TIDAK DIKIRIM API' : p.isCutout));
+       out.push({
+         id: p.photoId,
+         title: String(p.title || '').trim(),
+         type: (p.photoType || 'PLAYER').toUpperCase(),
+         role: (p.displayRole || 'SECONDARY').toUpperCase(),
+         order: Number(p.displayOrder) || 99,
+         alt: p.altText || p.title || 'Foto TOBA Community',
+         community: String(p.community || '').trim().toUpperCase() || null,
+         isCutout: (p.isCutout === true || String(p.isCutout).trim().toUpperCase() === 'TRUE') ? true
+           : (p.isCutout === false || String(p.isCutout).trim().toUpperCase() === 'FALSE') ? false : null,
+         url: imageDataUrl
+       });
+     });
+
+     out.sort((a, b) => a.order - b.order);
+     heroCacheWrite(out);
+   }
+
+   if (out.length) {
+     window.__tobaHeroPhotos = out.slice();
+     try { window.dispatchEvent(new CustomEvent('toba:heroPhotos', { detail: window.__tobaHeroPhotos })); } catch (_) { }
+   }
+
+   if (heroApiDone) {
+     heroApiDone(out.length ? out : null, out.length ? 'api' : 'empty');
+   }
+ };
+
  if (!box && MARQUEE_ONLY) {
- /* halaman komunitas: tidak ada DOM hero - jalankan fetch Sheets saja */
+  /* halaman komunitas: tidak ada DOM hero - jalankan fetch Sheets saja */
+  /* Prompt 12: cache segar (≤5 menit) langsung dipakai - marquee tidak
+    menunggu validasi semua SVG. Fetch tetap jalan untuk data terbaru. */
+  const cachedPhotos = heroCacheRead();
+  if (cachedPhotos && cachedPhotos.length) {
+  window.__tobaHeroPhotos = cachedPhotos.slice();
+  try { window.dispatchEvent(new CustomEvent('toba:heroPhotos', { detail: window.__tobaHeroPhotos })); } catch (_) { }
+  }
  heroFetchApi(function (list) {
   if (!list || !list.length) return;
   validatePhotos(list, ok => {
@@ -2660,8 +2996,6 @@ let heroApiDone = null;   /* PROMPT 25: dipindah ke atas agar MARQUEE_ONLY jalur
  function heroCacheWrite(photos) {
  try { sessionStorage.setItem(HERO_CACHE_KEY, JSON.stringify({ ts: Date.now(), photos: photos })); } catch (_) { }
  }
-
- let heroJsonp = null;
 
   function heroFetchApi(cb) {
     heroApiDone = cb;
@@ -2707,8 +3041,6 @@ let heroApiDone = null;   /* PROMPT 25: dipindah ke atas agar MARQUEE_ONLY jalur
   }
 
 
-  let heroSvgRequestSeq = 0;
-
   function heroFetchSvg(photoId) {
     return new Promise(resolve => {
       const callbackName =
@@ -2727,19 +3059,20 @@ let heroApiDone = null;   /* PROMPT 25: dipindah ke atas agar MARQUEE_ONLY jalur
       }
 
       window[callbackName] = function(res) {
+        console.log('[TOBA Hero] svg cb', photoId, res && res.success, res && Array.isArray(res.photos) ? res.photos.length : 'no-photos');
         const photo = res && res.success &&
           Array.isArray(res.photos)
           ? res.photos.find(p =>
-              p.photoId === photoId && p.imageDataUrl
+              p.photoId === photoId && (p.imageDataUrl || p.imageUrl)
             )
           : null;
 
         cleanup(photo || null);
       };
 
-      script.onerror = () => cleanup(null);
+      script.onerror = () => { console.log('[TOBA Hero] svg script error', photoId); cleanup(null); };
 
-      const timeout = setTimeout(() => cleanup(null), 20000);
+      const timeout = setTimeout(() => { console.log('[TOBA Hero] svg timeout', photoId); cleanup(null); }, 20000);
 
       script.src = HERO_API +
         '?api=hero&photoId=' + encodeURIComponent(photoId) +
@@ -2752,79 +3085,7 @@ let heroApiDone = null;   /* PROMPT 25: dipindah ke atas agar MARQUEE_ONLY jalur
 
 
 
-  window.tobaHeroCallback = async function (res) {
-    if (heroJsonp) {
-      clearTimeout(heroJsonp.timeout);
-      heroJsonp.script.remove();
-      heroJsonp = null;
-    }
-
-    const out = [];
-
-    if (res && res.success && Array.isArray(res.photos)) {
-      const photos = res.photos.filter(p =>
-        p &&
-        (p.active === undefined ||
-          p.active === true ||
-          p.active === 'TRUE' ||
-          p.active === 'true') &&
-        p.photoId
-      );
-
-      for (const p of photos) {
-        const imageDataUrl = await heroFetchSvg(p.photoId);
-
-        if (!imageDataUrl) {
-          console.warn('[TOBA Hero] SVG gagal:', p.photoId);
-          continue;
-        }
-
-        out.push({
-          id: p.photoId,
-          title: String(p.title || '').trim(),
-          type: (p.photoType || 'PLAYER').toUpperCase(),
-          role: (p.displayRole || 'SECONDARY').toUpperCase(),
-          order: Number(p.displayOrder) || 99,
-          alt: p.altText || p.title || 'Foto TOBA Community',
-          /* PROMPT 23A/25: metadata komunitas & cutout ikut dikirim ke frontend.
-             Prompt 25 §5: trim spasi + kapitalisasi konsisten; nilai kosong
-             TIDAK dianggap TRUE (isCutout null = belum dikategorikan). */
-          community: String(p.community || '').trim().toUpperCase() || null,
-          isCutout: (p.isCutout === true || String(p.isCutout).trim().toUpperCase() === 'TRUE') ? true
-            : (p.isCutout === false || String(p.isCutout).trim().toUpperCase() === 'FALSE') ? false : null,
-          url: imageDataUrl
-        });
-      }
-
-      out.sort((a, b) => a.order - b.order);
-      heroCacheWrite(out);
-    }
-
-    /* PROMPT 23: expose foto ter-validasi + metadata komunitas agar modul
-       cutout marquee di halaman Tobaladies/Tobadeli memakai sumber yang
-       sama, tanpa request kedua ke Sheets. */
-    if (out.length) {
-      window.__tobaHeroPhotos = out.slice();
-      try { window.dispatchEvent(new CustomEvent('toba:heroPhotos', { detail: window.__tobaHeroPhotos })); } catch (_){ }
-    }
-
-    if (heroApiDone) {
-      heroApiDone(
-        out.length ? out : null,
-        out.length ? 'api' : 'empty'
-      );
-    }
-  };
-
-
-
- /* PROMPT 25: heroApiDone sudah dideklarasikan di atas (pindah) */
- /* PROMPT 25: `heroApiDone` harus ter-deklarasi SEBELUM dipakai oleh
-    MARQUEE_ONLY jalur (hoisting tidak berlaku utk let di IIFE ini). */
- /* ---- DIPINDAH: deklarasi heroApiDone harus SEBELUM MARQUEE_ONLY jalur ---- */
- /* PROMPT 25: `heroApiDone` harus ter-deklarasi SEBELUM dipakai oleh
-    MARQUEE_ONLY jalur (hoisting tidak berlaku utk let di IIFE ini). */
-
+  
  /* preload + validasi gambar; gagal load ? dibuang */
 
 function validatePhotos(list, cb) {
@@ -3294,9 +3555,26 @@ setInterval(() => {
   });
 }, 60000);
 
- document.addEventListener('toba:langchange', () => {
- if (document.body.dataset.page === 'home') restartHeroCut();
- });
+ /* Prompt 12: render dari cache Sheets yang sudah ada - TANPA fetch ulang.
+    Fetch rutin tetap jalan lewat interval refresh 60 detik di atas. */
+ const restartFromCache = () => {
+  if (document.body.dataset.page !== 'home') return;
+  if (!window.__tobaHeroPhotos || !window.__tobaHeroPhotos.length) return;
+  stopPlayerAuto();
+  clearTimeout(groupTimer); groupTimer = 0;
+  box = document.getElementById('heroCutShow');
+  groupBox = document.getElementById('heroGroupShow');
+  if (!box) return;
+  ball = null;
+  playerSources = [];
+  groupPhotos = [];
+  groupIndex = 0;
+  playerIndex = 0;
+  if (groupBox) groupBox.innerHTML = '';
+  if (isDesktop() && !box.classList.contains('hero-cut-desktop')) box.classList.add('hero-cut-desktop');
+  validatePhotos(window.__tobaHeroPhotos.slice(), ok => { if (ok.length) prepareApiPhotos(ok); });
+ };
+ document.addEventListener('toba:langchange', restartFromCache);
 
  if (isDesktop() &&!box.classList.contains('hero-cut-desktop')) box.classList.add('hero-cut-desktop');
 
@@ -4207,23 +4485,54 @@ const apply = () => {
  function detectContactIntent(q){
  /* FIX: \bdm\b / \big\b - tanpa word boundary "dmna" tertangkap sebagai dm
  dan "latian dmna" salah dikirim ke jawaban kontak sosmed. */
+ /* Prompt 39 (kontak): lebih dulu GUARD lokasi/jadwal supaya pertanyaan
+ "Latihan TOBA di mana?" tidak terdeteksi sebagai kontak (kata "di mana"
+ memang bisa muncul bersama "hubungi/kontak" di pertanyaan lain). */
+ if (/(latihan|lapangan|lokasi|alamat|dimana|di mana|dmna|jadwal|kapan|schedule)/i.test(q)) return null;
+ /* INTENT KONTAK UMUM: "menghubungi tim TOBA", "cara kontak TOBA",
+ "ngobrol sama admin", "contact the TOBA team", "reach the admin",
+ "cara chat admin" - pertanyaan luas -> tampilkan SEMUA opsi resmi. */
+ /* Prompt 39: "cara chat admin", "reach the admin", "hubungi admin",
+ "chat admin" - admin eksplisit sebagai tujuan ngobrol -> jalur tercepat WA admin.
+ Diperiksa SEBELUM aturan broad agar tidak tertangkap 'all'. */
+ if (/(chat admin|chat(ing)? (the )?admin|reach(ing)? (the )?admin|contact(ing)? (the )?admin|hubungi admin|kontak admin|admin toba)/i.test(q)) return 'wa';
+ const broadContact = /(menghubungi|mengontak|menghubung|ngontak|cara kontak|cara chat|bisa chat|mau kontak|kontak toba|kontak komunitas|kontak (tim|admin)|hubungi(?! admin)|ngobrol sama|obrolan sama|bicara sama|ngomong sama|reach(ing)? (the )?(admin|team|toba)|contact(ing)? (the )?(admin|team|toba)|get in touch|speak(ing)? (to|with)|talk(ing)? (to|with)|chat with)/i;
+ if (broadContact.test(q) || /(kontak|hubungi|contact|reach|touch)/i.test(q)) return 'all';
+ if (/(nomor|nomer|no\.?|phone|telepon|tel\b)/i.test(q) && /(wa|whatsapp|admin|kontak|contact|telp|telepon)/i.test(q)) return 'wa';
+ if (/(whatsapp|\bwa\b)/i.test(q)) return 'wa';
+ /* Sisanya "kontak/hubungi admin" tanpa nomor/kata WA -> semua opsi. */
  if (/(instagram|\big\b|\bdm\b|ig-nya|dm-nya)/i.test(q)) return 'ig';
- if (/(whatsapp|\bwa\b|nomor admin|nomor kontak|kontak admin|hubungi admin|tanya admin|hubungi toba|cara hubungi)/i.test(q)) return 'wa';
  if (/(email|mail)/i.test(q)) return 'email';
- return null;
+ return 'all';
  }
  function contactAnswer(q){
  const kind = detectContactIntent(q);
  if (!kind) return null;
  const id = isId2();
+ if (kind === 'all') {
+ /* Pertanyaan luas: tampilkan semua opsi kontak resmi (IG, WA, email). */
+ return {
+ answer: id
+ ? 'Tentu! Ini semua kanal resmi TOBA Community:'
+ : 'Sure! Here are all of TOBA Community\'s official channels:',
+ contacts: CONTACTS
+ };
+ }
  if (kind === 'ig') {
+ /* Prompt 39: kalau pertanyaan menyebut komunitas tertentu ("Instagram
+ Tobaladies?" / "IG Tobadeli apa?"), prioritaskan IG komunitas itu saja. */
+ const isLadies = /tobaladies|ladies/i.test(q);
+ const isDeli = /tobadeli|deli(?!cious)/i.test(q);
+ const picked = (isLadies || isDeli)
+ ? CONTACTS.filter(c => c.label.includes(isLadies &&!isDeli ? 'Tobaladies' : isDeli &&!isLadies ? 'Tobadeli' : 'Instagram'))
+ : CONTACTS.filter(c => c.label.includes('Instagram'));
  const wa = CONTACTS.find(c => c.label.startsWith('WhatsApp'));
  return {
  answer: id
- ? 'Ada dong! Semua akun resmi TOBA:'
- : 'Sure! Here are TOBA\'s official channels:',
- contacts: CONTACTS.filter(c => c.label.includes('Instagram')),
- extra: wa
+ ? 'Ada dong! Ini akun resminya:'
+ : 'Sure! Here are the official channels:',
+ contacts: picked,
+ extra: (isLadies !== isDeli) ? null : wa
  };
  }
  if (kind === 'wa') {
@@ -4262,23 +4571,27 @@ const apply = () => {
  - ingat topik terakhir: jawaban pendek ("di mana?", "kalau gitu biayanya?")
  memakai konteks topik sebelumnya.
  - deteksi halaman tujuan? arahkan ke halaman terkait. */
+ /* PROMPT 20 FIX: PAGE_HINTS TIDAK BOLEH menangkap keyword FAQ umum
+    ("event", "biaya", "foto", "how can i join") - itu pertanyaan
+    informasi yang harus dijawab persona engine. Nav pendek hanya untuk
+    PERMINTAAN NAVIGASI EKSPLISIT (buka/show/take me/link). */
  const PAGE_HINTS = [
- ['events.html', ['event','jadwal','weekly fun','fun game','agenda','kegiatan']],
- ['gallery.html', ['gallery','galeri','foto','photo']],
- ['merchandise.html', ['merch','merchandise','jersey','beli','kaos','tote','hoodie']],
- /* PROMPT 16 FIX: 'gabung' & 'daftar member' DIHAPUS dari keyword partnership -
- kata tersebut = intent MEMBERSHIP (Form Gabung TOBA), bukan Partnership. */
- ['partnership.html', ['partnership','kerjasama','kerja sama','sponsor','sponsorship','kolaborasi','mitra','media partner']],
- ['tobaladies.html', ['tobaladies','ladies','tim perempuan']],
- ['tobadeli.html', ['tobadeli','deli','tim laki']],
- ['game.html', ['game','mini game','main game']]
+ ['events.html', ['events page','halaman event','buka event','buka events','open the event','show the event','events link','link events','events.dong','halaman events']],
+ ['gallery.html', ['gallery page','halaman galeri','buka gallery','buka galeri','open the gallery','show the gallery','link galeri']],
+ ['merchandise.html', ['merchandise page','halaman merch','buka merchandise','open the merch','show the merch','link merchandise']],
+ ['partnership.html', ['partnership page','halaman partnership','buka partnership','open the partnership','show the partnership','link partnership']],
+ ['tobaladies.html', ['tobaladies page','halaman tobaladies','buka tobaladies','open tobaladies','take me to tobaladies','show me tobaladies']],
+ ['tobadeli.html', ['tobadeli page','halaman tobadeli','buka tobadeli','open tobadeli','take me to tobadeli','show me tobadeli']],
+ ['game.html', ['game page','halaman game','buka game','open the game']]
  ];
  let lastTopic = null; /* index FAQ 1-7 yang terakhir dijawab */
  function tobiReply(msg){
  const q = msg.toLowerCase().trim();
  /* FAQ knowledge base dulu - pertanyaan FAQ harus dijawab, bukan diarahkan */
  let hit = tobiAnswer(q);
- /* navigasi halaman hanya jika bukan pertanyaan FAQ */
+ /* Prompt 20: NAVIGASI eksplisit saja - keyword FAQ umum tidak lagi
+    menangkap pesan di sini (persona engine yang menjawab informatif).
+    Kosongkan keyword generic di PAGE_HINTS (sudah diganti nav-eksplisit). */
  if (!hit) for (const [page, words] of PAGE_HINTS) {
  if (words.some(w => q.includes(w))) {
  const base = document.documentElement.lang === 'id'
@@ -4442,12 +4755,49 @@ const apply = () => {
 
  /* ---------- chat log ---------- */
  function esc(s){ const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+ /* Layout respons (readability): teks panjang dari TOBI dipecah menjadi
+ paragraf pendek & bullet list ringan - tanpa kartu bersarang, tanpa ikon.
+ - Baris kosong  = pemisah paragraf
+ - Baris "- ..." / "• ..." = item bullet
+ - "**teks**"     = penekanan tipografis ringan (strong) */
+ function renderRich(node, raw){
+  const lines = String(raw).split(/\r?\n/);
+  let para = null, list = null, buf = [];
+  const flushPara = () => {
+   if (!buf.length) return;
+   para = document.createElement('p');
+   para.innerHTML = buf.map(esc).join(' ')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+   node.appendChild(para); buf = []; para = null;
+  };
+  const flushList = () => { if (list) { node.appendChild(list); list = null; } };
+  lines.forEach(line => {
+   const t = line.trim();
+   if (!t) { flushPara(); flushList(); return; }
+   const m = t.match(/^[-•]\s+(.*)$/);
+   if (m) {
+    flushPara();
+    if (!list) { list = document.createElement('ul'); list.className = 'tobi-list'; }
+    const li = document.createElement('li');
+    li.innerHTML = esc(m[1]).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    list.appendChild(li); return;
+   }
+   flushList(); buf.push(t);
+  });
+  flushPara(); flushList();
+ }
  function addMsg(text, who){
  const el = document.createElement('div');
  el.className = 'tobi-msg tobi-' + who;
  el.innerHTML = (who === 'bot'? '<span class="tobi-label"></span>' : '') +
  /* Prompt 15: label pengirim selalu TOBI */
- '<div class="tobi-bubble">' + esc(text) + '</div>';
+ '<div class="tobi-bubble"></div>';
+ if (who === 'bot') {
+  renderRich(el.querySelector('.tobi-bubble'), text);
+ } else {
+  el.querySelector('.tobi-bubble').innerHTML = esc(text);
+ }
+ if (who === 'bot') el.querySelector('.tobi-label').textContent = t('tobi.name');
  if (who === 'bot') el.querySelector('.tobi-label').textContent = t('tobi.name');
  /* CORRECTION: link Maps yang ada di balasan TOBI dibuat klikable -
  hanya URL yang memang valid (http/https), tidak ada URL fabrikasi. */
@@ -4845,7 +5195,11 @@ const apply = () => {
  PROMPT 18/19 FIX: pertanyaan FAQ informatif (jadwal/lokasi/biaya/merch/
  gallery/partnership/eligibility) JANGAN ditelan sebagai obrolan santai -
  kembalikan null supaya persona engine yang lebih detail menjawab. */
- const FAQ_LIKE = /(jadwal|kapan|dimana|di mana|lokasi|alamat|venue|biaya|harga|berapa|daftar|gabung|merch|merchandise|jersey|foto|dokumentasi|galeri|gallery|partnership|sponsor|kolaborasi|kerja sama|pemain baru|pemula|tournament|turnamen|event|kegiatan|schedule|where|price|cost|membership|member|photo)/i;
+ /* Prompt 21 FIX: tambah kata eligibility/komunitas - "Siapa saja yang
+    boleh ikut komunitas ini?" sebelumnya lolos guard dan ditelan intent
+    small-talk 'interestJoin' (jawaban salah sasaran). Kata siapa/boleh/
+    komunitas/pengalaman/experience wajib dijawab persona eligibility. */
+ const FAQ_LIKE = /(jadwal|kapan|dimana|di mana|lokasi|alamat|venue|biaya|harga|berapa|daftar|gabung|merch|merchandise|jersey|foto|dokumentasi|galeri|gallery|partnership|sponsor|kolaborasi|kerja sama|pemain baru|pemula|tournament|turnamen|event|kegiatan|schedule|where|price|cost|membership|member|photo|siapa|boleh (ikut|gabung|bergabung|jadi)|komunitas ini|komunitasnya|yang boleh|who can|welcome|experience|bergabung)/i;
  const INTENTS = [
  { id: 'greet', re: /^(halo|hallo|hai|hei|hi|hello|hey|woi|^p$|pagi|siang|sore|malam|good\s?(morning|afternoon|evening))\b/i },
  { id: 'who', re: /(kamu siapa|siapa kamu|siapa sih kamu|who are you|kamu apa|apa ini|lu siapa)/i },
@@ -4857,7 +5211,7 @@ const apply = () => {
  { id: 'scared',re: /(takut|canggung|malu|sendirian|sendiri|nervous|shy|afraid)/i },
  { id: 'far', re: /(tinggal jauh|jauh dari|daerah lain|luar kota|far (away|from)|rumahku jauh)/i },
  { id: 'interested', re: /(kayaknya seru|seru banget|menarik|keren|pengen (coba|ikut)|gas ikut|sounds fun)/i },
- { id: 'interestJoin', re: /(mau ikut|ikut dong|ikut|gas ikut|aku mau ikut|mau gabung|mau join|want to join|join us)/i, unless: /(event|kapan|jadwal|when|next|berikutnya|minggu ini|this week|cara|how|daftar|register)/i },
+ { id:'interestJoin', re:/(mau ikut|ikut dong|gas ikut|aku mau ikut|mau gabung|mau join|want to join|join us)/i, unless:/(event|kapan|jadwal|when|next|berikutnya|minggu ini|this week|cara|how|daftar|register|siapa|boleh|komunitas ini|who can)/i },
  { id: 'yes', re: /^(iya|iyah|yeah|yes|yoi|betul|benar|bener|setuju|boleh|mau|gas)[\s!.]*$/i },
  { id: 'no', re: /^(nggak|gak|ngga|tidak|no|nggak dulu|ga dulu)[\s!.]*$/i },
  /* filler: pesan super pendek tanpa makna - jawab sesuai konteks,
@@ -6420,7 +6774,7 @@ const apply = () => {
  handle(msg){
  const raw0 = (msg || '').trim();
  if (!raw0) return null;
- handled = (() => { try { const r = tobiPersonaHandle(raw0); if (r && r.slice) { try { window.__handledLog = (window.__handledLog||[]).concat([String(r).slice(0,40)]); } catch(_){} } return r; } catch (e) { try { window.__tobiErr = 'tobiPersonaHandle ERROR: ' + e.message; } catch(_){} console.error('[TOBI persona]', e); throw e; } })();
+ let handled = (() => { try { const r = tobiPersonaHandle(raw0); if (r && r.slice) { try { window.__handledLog = (window.__handledLog||[]).concat([String(r).slice(0,40)]); } catch(_){} } return r; } catch (e) { try { window.__tobiErr = 'tobiPersonaHandle ERROR: ' + e.message; } catch(_){} console.error('[TOBI persona]', e); return null; } })();
  if (handled === undefined){ console.error('[TOBI] persona handle returned undefined for:', raw0); return null; }
  /* simpan jawaban bermakna saja - acknowledgements/filler tidak dihitung,
  supaya "maksudnya?" selalu merujuk jawaban informasi terakhir. */
@@ -7332,7 +7686,7 @@ const apply = () => {
  pertahankan suasana santai - jangan jatuh ke fallback FAQ. */
  if (!hitId){
  const recentInvite = ctx.topics.some(x => x === 'gameRound' || x === 'declined' || x === 'talkOnly');
- /* PROMPT: pertanyaan LOKASI/BIA YA/JOIN tertangkap intent di atas - blok
+ /* PROMPT: pertanyaan LOKASI/BIAYA/JOIN tertangkap intent di atas - blok
     santai ini tidak boleh menelan "Mainnya di mana?", "Where do you
     play?", "Do you have a map?" saat baru selesai game. */
  const hasRealAsk = /(dimana|di ?mana|lokasi|maps?|alamat|jadwal|kapan|biaya|berapa|gabung|daftar|join|membership|where|how much|when|schedule|price|cost)/i.test(q);
@@ -7347,8 +7701,18 @@ const apply = () => {
  'Casual chat works for me. Go ahead, I\'m listening.'
  ]);
  }
+ /* Prompt 20 FIX: fallback TOBI.engine lama menjawab "outside my court"
+    untuk pertanyaan TOBA yang jelas (pricing/location/eligibility).
+    Jawab pakai quickTopicAnswer DULU sebelum menyerah ke engine lama. */
+ if (hasRealAsk){
+ const pivot = quickTopicAnswer(raw);
+ if (pivot) return pivot;
+ }
  return null; /* benar-benar tidak jelas ? engine lama */
  }
+ return null; /* Prompt 20 FIX: switch tanpa case cocok TIDAK BOLEH
+    return undefined - engine lama mengartikannya gagal dan menjawab
+    "outside my court". Null = serahkan ke engine lama dengan benar. */
  } /* akhir tobiPersonaHandle */
 
  /* ekspor API publik (chips & welcome) - wrapper handle sudah didefinisikan di atas */
