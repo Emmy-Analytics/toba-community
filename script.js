@@ -707,26 +707,53 @@ function merchErrorUI(){
   </div>`;
   document.getElementById('merchRetry')?.addEventListener('click', loadMerchProducts);
 }
+
 window.tobaMerchCallback = function(res){
   merchApiState = 'ok';
+
   const rows = res && Array.isArray(res.products) ? res.products
     : res && Array.isArray(res.data) ? res.data
     : res && Array.isArray(res.items) ? res.items
     : [];
+
   merchProducts = rows.map(mapMerchRow).filter(p => p.name);
-  /* sinkronkan array `products` yang dipakai renderer & cart - SATU sumber,
-     tanpa katalog duplikat. Harga/nama/foto sepenuhnya dari Sheets. */
+
+  // Satu sumber data untuk Homepage dan Merchandise.
   products.length = 0;
-  merchProducts.filter(p => p.active).sort((a, b) => a.order - b.order)
+
+  merchProducts
+    .filter(p => p.active)
+    .sort((a, b) => a.order - b.order)
     .forEach(p => products.push(p));
+
+  // Render katalog lengkap di halaman Merchandise.
   renderMerchGrid();
-  loadCart(); /* nama produk dari Sheets bisa beda dengan cache lama */
+
+  // Render maksimal 4 produk terbaru/berurutan di Homepage.
+  if (document.body.dataset.page === 'home') {
+    const homeGrid = document.querySelector(
+      '.merch-section .product-grid'
+    );
+
+    if (homeGrid) {
+      homeGrid.innerHTML = products.length
+        ? products.slice(0, 4).map(productCard).join('')
+        : '<p class="merch-status">Belum ada merchandise yang dipublikasikan.</p>';
+    }
+  }
+
+  // Pertahankan sinkronisasi keranjang.
+  loadCart();
   renderCartUI();
 };
+
+
 function loadMerchProducts(){
-  if (document.body.dataset.page !== 'merchandise') return;
   merchApiState = 'loading';
-  merchLoadingUI();
+
+  if (document.body.dataset.page === 'merchandise') {
+    merchLoadingUI();
+  }
   const old = document.getElementById('tobaMerchJsonp'); if (old) old.remove();
   const s = document.createElement('script');
   s.id = 'tobaMerchJsonp';
@@ -1651,7 +1678,30 @@ const photoPartnerCredit = () => `<aside class="photo-partner" aria-label="${t('
  - Kartu produk & "LIHAT PRODUK" juga navigasi ke Merchandise.
  - Halaman Merchandise memakai productCardShop dengan add-to-cart asli. */
 const CART_ICON_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M3 3h2.2l2.2 12.2h11.2l2.2-9.2H6.4"/></svg>';
-const productCard = (p, i) => `<article class="product-card product-preview" data-product-name="${p.name}"><div class="product-art ${p.tone}"><span class="product-word">${p.name.split(' ').slice(-1)[0].toUpperCase()}</span></div><div class="pad"><div class="product-name">${p.name}</div><div class="price-row"><span class="price">${money(p.price)}</span><button class="add-cart" type="button" aria-label="${t('home.merch.link')} ${p.name}">${CART_ICON_SVG}</button></div></div></article>`;
+
+const productCard = (p, i) => `
+  <article class="product-card product-preview"
+    data-product-name="${p.name}">
+    <div class="product-art ${p.tone}">
+      ${
+        p.img
+          ? `<img src="${p.img}" alt="${p.name}" loading="lazy"
+               onerror="this.style.display='none'">`
+          : `<span class="product-word">${p.name.split(' ').slice(-1)[0].toUpperCase()}</span>`
+      }
+    </div>
+    <div class="pad">
+      <div class="product-name">${p.name}</div>
+      <div class="price-row">
+        <span class="price">${money(p.price)}</span>
+        <button class="add-cart" type="button"
+          aria-label="${t('home.merch.link')} ${p.name}">
+          ${CART_ICON_SVG}
+        </button>
+      </div>
+    </div>
+  </article>`;
+
 /* versi halaman Merchandise: tombol add-to-cart asli (data-product) */
 
 
@@ -2912,7 +2962,12 @@ if (document.body.dataset.page === 'events' ||
 }
 /* PROMPT MERCH: katalog produk dari tab Sheets "Merchandise" (bukan statis).
    Dimuat hanya di halaman merchandise; jika gagal, error UI + retry. */
-if (document.body.dataset.page === 'merchandise') loadMerchProducts();
+if (
+  document.body.dataset.page === 'merchandise' ||
+  document.body.dataset.page === 'home'
+) {
+  loadMerchProducts();
+}
 /* ---------- P22: keranjang belanja + checkout WhatsApp ----------
  Nomor WA resmi TOBA yang sudah ada di konfigurasi (footer): 6281285704946.
  Tidak ada klaim pembayaran/pesanan - hanya template pesan rapi ke admin. */
