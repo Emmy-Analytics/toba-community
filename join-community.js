@@ -89,6 +89,7 @@
     /* tombol Gabung di halaman komunitas dirender dinamis oleh script.js:
        .callout a.pill (CTA gabung) & .contact-card - buka modal, bukan pindah halaman */
     document.addEventListener('click', function (e) {
+      
       var t = e.target.closest(
         '.callout a.pill, .contact-card, #joinCtaBtn, .header-cta, .drawer-cta, .tob-ed-cta'
       );

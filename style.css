@@ -8746,6 +8746,12 @@ reduced-motion dihormati */
 .tobi-bubble .tobi-list li::marker { color: var(--accent, #2D8050); }
 .tobi-bubble strong { font-weight: 700; color: var(--accent, #174B35); }
 .tobi-user .tobi-bubble strong { color: inherit; }
+/* Grouped-label paragraph (TOBALADIES / TOBADELI / venue name):
+   dianggap label kelompok - jarak atas lebih lega agar blok info
+   mudah dipindai tanpa nested card (spasi vertikal saja). */
+.tobi-bubble p.tobi-grp { margin-top: 12px; }
+.tobi-bubble p.tobi-grp:first-child { margin-top: 0; }
+.tobi-bubble p.tobi-grp + p:not(.tobi-grp) { margin-top: 3px; }   /* detail tepat di bawah label */
 .tobi-bubble .tobi-page-link {
   display: inline-block;
   margin-top: 7px;
@@ -14000,15 +14006,20 @@ body[data-page="home"]::before {
   color: var(--muted);
   margin: 0 0 18px;
 }
+.tob-ed-pricing-eyebrow {
+  display: none !important;
+}
 .tob-ed-pricing-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(20px, 4vw, 48px);
 }
+
 .tob-ed-price-block {
-  border-top: 2px solid #D64D78;
-  padding-top: 14px;
+  border-top: 0;
+  padding-top: 0;
 }
+
 .tob-ed-price-tag {
   display: block;
   font-size: 11px;
@@ -14224,17 +14235,22 @@ body[data-page="home"]::before {
   object-position: center bottom;
   filter: drop-shadow(0 12px 26px rgba(20, 37, 26, .16));
 }
-.cmq-track.cmq-go {
-  animation: cmqScroll var(--cmq-dur, 34s) linear infinite;
+.cmq-track {
+  display: flex;
+  align-items: flex-end;                    /* lantai imajiner: baseline konsisten */
+  width: max-content;
+  will-change: transform;
+  transform: translateZ(0);
+  touch-action: pan-y;                      /* swipe horizontal nyaman, scroll vertikal halaman tetap jalan */
+  user-select: none;                        /* FIX: drag tak membentuk seleksi teks/gambar */
 }
-@keyframes cmqScroll {
-  from { transform: translateX(0); }
-  to   { transform: translateX(-50%); }     /* -50% = lebar satu seq -> seamless */
-}
-/* hover: berhenti sementara (desktop), lanjut setelah hover selesai */
-@media (hover: hover) {
-  .cmq-track.cmq-go:hover { animation-play-state: paused; }
-}
+/* FIX MARQUEE INTERAKSI: gerak auto kini di-drive JS (transform rAF) di
+   script.js - BUKAN animasi CSS. Rule lama `animation: cmqScroll ...`
+   + `:hover { animation-play-state: paused }` menyebabkan marquee berhenti
+   setiap kursor masuk area dan menimpa inline transform drag. Animasi CSS
+   dihapus; cmq-go hanya menandai track aktif (cursor grab dsb). */
+.cmq-track.cmq-go { }
+/* hover TIDAK lagi mem-pause - auto-scroll terus berjalan saat kursor masuk */
 /* Prompt 9: state drag - transisi transform dimatikan agar mengikuti pointer */
 /* Prompt 26: kursor grab di area marquee (desktop), grabbing saat drag */
 .cmq-track { cursor: default; }
@@ -14242,7 +14258,7 @@ body[data-page="home"]::before {
   .cmq-track.cmq-go { cursor: grab; }
   .cmq-track.cmq-go:active { cursor: grabbing; }
 }
-.cmq-track.cmq-drag { animation-play-state: paused !important; cursor: grabbing !important; }
+.cmq-track.cmq-drag { cursor: grabbing !important; }
 .cmq-track.cmq-drag * { pointer-events: none; }
 /* tablet & mobile: foto tetap jelas, tak menyusut berlebihan */
 @media (max-width: 760px) {
@@ -14250,11 +14266,8 @@ body[data-page="home"]::before {
   /* Prompt 25/26: mobile jarak lega, figur tak bersentuhan */
   .cmq-inner { gap: clamp(56px, 16vw, 80px); padding-right: clamp(56px, 16vw, 80px); }
 }
-/* reduced motion: animasi berhenti, foto tampil statis & tetap bisa digulir */
-@media (prefers-reduced-motion: reduce) {
-  .cmq-track.cmq-go { animation: none; }
-  .cmq-mask { overflow-x: auto; scroll-behavior: auto; }
-}
+/* reduced motion: auto-scroll JS tidak jalan (dicek via matchMedia di
+   script.js); track tetap bisa digeser manual */
 
 /* ============================================================
    PROMPT 24 - CARD PARITY: logo stage komunitas = kartu index
@@ -14332,7 +14345,7 @@ body[data-page="home"]::before {
 }
 @media (max-width: 900px) {
   .tob-ed-hero {
-    padding-top: clamp(22px, 4vh, 40px);   /* ruang dari navbar, tak berlebihan */
+    padding-top: 40px !important;/* ruang dari navbar, tak berlebihan */
     padding-bottom: clamp(34px, 6vh, 56px);
     row-gap: 26px;                          /* jarak card logo <-> headline */
   }
@@ -14669,5 +14682,2195 @@ body[data-page="events"] .event-card--visual h3 {
   .event-detail-facts {
     grid-template-columns: 1fr 1fr;
     gap: 18px 14px;
+  }
+}
+/* ==================================================================
+   MERCHANDISE - status katalog dinamis (Sheets) - loading / error
+   Desain mengikuti bahasa visual katalog: netral, tanpa kartu baru.
+   ================================================================== */
+.merch-status {
+  grid-column: 1 / -1;
+  margin: clamp(24px, 4vw, 48px) 0;
+  color: var(--muted);
+  font-size: 15px;
+  text-align: center;
+}
+.merch-status-error { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.merch-status-error .pill { cursor: pointer; }
+
+html {
+  scroll-behavior: smooth;
+}
+
+#community-schedule {
+  scroll-margin-top: 90px;
+}
+
+/* Posisi panah mengikuti batas foto — desktop */
+@media (pointer: fine) {
+  #tobaLightbox .lightbox-nav {
+    position: absolute !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    z-index: 10001;
+  }
+
+  #tobaLightbox .lb-prev {
+    left: var(--lb-prev-left, 20px) !important;
+    right: auto !important;
+  }
+
+  #tobaLightbox .lb-next {
+    right: var(--lb-next-right, 20px) !important;
+    left: auto !important;
+  }
+}
+
+/* Koreksi posisi ikon panah di tengah lingkaran lightbox */
+#tobaLightbox .lightbox-nav {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+  line-height: 0 !important;
+}
+
+#tobaLightbox .lightbox-nav::before {
+  display: block;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  margin: 0;
+  transform: none;
+}
+
+#tobaLightbox .lightbox-nav.lb-next::before {
+  transform: scaleX(-1);
+}
+
+/* Homepage cinematic lightbox: panah mengikuti batas foto */
+@media (pointer: fine) {
+  .cine-lightbox .cine-lb-prev,
+  .cine-lightbox .cine-lb-next {
+    top: 50%;
+    transform: translateY(-50%);
+  }
+}
+
+
+/* TOBA MERCHANDISE - CONSISTENT PRODUCT IMAGE */
+.product-card .product-art {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  height: auto;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #eeeae0;
+}
+
+
+.product-card .product-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+
+
+/* TOBA MERCH — product card cleanup */
+#productGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+  align-items: start;
+}
+
+#productGrid .product-card {
+  min-width: 0;
+  overflow: hidden;
+}
+
+#productGrid .product-detail-trigger {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+#productGrid .product-detail-trigger .product-art {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+}
+
+#productGrid .product-detail-trigger .product-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+#productGrid .product-detail-trigger .pad {
+  padding: 16px;
+}
+
+#productGrid .product-detail-trigger .product-name {
+  min-height: 42px;
+  line-height: 1.35;
+  text-align: left;
+}
+
+#productGrid .product-detail-trigger .price-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: nowrap;
+}
+
+#productGrid .product-detail-label {
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+#productGrid .product-detail-trigger:hover .product-detail-label {
+  color: #d96932;
+}
+
+@media (max-width: 700px) {
+  #productGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  #productGrid .product-detail-trigger .pad {
+    padding: 12px;
+  }
+
+  #productGrid .product-detail-trigger .product-name {
+    font-size: 13px;
+  }
+
+  #productGrid .product-detail-label {
+    font-size: 11px;
+  }
+}
+
+
+/* FIX MERCH MOBILE — harga dan detail sejajar */
+#productGrid .price-row {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+  width: 100%;
+}
+
+#productGrid .price-row .price {
+  display: inline-block !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0;
+  white-space: nowrap !important;
+  word-break: keep-all !important;
+  overflow-wrap: normal !important;
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+#productGrid .product-detail-label {
+  display: inline-block !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  white-space: nowrap !important;
+  word-break: keep-all !important;
+  font-size: 11px;
+  line-height: 1.2;
+  text-align: right;
+}
+
+@media (max-width: 700px) {
+  #productGrid .product-detail-trigger .pad {
+    padding: 12px 10px !important;
+  }
+
+  #productGrid .price-row {
+    gap: 4px !important;
+  }
+
+  #productGrid .price-row .price {
+    font-size: 11px;
+  }
+
+  #productGrid .product-detail-label {
+    font-size: 10px;
+  }
+}
+
+
+/* =========================================
+   TOBA MERCH — PRODUCT DETAIL MODAL
+========================================= */
+
+.merch-detail-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(18, 25, 19, .72);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+.merch-detail-overlay[hidden] {
+  display: none !important;
+}
+
+.merch-detail-panel {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: min(820px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  border-radius: 18px;
+  background: #f7f6f0;
+  color: #252a24;
+  box-shadow: 0 25px 80px rgba(0, 0, 0, .3);
+}
+
+.merch-detail-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 5;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #252a24;
+  font-size: 25px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.merch-detail-gallery {
+  min-width: 0;
+  padding: 22px;
+  background: #eeefe8;
+}
+
+.merch-detail-main-image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.merch-detail-thumbnails {
+  display: flex;
+  gap: 9px;
+  margin-top: 12px;
+  overflow-x: auto;
+}
+
+.merch-detail-thumbnails button {
+  flex: 0 0 64px;
+  width: 64px;
+  height: 64px;
+  padding: 3px;
+  border: 1px solid #d9ddd3;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.merch-detail-thumbnails img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.merch-detail-info {
+  min-width: 0;
+  padding: 42px 30px 28px;
+}
+
+.merch-detail-info h2 {
+  margin: 0 35px 10px 0;
+  font-size: clamp(23px, 3vw, 30px);
+  line-height: 1.2;
+  letter-spacing: -.04em;
+}
+
+.merch-detail-price {
+  margin: 0 0 16px;
+  color: #34794b;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.merch-detail-info > p:not(.merch-detail-price) {
+  margin: 0 0 20px;
+  color: #697066;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.merch-detail-info label {
+  display: block;
+  margin: 15px 0 7px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.merch-detail-info select,
+.merch-detail-info input[type="number"] {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #d9ddd3;
+  border-radius: 9px;
+  background: #fff;
+  color: #252a24;
+  font: inherit;
+}
+
+.merch-detail-add {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 22px;
+  border: 0;
+  background: #34794b;
+  color: #fff;
+  cursor: pointer;
+}
+
+.merch-detail-add:hover {
+  background: #245d38;
+}
+
+@media (max-width: 640px) {
+  .merch-detail-overlay {
+    padding: 10px;
+    align-items: center;
+  }
+
+  .merch-detail-panel {
+    display: block;
+    width: 100%;
+    max-height: 94vh;
+    border-radius: 14px;
+  }
+
+  .merch-detail-gallery {
+    padding: 14px;
+  }
+
+  .merch-detail-main-image {
+    max-height: 290px;
+  }
+
+  .merch-detail-info {
+    padding: 20px 18px 22px;
+  }
+
+  .merch-detail-info h2 {
+    font-size: 23px;
+  }
+}
+
+
+/* TOBA MERCH — mobile detail refinement */
+@media (max-width: 640px) {
+  .merch-detail-overlay {
+    padding: 12px;
+  }
+
+  .merch-detail-panel {
+    width: 100%;
+    max-height: 92dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .merch-detail-gallery {
+    padding: 14px 14px 10px;
+  }
+
+  .merch-detail-main-image {
+    width: 100%;
+    height: min(42vh, 300px);
+    aspect-ratio: auto;
+    object-fit: contain;
+    background: #fff;
+  }
+
+  .merch-detail-thumbnails {
+    gap: 8px;
+    padding-bottom: 4px;
+  }
+
+  .merch-detail-thumbnails button {
+    flex: 0 0 58px;
+    width: 58px;
+    height: 58px;
+  }
+
+  .merch-detail-info {
+    padding: 18px 18px 22px;
+  }
+
+  .merch-detail-info > p:not(.merch-detail-price) {
+    font-size: 13px;
+    line-height: 1.6;
+  }
+}
+
+/* MERCH DETAIL — variant visibility */
+.merch-detail-panel {
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+
+.merch-detail-info {
+  padding-bottom: 28px;
+}
+
+.merch-detail-info label {
+  display: block;
+  margin-top: 14px;
+  margin-bottom: 7px;
+}
+
+.merch-detail-info select,
+.merch-detail-info input[type="number"] {
+  min-height: 46px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.merch-detail-add {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+}
+
+@media (max-width: 640px) {
+  .merch-detail-panel {
+    max-height: 92dvh !important;
+  }
+
+  .merch-detail-info {
+    padding: 16px 18px 24px;
+  }
+}
+.merch-detail-add {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+}
+
+
+/* ==========================================
+   TOBA MERCH — CART REDESIGN
+   Clean editorial / cream / forest green
+========================================== */
+
+.cart-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10040;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(20, 29, 22, .64);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+.cart-overlay[hidden] {
+  display: none !important;
+}
+
+.cart-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(520px, calc(100vw - 32px));
+  max-height: min(88dvh, 820px);
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.5);
+  border-radius: 18px;
+  background: #F7F6F0;
+  color: #252A24;
+  box-shadow: 0 24px 80px rgba(0,0,0,.24);
+}
+
+.cart-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+  padding: 20px 22px;
+  background: #245B3A;
+  color: #fff;
+}
+
+.cart-head h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -.02em;
+}
+
+.cart-head-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 25px;
+  height: 25px;
+  padding: 0 7px;
+  border-radius: 20px;
+  background: rgba(255,255,255,.15);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.cart-close {
+  margin-left: auto;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255,255,255,.12);
+  color: #fff;
+  font-size: 23px;
+  cursor: pointer;
+}
+
+.cart-close:hover {
+  background: rgba(255,255,255,.23);
+}
+
+.cart-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 22px 22px;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.cart-items {
+  display: flex;
+  flex-direction: column;
+}
+
+.cart-line {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  align-items: start;
+  gap: 15px;
+  padding: 19px 0;
+  border-bottom: 1px solid #E4E1D7;
+}
+
+.cart-thumb {
+  display: block;
+  width: 88px;
+  height: 88px;
+  border-radius: 11px;
+  object-fit: cover;
+  background: #ECEDE5;
+}
+
+.cart-info {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  min-width: 0;
+}
+
+.cart-product-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cart-product-heading strong {
+  color: #252A24;
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 800;
+}
+
+.cart-item-price {
+  color: #34794B;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.cart-variants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cart-variant {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 105px;
+  color: #73786E;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.cart-variant select {
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 1px solid #DEDCD1;
+  border-radius: 8px;
+  background: #fff;
+  color: #252A24;
+  font: 600 12px inherit;
+}
+
+.cart-item-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cart-qty {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cart-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid #DEDCD1;
+  border-radius: 9px;
+  background: #fff;
+  color: #245B3A;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.cart-step:hover {
+  border-color: #245B3A;
+  background: #EEF2EB;
+}
+
+.cart-qty > span {
+  min-width: 16px;
+  color: #252A24;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.cart-del {
+  width: auto;
+  height: auto;
+  padding: 5px 0;
+  border: 0;
+  background: transparent;
+  color: #9B6254;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.cart-del:hover {
+  color: #B4342A;
+  background: transparent;
+}
+
+.cart-line-subtotal {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 2px;
+  color: #777B72;
+  font-size: 11px;
+}
+
+.cart-line-subtotal strong {
+  color: #252A24;
+  font-size: 12px;
+}
+
+.cart-empty-state {
+  padding: 30px 0;
+  text-align: center;
+}
+
+.cart-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid #E4E1D7;
+}
+
+.cart-form-title {
+  margin: 0 0 3px;
+  color: #245B3A;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+
+.cart-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #454A42;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.cart-form input,
+.cart-form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 43px;
+  padding: 10px 12px;
+  border: 1px solid #DEDCD1;
+  border-radius: 9px;
+  background: #fff;
+  color: #252A24;
+  font: 400 13px inherit;
+}
+
+.cart-form textarea {
+  min-height: 70px;
+  resize: vertical;
+}
+
+.cart-form input:focus,
+.cart-form textarea:focus {
+  outline: 2px solid rgba(49,90,59,.14);
+  border-color: #7C9D83;
+}
+
+.cart-foot {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 22px calc(18px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid #E4E1D7;
+  background: #fff;
+}
+
+.cart-sum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px 14px;
+  color: #73786E;
+  font-size: 12px;
+}
+
+.cart-sum b {
+  color: #252A24;
+  font-weight: 800;
+}
+
+.cart-ship-note {
+  flex-basis: 100%;
+  font-style: italic;
+}
+
+.cart-send-instruction {
+  margin: 0;
+  color: #777B72;
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.cart-cta {
+  width: 100%;
+  min-height: 48px;
+  padding: 13px 18px;
+  border: 0;
+  border-radius: 10px;
+  background: #E65C25;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: .07em;
+  cursor: pointer;
+  transition: background .18s ease;
+}
+
+.cart-cta:hover {
+  background: #C94A1A;
+}
+
+.cart-cta:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+.cart-validation-note {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #FCECE7;
+  color: #A33D27;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.cart-form [aria-invalid="true"] {
+  border-color: #C94A1A !important;
+}
+
+/* Responsive */
+@media (max-width: 640px) {
+  .cart-overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .cart-modal {
+    width: 100%;
+    max-height: 92dvh;
+    border-radius: 18px 18px 0 0;
+  }
+
+  .cart-head {
+    padding: 17px 18px;
+  }
+
+  .cart-body {
+    padding: 5px 18px 18px;
+  }
+
+  .cart-line {
+    grid-template-columns: 76px minmax(0, 1fr);
+    gap: 12px;
+    padding: 16px 0;
+  }
+
+  .cart-thumb {
+    width: 76px;
+    height: 76px;
+  }
+
+  .cart-info {
+    gap: 9px;
+  }
+
+  .cart-product-heading strong {
+    font-size: 13px;
+  }
+
+  .cart-foot {
+    padding: 13px 18px calc(15px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* MERCH PRODUCT DETAIL — READABLE DESCRIPTION */
+
+.merch-detail-description {
+  margin: 16px 0 20px;
+  padding-top: 16px;
+  border-top: 1px solid #E6E4DB;
+}
+
+.merch-detail-description h3 {
+  margin: 0 0 9px;
+  color: #26372B;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.merch-detail-description p {
+  margin: 0;
+  color: #74776F;
+  font-size: 13px;
+  line-height: 1.75;
+  letter-spacing: .005em;
+}
+
+.merch-detail-description p.is-collapsed {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.merch-description-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 9px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #34794B;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.merch-description-toggle:hover {
+  color: #245B3A;
+  text-decoration: underline;
+}
+
+@media (max-width: 640px) {
+  .merch-detail-description {
+    margin-top: 14px;
+    padding-top: 14px;
+  }
+
+  .merch-detail-description p {
+    font-size: 12.5px;
+    line-height: 1.7;
+  }
+}
+
+
+/* MERCH DETAIL DESCRIPTION — EDITORIAL CLEAN */
+
+.merch-detail-description {
+  margin: 18px 0 22px;
+  padding: 16px 0;
+  border-top: 1px solid #e5e5dc;
+  border-bottom: 1px solid #e5e5dc;
+}
+
+.merch-detail-description h3 {
+  margin: 0 0 8px;
+  color: #28392e;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .04em;
+}
+
+.merch-detail-description p {
+  margin: 0;
+  color: #70756d;
+  font-size: 13px;
+  line-height: 1.7;
+  white-space: pre-line;
+}
+
+.merch-detail-description p.is-collapsed {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.merch-description-toggle {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #34794b;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.merch-description-toggle:hover {
+  text-decoration: underline;
+}
+
+.merch-detail-option {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.merch-detail-option label {
+  color: #303a31;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.merch-detail-option select,
+.merch-detail-option input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid #dedfd6;
+  border-radius: 10px;
+  background: #fff;
+  color: #303a31;
+  font: inherit;
+}
+
+.merch-detail-add {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 10px;
+}
+
+.merch-detail-thumbnails button.active {
+  border: 2px solid #34794b;
+}
+
+@media (max-width: 640px) {
+  .merch-detail-description {
+    margin: 14px 0 18px;
+    padding: 14px 0;
+  }
+
+  .merch-detail-description p {
+    font-size: 12.5px;
+    line-height: 1.7;
+  }
+}
+
+/* TOBA MERCH — clean variant dropdown */
+
+.merch-detail-option select,
+.merch-detail-info select {
+  width: 100%;
+  min-height: 48px;
+  box-sizing: border-box;
+
+  padding: 0 44px 0 15px;
+
+  border: 1px solid #dedfd6 !important;
+  border-radius: 10px;
+
+  background-color: #fff;
+  color: #303a31;
+
+  font-family: inherit;
+  font-size: 14px;
+
+  /* Custom dropdown arrow */
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23707870' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 15px center;
+  background-size: 16px;
+}
+
+.merch-detail-option select:focus,
+.merch-detail-info select:focus {
+  outline: none !important;
+  border-color: #c9cec2 !important;
+  box-shadow: 0 0 0 2px rgba(80, 100, 75, .07) !important;
+}
+
+.merch-detail-option select:hover,
+.merch-detail-info select:hover {
+  border-color: #c5cabe !important;
+}
+
+.merch-detail-option select:focus-visible,
+.merch-detail-info select:focus-visible {
+  outline: none !important;
+}
+
+
+/* Merchandise detail quantity control */
+.merch-quantity-control {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 180px;
+  height: 48px;
+  border: 1px solid #deded5;
+  border-radius: 12px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.merch-quantity-control button {
+  width: 48px;
+  height: 48px;
+  border: 0;
+  background: transparent;
+  color: #347b55;
+  font-size: 23px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background .2s ease;
+}
+
+.merch-quantity-control button:hover {
+  background: #f0f5ef;
+}
+
+.merch-quantity-control span {
+  min-width: 32px;
+  text-align: center;
+  color: #292d28;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* TOBA - Premium quantity selector */
+.merch-quantity-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: fit-content;
+  min-width: 148px;
+  height: 48px;
+  padding: 5px;
+  border: 1px solid #e2e4da;
+  border-radius: 999px;
+  background: #ffffff;
+  box-sizing: border-box;
+}
+
+.merch-quantity-control button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #f0f3ec;
+  color: #347a53;
+  font-size: 21px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition: background .2s ease, transform .2s ease;
+}
+
+.merch-quantity-control button:last-child {
+  background: #347a53;
+  color: #ffffff;
+}
+
+.merch-quantity-control button:hover {
+  transform: scale(1.05);
+  background: #e5ede3;
+}
+
+.merch-quantity-control button:last-child:hover {
+  background: #286542;
+}
+
+.merch-quantity-control button:active {
+  transform: scale(.94);
+}
+
+.merch-quantity-control span {
+  display: inline-block;
+  min-width: 20px;
+  text-align: center;
+  color: #29372e;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.merch-quantity-control {
+  align-items: center !important;
+}
+
+.merch-quantity-control button {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+  line-height: 1 !important;
+  text-align: center !important;
+  vertical-align: middle !important;
+}
+
+.merch-quantity-control button:first-child,
+.merch-quantity-control button:last-child {
+  position: relative;
+}
+
+.merch-quantity-control button:first-child {
+  transform: translateY(0);
+}
+
+.merch-quantity-control button:last-child {
+  transform: translateY(0);
+}
+
+.merch-quantity-control span {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: 1 !important;
+}
+
+/* TOBA quantity control - precise icon alignment */
+#merchProductDetail .merch-quantity-control {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 12px !important;
+  height: 48px !important;
+  padding: 5px !important;
+  border: 1px solid #e2e4da !important;
+  border-radius: 999px !important;
+  background: #fff !important;
+  box-sizing: border-box !important;
+}
+
+#merchProductDetail .merch-quantity-control button {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  font-size: 0 !important;
+  line-height: 0 !important;
+  transform: none !important;
+}
+
+#merchProductDetail #detailQtyMinus {
+  background: #edf2eb !important;
+}
+
+#merchProductDetail #detailQtyPlus {
+  background: #347a53 !important;
+}
+
+/* Draw minus and plus exactly at center */
+#merchProductDetail #detailQtyMinus::before,
+#merchProductDetail #detailQtyPlus::before,
+#merchProductDetail #detailQtyPlus::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 12px;
+  height: 2px;
+  border-radius: 2px;
+  background: #347a53;
+  transform: translate(-50%, -50%);
+}
+
+#merchProductDetail #detailQtyPlus::before,
+#merchProductDetail #detailQtyPlus::after {
+  background: #fff;
+}
+
+#merchProductDetail #detailQtyPlus::after {
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+#merchProductDetail .merch-quantity-control span {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 20px !important;
+  height: 36px !important;
+  line-height: 1 !important;
+  font-size: 15px !important;
+}
+
+
+/* TOBA MERCH — variant and cart refinement */
+
+.merch-detail-option {
+  margin: 14px 0;
+  gap: 7px;
+}
+
+.merch-detail-option label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.merch-detail-option select {
+  min-height: 46px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background-color: var(--surface);
+  color: var(--ink);
+  padding: 0 14px;
+}
+
+.merch-detail-price {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--accent-dark);
+}
+
+.cart-product-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.cart-item-price {
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--accent-dark);
+}
+
+.cart-variants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 8px 0;
+}
+
+.cart-variant {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 110px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.cart-variant select {
+  min-height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  padding: 0 10px;
+  color: var(--ink);
+}
+
+.cart-line-subtotal {
+  margin-top: 8px;
+  font-size: 12px;
+}
+
+@media (max-width: 640px) {
+  .cart-product-heading {
+    flex-wrap: wrap;
+  }
+
+  .cart-variants {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .cart-variant {
+    min-width: 0;
+  }
+}
+
+/* TOBA CART — variant information refinement */
+
+.cart-variants {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  column-gap: 12px;
+  row-gap: 10px;
+  margin-top: 2px;
+}
+
+.cart-variant {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 90px;
+  padding: 9px 11px;
+  border: 1px solid #e3e7dc;
+  border-radius: 9px;
+  background: #f0f3eb;
+  color: #73786e;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.cart-variant strong {
+  display: block;
+  color: #285b3c;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.cart-item-price {
+  margin-top: 2px;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.cart-line-subtotal {
+  align-items: center;
+  margin-top: 2px;
+  padding-top: 8px;
+  border-top: 1px solid #eeece4;
+  font-size: 12px;
+}
+
+.cart-line-subtotal strong {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.cart-step {
+  transition: background-color .15s ease, border-color .15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cart-step:active {
+  background: #e8eee5;
+  border-color: #245b3a;
+}
+
+@media (max-width: 640px) {
+  .cart-line {
+    grid-template-columns: 68px minmax(0, 1fr);
+    gap: 12px;
+    padding: 17px 0;
+  }
+
+  .cart-thumb {
+    width: 68px;
+    height: 68px;
+  }
+
+  .cart-variants {
+    column-gap: 8px;
+    row-gap: 8px;
+  }
+
+  .cart-variant {
+    min-width: 82px;
+    padding: 8px 9px;
+  }
+}
+
+/* ==========================================
+   TOBA CART — PREMIUM EDITORIAL REFINEMENT
+========================================== */
+
+.cart-modal {
+  background: #FAF9F5;
+  border: 1px solid rgba(255,255,255,.7);
+  border-radius: 20px;
+  box-shadow: 0 28px 90px rgba(24,35,27,.20);
+}
+
+.cart-head {
+  min-height: 64px;
+  padding: 16px 22px;
+  background: #245B3A;
+}
+
+.cart-head h3 {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -.035em;
+}
+
+.cart-head-count {
+  background: transparent;
+  font-size: 12px;
+  opacity: .8;
+}
+
+.cart-close {
+  background: transparent;
+  font-size: 21px;
+}
+
+.cart-body {
+  padding: 5px 22px 24px;
+  scrollbar-width: thin;
+  scrollbar-color: #D6D8CE transparent;
+}
+
+.cart-line {
+  grid-template-columns: 82px minmax(0, 1fr);
+  gap: 15px;
+  padding: 21px 0;
+  border-bottom: 1px solid #E9E7DF;
+}
+
+.cart-thumb {
+  width: 82px;
+  height: 100px;
+  border-radius: 5px;
+  background: #F0EFE9;
+  object-fit: cover;
+}
+
+.cart-info {
+  gap: 10px;
+}
+
+.cart-product-heading {
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+}
+
+.cart-product-heading strong {
+  flex: 1 1 140px;
+  color: #292D28;
+  font-size: 13px;
+  line-height: 1.45;
+  font-weight: 700;
+  letter-spacing: -.015em;
+}
+
+.cart-item-price {
+  color: #292D28;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Variant information — no decorative boxes */
+
+.cart-variants {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0;
+  margin: 1px 0 3px;
+}
+
+.cart-variant {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+  padding: 0 16px 0 0;
+  margin-right: 16px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #8A8D83;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .11em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.cart-variant + .cart-variant {
+  border-left: 1px solid #DFDED5;
+  padding-left: 16px;
+}
+
+.cart-variant strong {
+  display: block;
+  color: #385D43;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0;
+  line-height: 1.4;
+  text-transform: none;
+  overflow-wrap: anywhere;
+}
+
+/* Quantity and remove */
+
+.cart-item-actions {
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 2px;
+}
+
+.cart-qty {
+  gap: 13px;
+}
+
+.cart-step {
+  width: 30px;
+  height: 30px;
+  border: 1px solid #DFDED5;
+  border-radius: 50%;
+  background: transparent;
+  color: #315B3C;
+  font-size: 16px;
+  transition: background .18s ease, border-color .18s ease;
+}
+
+.cart-step:hover,
+.cart-step:active {
+  background: #EDF0E9;
+  border-color: #B9C7B8;
+}
+
+.cart-qty > span {
+  min-width: 12px;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.cart-del {
+  color: #929187;
+  font-size: 10px;
+  letter-spacing: .025em;
+}
+
+.cart-del:hover {
+  color: #9A4F40;
+}
+
+/* Subtotal */
+
+.cart-line-subtotal {
+  margin-top: 1px;
+  padding-top: 9px;
+  border-top: 1px solid #EEECE5;
+  color: #929187;
+  font-size: 11px;
+}
+
+.cart-line-subtotal strong {
+  color: #30352F;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Customer form */
+
+.cart-form {
+  gap: 14px;
+  margin-top: 25px;
+  padding-top: 22px;
+  border-top: 1px solid #E6E4DC;
+}
+
+.cart-form-title {
+  color: #315B3C;
+  font-size: 11px;
+  letter-spacing: .13em;
+}
+
+.cart-form label {
+  gap: 7px;
+  color: #666B61;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.cart-form input,
+.cart-form textarea {
+  min-height: 44px;
+  padding: 11px 13px;
+  border: 1px solid #E3E1D8;
+  border-radius: 7px;
+  background: #FFF;
+  font-size: 13px;
+}
+
+.cart-form input:focus,
+.cart-form textarea:focus {
+  outline: none;
+  border-color: #829783;
+  box-shadow: 0 0 0 3px rgba(49,90,59,.07);
+}
+
+/* Fixed summary and CTA */
+
+.cart-foot {
+  gap: 11px;
+  padding: 15px 22px calc(17px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid #E7E5DC;
+  background: #FFF;
+}
+
+.cart-sum {
+  font-size: 11px;
+  letter-spacing: .01em;
+}
+
+.cart-sum b {
+  font-size: 12px;
+}
+
+.cart-send-instruction {
+  font-size: 10px;
+  line-height: 1.6;
+  color: #85877E;
+}
+
+.cart-cta {
+  min-height: 49px;
+  border-radius: 7px;
+  background: #E65C25;
+  font-size: 11px;
+  letter-spacing: .12em;
+  transition: background .2s ease;
+}
+
+.cart-cta:hover {
+  background: #CC4F20;
+}
+
+/* Mobile refinement */
+
+@media (max-width: 640px) {
+  .cart-modal {
+    max-height: 93dvh;
+    border-radius: 17px 17px 0 0;
+  }
+
+  .cart-head {
+    padding: 15px 19px;
+  }
+
+  .cart-body {
+    padding: 3px 19px 20px;
+  }
+
+  .cart-line {
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 13px;
+    padding: 18px 0;
+  }
+
+  .cart-thumb {
+    width: 72px;
+    height: 88px;
+  }
+
+  .cart-product-heading {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .cart-product-heading strong {
+    font-size: 12px;
+  }
+
+  .cart-item-price {
+    font-size: 13px;
+  }
+
+  .cart-variant {
+    padding-right: 11px;
+    margin-right: 11px;
+  }
+
+  .cart-variant + .cart-variant {
+    padding-left: 11px;
+  }
+
+  .cart-foot {
+    padding: 13px 19px calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* TOBA CART — FIX EXCESSIVE EMPTY SPACE */
+
+.cart-line {
+  min-height: 0 !important;
+  align-items: start !important;
+  align-content: start !important;
+}
+
+.cart-info {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-start !important;
+  align-items: stretch !important;
+  align-self: start !important;
+  gap: 10px !important;
+  min-height: 0 !important;
+  height: auto !important;
+}
+
+.cart-product-heading {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: flex-start !important;
+  gap: 5px !important;
+  min-height: 0 !important;
+  height: auto !important;
+  margin: 0 !important;
+}
+
+.cart-product-heading strong,
+.cart-item-price {
+  display: block !important;
+  margin: 0 !important;
+}
+
+.cart-variants {
+  margin: 0 !important;
+  align-items: flex-start !important;
+}
+
+.cart-item-actions {
+  margin: 0 !important;
+}
+
+.cart-line-subtotal {
+  margin: 0 !important;
+}
+
+@media (max-width: 640px) {
+  .cart-line {
+    grid-template-columns: 72px minmax(0, 1fr) !important;
+    gap: 13px !important;
+    padding: 16px 0 !important;
+  }
+
+  .cart-info {
+    gap: 9px !important;
+  }
+}
+
+/* =========================================
+   TOBA CART — MOBILE COMPACT PREMIUM LAYOUT
+   Final mobile layout override
+========================================= */
+
+@media (max-width: 640px) {
+
+  .cart-modal {
+    width: 100% !important;
+    max-height: 92dvh !important;
+    border-radius: 16px 16px 0 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  .cart-head {
+    flex: 0 0 auto !important;
+    min-height: 54px !important;
+    padding: 12px 18px !important;
+  }
+
+  .cart-body {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    padding: 0 18px 18px !important;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .cart-items {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0 !important;
+  }
+
+  /* One compact product row */
+
+  .cart-line {
+    display: grid !important;
+    grid-template-columns: 76px minmax(0, 1fr) !important;
+    grid-template-rows: auto !important;
+    align-items: start !important;
+    align-content: start !important;
+    column-gap: 13px !important;
+    row-gap: 0 !important;
+    padding: 17px 0 !important;
+    min-height: 0 !important;
+    height: auto !important;
+    border-bottom: 1px solid #E8E6DE !important;
+  }
+
+  .cart-thumb {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    width: 76px !important;
+    height: 88px !important;
+    object-fit: cover !important;
+    object-position: center !important;
+    border-radius: 5px !important;
+    align-self: start !important;
+  }
+
+  .cart-info {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    align-items: stretch !important;
+    align-self: start !important;
+    gap: 9px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* Product name and price stay together */
+
+  .cart-line .cart-product-heading {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    gap: 4px !important;
+    width: 100% !important;
+    min-height: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .cart-line .cart-product-heading strong {
+    display: block !important;
+    margin: 0 !important;
+    color: #292D28 !important;
+    font-size: 12px !important;
+    line-height: 1.45 !important;
+    font-weight: 700 !important;
+  }
+
+  .cart-line .cart-item-price {
+    display: block !important;
+    position: static !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    color: #292D28 !important;
+    font-size: 13px !important;
+    line-height: 1.4 !important;
+    font-weight: 700 !important;
+  }
+
+  /* Variant details */
+
+  .cart-line .cart-variants {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: flex-start !important;
+    gap: 0 !important;
+    margin: 1px 0 0 !important;
+    padding: 0 !important;
+  }
+
+  .cart-line .cart-variant {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 4px !important;
+    min-width: 0 !important;
+    margin: 0 12px 0 0 !important;
+    padding: 0 12px 0 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    font-size: 9px !important;
+    line-height: 1.3 !important;
+    letter-spacing: .09em !important;
+  }
+
+  .cart-line .cart-variant + .cart-variant {
+    padding-left: 12px !important;
+    border-left: 1px solid #E2E0D7 !important;
+  }
+
+  .cart-line .cart-variant strong {
+    color: #315B3C !important;
+    font-size: 11px !important;
+    line-height: 1.4 !important;
+    letter-spacing: 0 !important;
+  }
+
+  /* Quantity controls */
+
+  .cart-line .cart-item-actions {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    margin: 1px 0 0 !important;
+    padding: 0 !important;
+  }
+
+  .cart-line .cart-qty {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    margin: 0 !important;
+  }
+
+  .cart-line .cart-step {
+    width: 30px !important;
+    height: 30px !important;
+    min-width: 30px !important;
+    border-radius: 50% !important;
+    border: 1px solid #DEDCD3 !important;
+    background: transparent !important;
+    color: #315B3C !important;
+    font-size: 15px !important;
+  }
+
+  .cart-line .cart-qty > span {
+    min-width: 14px !important;
+    font-size: 12px !important;
+    text-align: center !important;
+  }
+
+  .cart-line .cart-del {
+    margin: 0 !important;
+    padding: 5px 0 !important;
+    font-size: 10px !important;
+  }
+
+  /* Subtotal */
+
+  .cart-line .cart-line-subtotal {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    margin: 0 !important;
+    padding: 8px 0 0 !important;
+    border-top: 1px solid #EEECE5 !important;
+    font-size: 10px !important;
+  }
+
+  .cart-line .cart-line-subtotal strong {
+    font-size: 11px !important;
+  }
+
+  /* Fixed checkout area */
+
+  .cart-foot {
+    position: relative !important;
+    z-index: 2 !important;
+    flex: 0 0 auto !important;
+    padding: 12px 18px calc(13px + env(safe-area-inset-bottom, 0px)) !important;
+    gap: 9px !important;
+    background: #FFF !important;
+    border-top: 1px solid #E8E6DE !important;
+  }
+
+  .cart-sum {
+    font-size: 11px !important;
+  }
+
+  .cart-send-instruction {
+    font-size: 10px !important;
+    line-height: 1.5 !important;
+  }
+
+  .cart-cta {
+    min-height: 46px !important;
+    border-radius: 7px !important;
+  }
+}
+
+/* TOBA CART — CORRECT MOBILE PRODUCT ALIGNMENT */
+
+@media (max-width: 640px) {
+
+  .cart-line .cart-info {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    align-items: stretch !important;
+    gap: 9px !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+
+  .cart-line .cart-product-heading {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    align-items: flex-start !important;
+    gap: 3px !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+
+  .cart-line .cart-product-heading strong {
+    flex: 0 1 auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    line-height: 1.4 !important;
+  }
+
+  .cart-line .cart-item-price {
+    flex: 0 0 auto !important;
+    position: static !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    line-height: 1.4 !important;
+  }
+
+  /* Show the full product image */
+  .cart-line .cart-thumb {
+    width: 76px !important;
+    height: 88px !important;
+    object-fit: contain !important;
+    object-position: center !important;
+    background: #F2F1EB !important;
+    border-radius: 5px !important;
+  }
+
+  .cart-line .cart-variants {
+    margin-top: 2px !important;
+  }
+
+  .cart-line .cart-item-actions {
+    margin-top: 2px !important;
   }
 }

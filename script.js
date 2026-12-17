@@ -99,7 +99,644 @@ const products = [
   }
 ];
 
-const money = n => 'Rp ' + n.toLocaleString('id-ID');
+const money = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+
+/* =====================================================================
+   MERCHANDISE - KATALOG DINAMIS DARI GOOGLE SHEETS (tab "Merchandise")
+   Kolom aktual sheet (header persis, tidak diubah):
+   A product_id | B product_name | C category | D price | E image_url
+   F description | G product_tone | H is_active | I sort_order
+   - Hanya produk is_active yang tampil & masuk cart.
+   - Urutan mengikuti sort_order (ascending).
+   - image_url: URL langsung ATAU nama file lokal di assets/img.
+   - Kategori dinormalisasi (kapitalisasi bebas) ke filter yang ada.
+   - Jika API gagal: pesan error + tombol coba lagi (TANPA data statis lama).
+   ===================================================================== */
+/* FIX ReferenceError: EVENTS_API_URL dideklarasikan di bagian atas file
+   (sebelum semua pemakainya, termasuk MERCH_API_URL) - sebelumnya const ini
+   ada di baris ~813 sehingga baris 115 mengaksesnya dalam temporal dead
+   zone ("Cannot access 'EVENTS_API_URL' before initialization").
+   Endpoint tetap sama, tidak diubah. */
+const EVENTS_API_URL = 'https://script.google.com/macros/s/AKfycbxgx0kHXRa7uR3PuADKiEgvs_sLHp0U9UbxHsxkPwWl9kjlCZnQWa6iZBa1NW9tjrcLvg/exec';
+const MERCH_API_URL = EVENTS_API_URL; /* deployment Apps Script yang sama */
+let merchApiState = 'idle'; /* idle | loading | ok | error */
+let merchProducts = []; /* hasil mapping dari Sheets */
+
+/* normalisasi kategori Sheets -> label filter yang sudah ada */
+function merchCategory(raw){
+  const c = String(raw || '').trim().toLowerCase();
+  if (!c) return 'Aksesoris';
+  if (c.includes('jersey')) return 'Jersey';
+  if (c.includes('t-shirt') || c.includes('tshirt') || c.includes('t shirt') || c.includes('shirt') || c.includes('tee') || c.includes('kaos')) return 'T-Shirt';
+  if (c.includes('aksesoris') || c.includes('accessor') || c.includes('aksesori')) return 'Aksesoris';
+  if (c.includes('limited')) return 'Limited Edition';
+  return String(raw).trim().replace(/\b\w/g, ch => ch.toUpperCase());
+}
+/* is_active bisa "TRUE"/"true"/"1"/"ya" - kosong TIDAK otomatis aktif
+   kecuali pola datanya memang kosong utk semua (ditangani pemakai). */
+
+function merchIsActive(v) {
+  if (typeof v === 'boolean') return v;
+
+  const s = String(v ?? '').trim().toLowerCase();
+
+  if (s === '') return true;
+
+  return ['true', '1', 'ya', 'yes', 'active', 'aktif', 'tampilkan'].includes(s);
+}
+
+/* tone produk untuk kelas warna card yang sudah ada (pink/orange/neutral) */
+function merchTone(raw){
+  const s = String(raw || '').trim().toLowerCase();
+  if (s.includes('pink')) return 'pink';
+  if (s.includes('orange') || s.includes('oranye')) return 'orange';
+  return 'neutral';
+}
+/* image_url -> siap pakai: URL langsung, id Drive, atau nama file lokal */
+function merchImage(raw){
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  if (/^(https?:|data:)/i.test(s)) return driveImageUrl(s, 800) || s;
+  /* nama file lokal: petakan ke assets/img (spasi tetap dipertahankan) */
+  return 'assets/img/' + s.replace(/^\.?\//, '');
+}
+
+
+function mapMerchRow(raw) {
+  const toArray = value => {
+    if (Array.isArray(value)) return value;
+    if (!value) return [];
+
+    if (typeof value === 'string') {
+      try {
+        const parsed = JSON.parse(value);
+        if (Array.isArray(parsed)) return parsed;
+      } catch (_) {}
+
+      return value.split(',').map(x => x.trim()).filter(Boolean);
+    }
+
+    return [];
+  };
+
+  const mainImage = merchImage(
+    raw.image_url || raw.imageurl || raw.img || ''
+  );
+
+  const extraImages = toArray(raw.images)
+    .map(item => {
+      const url = typeof item === 'string'
+        ? item
+        : item.image_url || item.imageUrl || item.url || '';
+
+      return merchImage(url);
+    })
+    .filter(Boolean);
+
+  const images = [...new Set(
+    [mainImage, ...extraImages].filter(Boolean)
+  )];
+
+
+  const splitVariantValues = value => {
+    if (Array.isArray(value)) return value;
+    return String(value || "")
+      .split(/[,;\n]/)
+      .map(item => item.trim())
+      .filter(Boolean);
+  };
+
+  const variants = toArray(raw.variants).flatMap(v => {
+    const model = String(v.model || "").trim();
+    const color = String(v.color || "").trim();
+    const price = v.price === "" || v.price == null
+      ? null
+      : Number(v.price);
+
+    const imageUrl = merchImage(
+      v.imageUrl || v.image_url || ""
+    );
+
+    const variantSizes = splitVariantValues(v.size);
+
+    // Satu baris Admin dapat berisi beberapa ukuran.
+    return (variantSizes.length ? variantSizes : [""]).map(size => ({
+      model,
+      color,
+      size,
+      price: Number.isFinite(price) ? price : null,
+      imageUrl,
+      displayOrder: Number(
+        v.displayOrder || v.display_order || 0
+      )
+    }));
+  });
+
+      const models = [
+        ...new Set(variants.map(v => v.model).filter(Boolean))
+      ];
+
+      const colors = [
+        ...new Set([
+          ...toArray(raw.colors).map(x =>
+            typeof x === "string" ? x.trim() : String(x.color || "").trim()
+          ),
+          ...variants.map(v => v.color)
+        ].filter(Boolean))
+      ];
+
+      const sizes = [
+        ...new Set([
+          ...toArray(raw.sizes).flatMap(splitVariantValues),
+          ...variants.map(v => v.size)
+        ].filter(Boolean))
+      ];
+
+
+  return {
+    id: String(
+      raw.product_id || raw.productid || raw.productId || ''
+    ).trim(),
+
+    name: String(
+      raw.product_name || raw.productname || raw.name || ''
+    ).trim(),
+
+    cat: merchCategory(raw.category || raw.cat),
+
+    price: Number(
+      String(raw.price ?? '').replace(/[^0-9]/g, '')
+    ) || 0,
+
+    img: mainImage,
+    images,
+    desc: String(raw.description || raw.desc || '').trim(),
+
+    variants,
+    models,
+    colors,
+    sizes,
+
+    tone: merchTone(
+      raw.product_tone || raw.producttone || raw.tone
+    ),
+
+    active: (
+      raw.is_active !== undefined
+        ? merchIsActive(raw.is_active)
+        : raw.isactive !== undefined
+          ? merchIsActive(raw.isactive)
+          : raw.isActive !== undefined
+            ? raw.isActive === true
+            : true
+    ),
+
+    order: Number(
+      raw.sort_order ?? raw.sortorder ?? raw.sortOrder ?? 0
+    ) || 0
+  };
+}
+
+
+function renderMerchGrid(){
+  const grid = document.getElementById('productGrid');
+  if (!grid) return;
+  const active = merchProducts.filter(p => p.active)
+    .sort((a, b) => a.order - b.order);
+  /* FIX: respons API sukses tapi KOSONG (tab Merchandise belum diisi / semua
+     is_active = FALSE) sebelumnya membuat grid BLANK tanpa pesan apa pun. */
+  grid.innerHTML = active.length
+    ? active.map(productCardShop).join('')
+    : '<p class="merch-status">' + (currentLang === 'id'
+      ? 'Belum ada produk yang ditampilkan di katalog. Nantikan koleksi TOBA!'      : 'No products in the catalog yet. Stay tuned for TOBA releases!') + '</p>';
+  /* sinkronkan cart: produk non-aktif / hilang dibuang dari tas */
+  cart = cart.filter(l => { const p = products.find(x => x.name === l.p.name); return p && p.active; });
+  renderCartUI();
+}
+
+
+
+
+function openMerchProductDetail(index) {
+  const p = products[Number(index)];
+  if (!p) return;
+
+  const variants = Array.isArray(p.variants) ? p.variants : [];
+  const models = [...new Set(variants.map(v => v.model).filter(Boolean))];
+  const description = String(p.desc || "").trim();
+
+  const images = p.images && p.images.length
+    ? p.images
+    : (p.img ? [p.img] : []);
+
+  const escapeHtml = value => String(value == null ? "" : value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
+  let modal = document.getElementById("merchProductDetail");
+
+  if (!modal) {
+    modal = document.createElement("div");
+    modal.id = "merchProductDetail";
+    modal.className = "merch-detail-overlay";
+    modal.innerHTML = `
+      <div class="merch-detail-panel"
+           role="dialog"
+           aria-modal="true"
+           aria-label="Detail produk">
+      </div>
+    `;
+    document.body.appendChild(modal);
+  }
+
+  const panel = modal.querySelector(".merch-detail-panel");
+
+  panel.innerHTML = `
+    <button type="button" class="merch-detail-close"
+      aria-label="Tutup">&times;</button>
+
+    <div class="merch-detail-gallery">
+      <div class="merch-detail-main-wrap">
+        <img class="merch-detail-main-image"
+          src="${escapeHtml(images[0] || p.img || "")}"
+          alt="${escapeHtml(p.name)}"
+          onerror="this.dataset.failed='true'">
+      </div>
+
+      ${images.length > 1 ? `
+        <div class="merch-detail-thumbnails">
+          ${images.map((src, i) => `
+            <button type="button"
+              data-detail-image="${i}"
+              class="${i === 0 ? "active" : ""}">
+              <img src="${escapeHtml(src)}"
+                alt="${escapeHtml(p.name)} ${i + 1}"
+                loading="lazy">
+            </button>
+          `).join("")}
+        </div>
+      ` : ""}
+    </div>
+
+    <div class="merch-detail-info">
+      <h2>${escapeHtml(p.name)}</h2>
+      <p class="merch-detail-price" id="merchDetailPrice">
+        ${money(p.price)}
+      </p>
+
+      <section class="merch-detail-description">
+        <h3>Tentang produk</h3>
+        <p id="merchDetailDescription"
+          class="is-collapsed">${escapeHtml(description || "Belum ada deskripsi produk.")}</p>
+
+        ${description.length > 120 ? `
+          <button type="button"
+            class="merch-description-toggle"
+            id="merchDescriptionToggle"
+            aria-expanded="false">
+            Baca selengkapnya +
+          </button>
+        ` : ""}
+      </section>
+
+      ${models.length ? `
+        <div class="merch-detail-option">
+          <label for="detailModel">Model</label>
+          <select id="detailModel">
+            <option value="">Pilih model</option>
+            ${models.map(model => `
+              <option value="${escapeHtml(model)}">${escapeHtml(model)}</option>
+            `).join("")}
+          </select>
+        </div>
+      ` : ""}
+
+      <div class="merch-detail-option" id="detailColorWrap" hidden>
+        <label for="detailColor">Warna</label>
+        <select id="detailColor">
+          <option value="">Pilih warna</option>
+        </select>
+      </div>
+
+      <div class="merch-detail-option" id="detailSizeWrap" hidden>
+        <label for="detailSize">Ukuran</label>
+        <select id="detailSize">
+          <option value="">Pilih ukuran</option>
+        </select>
+      </div>
+
+
+      <div class="merch-detail-option">
+        <label>Jumlah</label>
+        <div class="merch-quantity-control">
+          <button type="button" id="detailQtyMinus"
+            aria-label="Kurangi jumlah">−</button>
+          <span id="detailQty">1</span>
+          <button type="button" id="detailQtyPlus"
+            aria-label="Tambah jumlah">+</button>
+        </div>
+      </div>
+
+
+      <button type="button" class="pill merch-detail-add">
+        Tambah ke Keranjang
+      </button>
+    </div>
+  `;
+
+  let detailQuantity = 1;
+
+  const qtyDisplay = panel.querySelector('#detailQty');
+
+  panel.querySelector('#detailQtyMinus').onclick = () => {
+    detailQuantity = Math.max(1, detailQuantity - 1);
+    qtyDisplay.textContent = detailQuantity;
+  };
+
+  panel.querySelector('#detailQtyPlus').onclick = () => {
+    detailQuantity += 1;
+    qtyDisplay.textContent = detailQuantity;
+  };
+
+  modal.hidden = false;
+  document.body.style.overflow = "hidden";
+
+  const modelSelect = panel.querySelector("#detailModel");
+  const colorWrap = panel.querySelector("#detailColorWrap");
+  const colorSelect = panel.querySelector("#detailColor");
+  const sizeWrap = panel.querySelector("#detailSizeWrap");
+  const sizeSelect = panel.querySelector("#detailSize");
+  const priceEl = panel.querySelector("#merchDetailPrice");
+  const mainImage = panel.querySelector(".merch-detail-main-image");
+
+  let selectedVariant = null;
+
+  const matchingVariants = () => {
+    let list = variants.slice();
+
+    if (modelSelect && modelSelect.value) {
+      list = list.filter(v => v.model === modelSelect.value);
+    }
+
+    if (colorSelect && colorSelect.value) {
+      list = list.filter(v => v.color === colorSelect.value);
+    }
+
+    return list;
+  };
+
+  const updateVariantOptions = () => {
+    selectedVariant = null;
+
+    if (modelSelect) {
+      const model = modelSelect.value;
+      const modelVariants = variants.filter(v => v.model === model);
+      const colors = [...new Set(
+        modelVariants.map(v => v.color).filter(Boolean)
+      )];
+
+      colorWrap.hidden = colors.length === 0;
+      colorSelect.innerHTML =
+        '<option value="">Pilih warna</option>' +
+        colors.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+
+      colorSelect.value = "";
+    }
+
+    updateSizesAndPrice();
+  };
+
+
+  const updateSizesAndPrice = () => {
+    const list = matchingVariants();
+    const sizes = [...new Set(
+      list.map(v => v.size).filter(Boolean)
+    )];
+
+    sizeWrap.hidden = sizes.length === 0;
+    sizeSelect.innerHTML =
+      '<option value="">Pilih ukuran</option>' +
+      sizes.map(s =>
+        `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`
+      ).join('');
+
+    selectedVariant = null;
+
+    if (sizes.length) {
+      priceEl.textContent = money(p.price);
+
+      if (mainImage) {
+        mainImage.src = images[0] || p.img || '';
+      }
+      return;
+    }
+
+    selectedVariant = list[0] || null;
+
+    const price = selectedVariant?.price != null
+      ? Number(selectedVariant.price)
+      : Number(p.price);
+
+    priceEl.textContent = money(price);
+
+    if (mainImage) {
+      mainImage.src =
+        selectedVariant?.imageUrl ||
+        images[0] ||
+        p.img ||
+        '';
+    }
+  };
+
+
+  if (modelSelect) {
+    modelSelect.addEventListener("change", updateVariantOptions);
+  }
+
+  if (colorSelect) {
+    colorSelect.addEventListener("change", updateSizesAndPrice);
+  }
+
+  if (sizeSelect) {
+    sizeSelect.addEventListener("change", () => {
+      const list = matchingVariants();
+      selectedVariant = list.find(v => v.size === sizeSelect.value) || null;
+
+      if (selectedVariant) {
+        const variantPrice = selectedVariant.price == null
+          ? p.price
+          : selectedVariant.price;
+
+        priceEl.textContent = money(variantPrice);
+
+        if (selectedVariant.imageUrl && mainImage) {
+          mainImage.src = selectedVariant.imageUrl;
+        }
+      }
+    });
+  }
+
+  modal.onclick = e => {
+    if (e.target === modal || e.target.closest(".merch-detail-close")) {
+      modal.hidden = true;
+      document.body.style.overflow = "";
+    }
+  };
+
+  const descriptionText = panel.querySelector("#merchDetailDescription");
+  const descriptionToggle = panel.querySelector("#merchDescriptionToggle");
+
+  if (descriptionText && descriptionToggle) {
+    descriptionToggle.onclick = () => {
+      const expanded =
+        descriptionToggle.getAttribute("aria-expanded") === "true";
+
+      descriptionText.classList.toggle("is-collapsed", expanded);
+      descriptionToggle.setAttribute("aria-expanded", String(!expanded));
+      descriptionToggle.textContent = expanded
+        ? "Baca selengkapnya +"
+        : "Tutup deskripsi −";
+    };
+  }
+
+  panel.querySelectorAll("[data-detail-image]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const imageIndex = Number(btn.dataset.detailImage);
+      if (mainImage) mainImage.src = images[imageIndex];
+
+      panel.querySelectorAll("[data-detail-image]")
+        .forEach(item => item.classList.remove("active"));
+
+      btn.classList.add("active");
+    });
+  });
+
+  panel.querySelector(".merch-detail-add").onclick = () => {
+    const model = modelSelect?.value || "";
+    const color = colorSelect?.value || "";
+    const size = sizeSelect?.value || "";
+
+    const qty = detailQuantity;
+
+    if (models.length && !model) {
+      alert("Silakan pilih model terlebih dahulu.");
+      return;
+    }
+
+    const available = variants.filter(v =>
+      (!model || v.model === model) &&
+      (!color || v.color === color)
+    );
+
+    const hasColors = available.some(v => v.color);
+    if (hasColors && !color) {
+      alert("Silakan pilih warna terlebih dahulu.");
+      return;
+    }
+
+    const sizeOptions = available.map(v => v.size).filter(Boolean);
+    if (sizeOptions.length && !size) {
+      alert("Silakan pilih ukuran terlebih dahulu.");
+      return;
+    }
+
+    selectedVariant = available.find(v =>
+      (!v.size || v.size === size)
+    ) || null;
+
+    if (variants.length && !selectedVariant) {
+      alert("Kombinasi varian belum tersedia.");
+      return;
+    }
+
+    const unitPrice = selectedVariant && selectedVariant.price != null
+      ? selectedVariant.price
+      : p.price;
+
+    const variantImage = selectedVariant?.imageUrl || p.img || "";
+
+    const line = cart.find(l =>
+      l.p === p &&
+      (l.model || "") === model &&
+      (l.color || "") === color &&
+      (l.size || "") === size
+    );
+
+    if (line) {
+      line.qty += qty;
+    } else {
+      cart.push({
+        p,
+        qty,
+        model,
+        color,
+        size,
+        unitPrice,
+        imageUrl: variantImage
+      });
+    }
+
+    saveCart();
+    renderCartUI();
+
+    modal.hidden = true;
+    document.body.style.overflow = "";
+
+    toast(`${p.name} ${t("merch.added")}`);
+  };
+}
+
+
+
+function merchLoadingUI(){
+  const grid = document.getElementById('productGrid');
+  if (grid) grid.innerHTML = '<p class="merch-status">' + (currentLang === 'id'
+    ? 'Memuat katalog dari arsip TOBA...' : 'Loading the catalog from the TOBA archive...') + '</p>';
+}
+function merchErrorUI(){
+  const grid = document.getElementById('productGrid');
+  if (!grid) return;
+  grid.innerHTML = `<div class="merch-status merch-status-error">
+    <p>${currentLang === 'id'
+      ? 'Katalog merchandise belum berhasil dimuat dari arsip.'
+      : 'The merchandise catalog could not be loaded from the archive.'}</p>
+    <button class="pill" id="merchRetry" type="button">${currentLang === 'id' ? 'Coba Lagi' : 'Retry'}</button>
+  </div>`;
+  document.getElementById('merchRetry')?.addEventListener('click', loadMerchProducts);
+}
+window.tobaMerchCallback = function(res){
+  merchApiState = 'ok';
+  const rows = res && Array.isArray(res.products) ? res.products
+    : res && Array.isArray(res.data) ? res.data
+    : res && Array.isArray(res.items) ? res.items
+    : [];
+  merchProducts = rows.map(mapMerchRow).filter(p => p.name);
+  /* sinkronkan array `products` yang dipakai renderer & cart - SATU sumber,
+     tanpa katalog duplikat. Harga/nama/foto sepenuhnya dari Sheets. */
+  products.length = 0;
+  merchProducts.filter(p => p.active).sort((a, b) => a.order - b.order)
+    .forEach(p => products.push(p));
+  renderMerchGrid();
+  loadCart(); /* nama produk dari Sheets bisa beda dengan cache lama */
+  renderCartUI();
+};
+function loadMerchProducts(){
+  if (document.body.dataset.page !== 'merchandise') return;
+  merchApiState = 'loading';
+  merchLoadingUI();
+  const old = document.getElementById('tobaMerchJsonp'); if (old) old.remove();
+  const s = document.createElement('script');
+  s.id = 'tobaMerchJsonp';
+  let finished = false;
+  s.onerror = () => { if (finished) return; finished = true; merchApiState = 'error'; merchErrorUI(); s.remove(); };
+  setTimeout(() => { if (!finished && merchApiState === 'loading'){ finished = true; merchApiState = 'error'; merchErrorUI(); } }, 12000);
+  window.tobaMerchCallbackWrapper = res => { if (finished) return; finished = true; window.tobaMerchCallback(res); };
+  s.src = MERCH_API_URL + '?api=merchandise&callback=tobaMerchCallbackWrapper&_=' + Date.now();
+  document.body.appendChild(s);
+}
 
 /* PROMPT 28: konversi URL Google Drive -> bentuk gambar-langsung yang bisa
   dirender browser. `drive.google.com/thumbnail?id=X` di-redirect ke
@@ -108,18 +745,25 @@ const money = n => 'Rp ' + n.toLocaleString('id-ID');
   `lh3.googleusercontent.com/d/<ID>=w<N>` membaca file image secara langsung
   dan sudah diverifikasi 200 image/png. Bukan sumber baru - file Drive yang
   sama, hanya bentuk URL yang browser sanggup tampilkan. */
+
 function driveImageUrl(raw, size) {
- const sz = 'w' + (size || 1200);
- let url = String(raw || '').trim();
- if (!url) return '';
- const byId =
-   url.match(/[?&]id=([\w-]{10,})/) ||
-   url.match(/drive\.google\.com\/file\/d\/([\w-]{10,})/) ||
-   url.match(/drive\.google\.com\/open\?id=([\w-]{10,})/) ||
-   url.match(/drive\.usercontent\.google\.com\/download\?id=([\w-]{10,})/);
- if (byId) return 'https://lh3.googleusercontent.com/d/' + byId[1] + '=' + sz;
- return url;   /* bukan link Drive (mis. sudah lh3 / URL lain): biarkan */
+  const sz = 'w' + (size || 1200);
+  const url = String(raw || '').trim();
+
+  if (!url) return '';
+
+  const match =
+    url.match(/drive\.google\.com\/file\/d\/([\w-]+)/) ||
+    url.match(/[?&]id=([\w-]+)/) ||
+    url.match(/drive\.usercontent\.google\.com\/download\?id=([\w-]+)/);
+
+  if (match) {
+    return `https://lh3.googleusercontent.com/d/${match[1]}=${sz}`;
+  }
+
+  return url;
 }
+
 /* PROMPT 4: tema warna Form Gabung TOBA mengikuti komunitas/event terpilih.
    Tobaladies = pink, Tobadeli = orange, keduanya/default = hijau TOBA
    (default panel). Taxa tema dipasang di elemen .join-panel yang ada. */
@@ -166,9 +810,26 @@ const eventCard = (e, index) => {
   const community = escapeEventCardText(e.community);
   const category = escapeEventCardText(e.type);
 
-  const image = e.img
-    ? `<img src="${escapeEventCardText(e.img)}"
-        alt="${title}" loading="lazy">`
+  /* FIX D: fallback cover saat gambar GAGAL DIMUAT (bukan hanya URL kosong).
+     onerror mengganti src ke foto komunitas sekali saja (data-fb mencegah
+     loop fallback); onError juga sekali per foto. Cover asli dipakai bila
+     berhasil dimuat - foto event tidak diubah. */
+  const FALLBACK_IMG =
+    String(e.community || '').toUpperCase().includes('TOBADELI') ? photos.men :
+    String(e.community || '').toUpperCase().includes('TOBALADIES') ? photos.women :
+    photos.court;
+  /* FIX EVENT IMAGE FALLBACK: URL Drive dari Sheets sering berbentuk
+  drive.google.com/thumbnail?id=... yang di-block Chromium ORB - onerror
+  lama langsung menimpa dengan foto komunitas padahal foto event tersedia.
+  Sekarang URL Dikonversi dulu ke bentuk lh3.googleusercontent.com/d/<id>
+  yang terverifikasi tampil di browser (fungsi driveImageUrl sudah ada).
+  Fallback hanya dipakai jika konversi gagal / URL kosong / gambar benar-
+  benar gagal dimuat. */
+  const resolvedImg = driveImageUrl(e.img, 1200) || '';
+  const image = resolvedImg
+  ? `<img src="${escapeEventCardText(resolvedImg)}"
+        alt="${title}" loading="lazy"
+        onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='${escapeEventCardText(FALLBACK_IMG)}';}">`
     : '';
 
   /* PROMPT 6 restore: kartu kembali COMPACT - foto + info ringkas saja
@@ -666,7 +1327,7 @@ document.addEventListener('keydown', e => {
 });
 
 /* ---------- GOOGLE SHEETS EVENTS API ---------- */
-const EVENTS_API_URL = 'https://script.google.com/macros/s/AKfycbxgx0kHXRa7uR3PuADKiEgvs_sLHp0U9UbxHsxkPwWl9kjlCZnQWa6iZBa1NW9tjrcLvg/exec';
+/* EVENTS_API_URL sudah dideklarasikan di bagian atas file (sebelum MERCH_API_URL). */
 
 let publishedEventsFromApi = null;
 
@@ -992,7 +1653,33 @@ const photoPartnerCredit = () => `<aside class="photo-partner" aria-label="${t('
 const CART_ICON_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M3 3h2.2l2.2 12.2h11.2l2.2-9.2H6.4"/></svg>';
 const productCard = (p, i) => `<article class="product-card product-preview" data-product-name="${p.name}"><div class="product-art ${p.tone}"><span class="product-word">${p.name.split(' ').slice(-1)[0].toUpperCase()}</span></div><div class="pad"><div class="product-name">${p.name}</div><div class="price-row"><span class="price">${money(p.price)}</span><button class="add-cart" type="button" aria-label="${t('home.merch.link')} ${p.name}">${CART_ICON_SVG}</button></div></div></article>`;
 /* versi halaman Merchandise: tombol add-to-cart asli (data-product) */
-const productCardShop = (p, i) => `<article class="product-card" data-category="${p.cat}"><div class="product-art ${p.tone}"><span class="product-word">${p.name.split(' ').slice(-1)[0].toUpperCase()}</span></div><div class="pad"><div class="product-name">${p.name}</div><div class="price-row"><span class="price">${money(p.price)}</span><button class="add-cart" type="button" data-product="${i}" aria-label="${t('merch.aria')} ${p.name}">${CART_ICON_SVG}</button></div></div></article>`;
+
+
+const productCardShop = (p, i) => `
+<article class="product-card" data-category="${p.cat}">
+  <button
+    class="product-detail-trigger"
+    type="button"
+    data-product-detail="${i}"
+    aria-label="Lihat detail ${p.name}"
+  >
+    <div class="product-art ${p.tone}">
+      ${p.img
+        ? `<img src="${p.img}" alt="${p.name}" loading="lazy" onerror="this.style.display='none'">`
+        : `<span class="product-word">${p.name.split(' ').slice(-1)[0].toUpperCase()}</span>`
+      }
+    </div>
+    <div class="pad">
+      <div class="product-name">${p.name}</div>
+      <div class="price-row">
+        <span class="price">${money(p.price)}</span>
+        <span class="product-detail-label">Lihat Detail</span>
+      </div>
+    </div>
+  </button>
+</article>`;
+
+
 
 /* ---------- HOME - cinematic scroll journey ---------- */
 /* Bagian 3: master geometry lapangan dipindah ke court-geometry.js
@@ -1196,12 +1883,13 @@ function communityPage(which) {
  const ctaAgendaTxt = women? t('comm.cta2') : t('deli.cta2');
  const logoAsset = women? 'assets/img/web/tobaladies-logo.png' : 'assets/img/web/tobadeli-logo.svg';
  const imgAbout = women? 'assets/img/web/toba-054.jpg' : photos.men;
- const benefitItems = [
-  { id: 'comm.f1' },
-  { id: 'comm.f2' },
-  { id: 'comm.f3' },
-  { id: 'comm.f4' }
- ];
+  const benefitItems = [
+    { id: 'comm.f1' },
+    { id: 'comm.f2' },
+    { id: 'comm.f3' },
+    { id: 'comm.f4' },
+    { id: 'comm.f5' }
+  ];
  /* PROMPT 27: benefit komunitas memakai struktur centang-lingkaran yang
     SAMA dengan bagian benefit Index (.feature-strip/.feature-checklist),
     warna ikon mengikuti identitas halaman lewat CSS tema komunitas. */
@@ -1230,8 +1918,10 @@ function communityPage(which) {
   <h1 class="tob-ed-hero-head">${heroHead}</h1>
   <p class="hero-subtitle tob-ed-hero-sub">${heroSub}</p>
   <div class="hero-actions">
-   <a class="pill pill-${tone}" href="partnership.html">${ctaJoinTxt}</a>
-   <a class="pill secondary" href="events.html">${ctaAgendaTxt}</a>
+  <a class="pill pill-${tone} tob-ed-cta"
+    href="#joinModal"
+    data-join-community>${ctaJoinTxt}</a>
+   <a class="pill secondary" href="#community-schedule">${ctaAgendaTxt}</a>
   </div>
  </div>
  <div class="comm-photo comm-logo-stage tob-ed-logo-stage">
@@ -1267,7 +1957,7 @@ function communityPage(which) {
 </section>
 
 <!-- ============ SCHEDULE: compact event preview dari data asli ============ -->
-<section class="section-wrap tob-ed-schedule">
+<section id="community-schedule" class="section-wrap tob-ed-schedule">
  <div class="section-heading">
   <div>
    <p class="eyebrow accent-${tone}">${women
@@ -1326,7 +2016,7 @@ ${women ? `<section class="section-wrap tob-ed-pricing">
   <p class="tob-ed-closing-sub">${women
    ? (currentLang === 'en'? 'Come join us on the court.' : 'Yuk, gabung dan main bareng Tobaladies.')
    : (currentLang === 'en'? 'Come join us on the court.' : 'Yuk, gabung dan main bareng Tobadeli.')}</p>
-  <a class="pill pill-${tone} tob-ed-cta" href="partnership.html">${women
+  <a class="pill pill-${tone} tob-ed-cta" href="#joinModal" data-join-community>${women
    ? (currentLang === 'en'? 'JOIN TOBALADIES' : 'GABUNG TOBALADIES')
    : (currentLang === 'en'? 'JOIN TOBADELI' : 'GABUNG TOBADELI')}</a>
  </div>
@@ -1350,10 +2040,14 @@ ${women ? `<section class="section-wrap tob-ed-pricing">
  var built = false;   /* host yang sudah terisi (Prompt 9/13: rebuild aman
     setelah re-render bahasa membangun ulang DOM) */
 
- function buildMarquee(host, photos){
+ function buildMarquee(host, photos, opts){
+  opts = opts || {};
   /* Prompt 12 fix: host BARU setelah re-render bahasa harus bisa dibangun
      ulang; tolak hanya bila host yang sama sudah terisi (cegah duplikat). */
-  if (host.dataset.cmqBuilt) return;
+  /* FIX SWR: tolak hanya bila host sama DAN bukan pembaruan data (replace).
+     Sebelumnya data-cmq-built membuat buildMarquee menolak SEMUA pembaruan -
+     data API terbaru tak pernah mengganti marquee cache yang sudah tampil. */
+  if (host.dataset.cmqBuilt && !opts.replace) return;
   host.dataset.cmqBuilt = '1';
 
   /* PROMPT 23: tinggi bervariasi sedikit tapi baseline bawah konsisten
@@ -1361,63 +2055,117 @@ ${women ? `<section class="section-wrap tob-ed-pricing">
   var AMP = [1, .94, 1.06, .97, 1.03, .92, 1.05, .96];
   var seq = photos.map(function (p, i) {
    var h = AMP[i % AMP.length];
-   return '<figure class="cmq-item" style="--cmq-h:' + h.toFixed(2) + '">' +
-    '<img src="' + p.url + '" alt="' + (p.alt || 'Foto pemain TOBA') + '" loading="lazy" decoding="async" draggable="false">' +
+   return '<figure class="cmq-item" style="--cmq-h:' + h.toFixed(2) + '" data-cmq-key="' +
+    String(p.id || p.url || i) + '">' +
+    '<img src="' + p.url + '" alt="' + (p.alt || 'Foto pemain TOBA') + '" decoding="async" draggable="false">' +
     '</figure>';
   }).join('');
 
   var inner = host.querySelector('.cmq-inner');
   inner.innerHTML = seq + seq;   /* duplicated track = seamless loop */
 
-  inner.querySelectorAll('.cmq-item img').forEach(function (im) {
-   im.addEventListener('error', function () {
-    var fig = im.closest('.cmq-item');
-    if (fig) fig.style.display = 'none';
-   }, { once: true });
+  /* FIX C: loading="lazy" dihapus dari track bergerak - di beberapa browser
+     foto dalam track translateX tidak pernah dianggap "viewport" sehingga
+     tak dimuat. Foto pertama di-sekuen EAGER (prioritas: yang segera
+     terlihat), sisanya async biasa - tetap tampil tanpa menunggu semua. */
+  var imgs = inner.querySelectorAll('.cmq-item img');
+  imgs.forEach(function (im, i) {
+   im.loading = i < 1 ? 'eager' : 'async';
   });
 
-  /* re-measure durasi dari lebar seq asli: jumlah foto berubah -> tetap
-     seamless karena animasi translateX(-50%) dari lebar seq pertama. */
-  var track = host.querySelector('.cmq-track');
-  if (track) {
-   var seqW = inner.scrollWidth / 2 || 0;
-   /* Prompt 26: autoplay lambat & elegan (desktop 22 px/s, mobile 16 px/s) */
-   var pxPerSec = window.matchMedia('(max-width: 760px)').matches ? 16 : 22;
-   track.style.setProperty('--cmq-dur', Math.max(30, Math.round(seqW / pxPerSec)) + 's');
-   track.classList.add('cmq-go');
-  }
+  /* FIX C: retry TERBATAS (maks 2x per foto) saat load gagal - jaringan
+     buruk/sementara. Gagal permanen tetap disembunyikan, foto lain tetap
+     tampil (tidak ada retry tanpa batas, tidak ada foto hilang 1x gagal). */
+  imgs.forEach(function (im) {
+   im.addEventListener('error', function () {
+    var tries = Number(im.dataset.retry || 0);
+    if (tries < 2) {
+     im.dataset.retry = String(tries + 1);
+     setTimeout(function () { im.src = im.src; }, 600 + tries * 900);
+     return;
+    }
+    var fig = im.closest('.cmq-item');
+    if (fig) fig.style.display = 'none';
+   });
+  });
 
-  /* PROMPT 9: swipe (mobile) & drag (desktop) pada track tanpa library.
-     Auto-play dijeda saat interaksi, dilanjut halus setelah lepas. */
-  if (track && !track.dataset.dragBound) {
-   track.dataset.dragBound = '1';
-   var down = null;   /* {x, offset} */
-   var getOffset = function () {
-    var m = new DOMMatrixReadOnly(getComputedStyle(track).transform);
-    return m.m41;
+  /* FIX MARQUEE INTERAKSI: satu sumber gerak = JS rAF transform pada track
+     (menggantikan animasi CSS translateX(-50%)). Alasan:
+     - rule CSS :hover mem-pause animasi -> kursor masuk = marquee berhenti;
+     - inline transform drag TERTIMPA nilai animasi (paused pun tetap
+       menahan transform) -> drag desktop tampak tidak berfungsi.
+     Sekarang posisi di-drive satu variabel `mqPos`, di-wrap modulo lebar
+     satu seq (duplicated track tetap seamless), auto berjalan lagi setelah
+     drag/swipe lepas TANPA loncat posisi. Desain/foto tidak berubah. */
+  var track = host.querySelector('.cmq-track');
+  if (track && !track.dataset.mqMotionBound) {
+   track.dataset.mqMotionBound = '1';
+   track.classList.add('cmq-go');   /* penanda aktif (cursor grab dsb) */
+   var seqW = function () { return (inner.scrollWidth / 2) || 1; };
+   var mqPos = 0;                   /* posisi track saat ini (px, <= 0) */
+   var dragging = null;             /* {pointerId, x, startPos, moved, horiz} */
+   var pxPerSec = function () {
+    return window.matchMedia('(max-width: 760px)').matches ? 16 : 22;
    };
+   var wrap = function () {
+    var w = seqW();
+    /* posisi selalu dalam (-w, 0] -> duplicated track tetap mulus */
+    mqPos = ((mqPos % w) - 0) % w;
+    if (mqPos > 0) mqPos -= w;
+   };
+   var apply = function () {
+    wrap();
+    track.style.transform = 'translate3d(' + mqPos.toFixed(2) + 'px,0,0)';
+   };
+   var last = performance.now();
+   var autoPaused = false;
+   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+   var tick = function (now) {
+    if (!document.body.contains(track)) return;   /* host dibangun ulang */
+    var dt = Math.min(64, now - last); last = now;
+    if (!autoPaused && !dragging && !reduced && !document.hidden) {
+     mqPos -= pxPerSec() * dt / 1000;
+    }
+    apply();
+    requestAnimationFrame(tick);
+   };
+   requestAnimationFrame(tick);
+
+   /* ---- pointer drag (mouse) + swipe (touch), satu handler ----
+      touch-action: pan-y (CSS) -> scroll vertikal halaman tetap jalan;
+      drag horizontal hanya aktif setelah gerak dominan horizontal. */
    track.addEventListener('pointerdown', function (e) {
-    down = { x: e.clientX, off: getOffset() };
+    if (dragging) return;
+    dragging = { id: e.pointerId, x: e.clientX, y: e.clientY,
+      start: mqPos, moved: false, horiz: e.pointerType === 'mouse' };
     track.classList.add('cmq-drag');
-    track.style.animationPlayState = 'paused';
+    try { track.setPointerCapture(e.pointerId); } catch (_) {}
+    if (e.pointerType === 'mouse') e.preventDefault();  /* cegah seleksi teks/img */
    });
-   window.addEventListener('pointermove', function (e) {
-    if (!down) return;
-    e.preventDefault();
-    track.style.transform = 'translateX(' + (down.off + (e.clientX - down.x)) + 'px)';
+   track.addEventListener('pointermove', function (e) {
+    if (!dragging || e.pointerId !== dragging.id) return;
+    var dx = e.clientX - dragging.x;
+    var dy = e.clientY - dragging.y;
+    if (!dragging.horiz && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) {
+     dragging.horiz = true;   /* intent horizontal baru di-commit di sini */
+    }
+    if (!dragging.horiz) return;
+    dragging.moved = dragging.moved || Math.abs(dx) > 4;
+    mqPos = dragging.start + dx;
+    apply();
+    if (e.pointerType !== 'mouse' && e.cancelable) e.preventDefault();
    }, { passive: false });
-   window.addEventListener('pointerup', function () {
-    if (!down) return;
-    down = null;
+   var endDrag = function (e) {
+    if (!dragging || (e && e.pointerId !== dragging.id)) return;
+    dragging = null;
     track.classList.remove('cmq-drag');
-    /* snap balik ke garis animasi: offset modulo lebar seq, lalu lanjut */
-    var seqW2 = (inner.scrollWidth / 2) || 1;
-    var cur = getOffset();
-    var snapped = Math.floor(cur / seqW2) * seqW2;
-    track.style.transform = 'translateX(' + snapped + 'px)';
-    requestAnimationFrame(function () { track.style.animationPlayState = ''; });
-   });
+    /* auto-scroll berjalan lagi otomatis dari posisi SEKARANG
+       (tanpa reset ke awal - wrap() menjaga batas loop tetap benar) */
+   };
+   track.addEventListener('pointerup', endDrag);
+   track.addEventListener('pointercancel', endDrag);
    track.addEventListener('dragstart', function (e) { e.preventDefault(); });
+   track.addEventListener('selectstart', function (e) { e.preventDefault(); });
   }
  }
 
@@ -1445,28 +2193,52 @@ ${women ? `<section class="section-wrap tob-ed-pricing">
       Pola stale-while-revalidate: tampilkan cache instan, lalu API terbaru
       menimpa bila berbeda. Cache dibedakan per komunitas. */
   var CMQ_DB = 'tobaCutoutCache.v1';
-  function cmqDbGet(store, cb){
-    try {
-     var rq = indexedDB.open(CMQ_DB, 1);
-     rq.onupgradeneeded = function (e) { e.target.result.createObjectStore(store); };
-     rq.onsuccess = function (e) {
-      try {
-       var tx = e.target.result.transaction(store, 'readonly').objectStore(store).get(store);
-       tx.onsuccess = function(){ cb(tx.result || null); };
-       tx.onerror = function(){ cb(null); };
-      } catch (_) { cb(null); }
-     };
-     rq.onerror = function(){ cb(null); };
-    } catch (_) { cb(null); }
+  /* FIX AUDIT: SATU object store tetap ('cmqPhotos') untuk TOBALADIES &
+     TOBADELI. Sebelumnya nama store = nama komunitas pada DB version 1 yang
+     sama - store hanya dibuat sekali saat DB pertama kali dibuat, sehingga
+     komunitas kedua membuka DB tanpa store-nya -> transaction throw -> cache
+     mati. Sekarang pemisahan data lewat KEY komunitas ('cmq:TOBALADIES' /
+     'cmq:TOBADELI') pada store yang sama, jadi cache keduanya tidak saling
+     menimpa dan selalu tersedia. Semua tahap (open/upgrade/tx/get/put)
+     punya error handling; cache gagal -> cb(null) / no-op, marquee tetap
+     jalan dari API/fallback. */
+  var CMQ_STORE = 'cmqPhotos';
+  function cmqDbOpen(cb){
+    var rq;
+    try { rq = indexedDB.open(CMQ_DB, 1); } catch (_) { cb(null); return; }
+    rq.onupgradeneeded = function (e) {
+     try {
+      var db = e.target.result;
+      if (!db.objectStoreNames.contains(CMQ_STORE)) db.createObjectStore(CMQ_STORE);
+     } catch (_) {}
+    };
+    rq.onsuccess = function (e) { cb(e.target.result); };
+    rq.onerror = function(){ cb(null); };
+    rq.onblocked = function(){ cb(null); };
   }
-  function cmqDbSet(store, val){
-    try {
-     var rq = indexedDB.open(CMQ_DB, 1);
-     rq.onupgradeneeded = function (e) { e.target.result.createObjectStore(store); };
-     rq.onsuccess = function (e) {
-      try { e.target.result.transaction(store, 'readwrite').objectStore(store).put(val, store); } catch (_) {}
-     };
-    } catch (_) {}
+  function cmqDbGet(key, cb){
+    cmqDbOpen(function (db) {
+     if (!db) { cb(null); return; }
+     try {
+      var tx = db.transaction(CMQ_STORE, 'readonly');
+      var rq = tx.objectStore(CMQ_STORE).get(key);
+      rq.onsuccess = function(){ try { db.close(); } catch (_) {} cb(rq.result || null); };
+      rq.onerror = function(){ try { db.close(); } catch (_) {} cb(null); };
+      tx.onerror = function(){ try { db.close(); } catch (_) {} cb(null); };
+     } catch (_) { try { db.close(); } catch (_) {} cb(null); }
+    });
+  }
+  function cmqDbSet(key, val){
+    cmqDbOpen(function (db) {
+     if (!db) return;
+     try {
+      var tx = db.transaction(CMQ_STORE, 'readwrite');
+      tx.objectStore(CMQ_STORE).put(val, key);
+      tx.oncomplete = function(){ try { db.close(); } catch (_) {} };
+      tx.onerror = function(){ try { db.close(); } catch (_) {} };
+      tx.onabort = function(){ try { db.close(); } catch (_) {} };
+     } catch (_) { try { db.close(); } catch (_) {} }
+    });
   }
 
   /* PROMPT 23: fallback ASET CUTOUT LOKAL TERVERIFIKASI dipakai LANGSUNG
@@ -1494,7 +2266,7 @@ ${women ? `<section class="section-wrap tob-ed-pricing">
   });
 
   var apiDone = function (list) {
-   if (!list || !list.length) return;   /* fallback sudah tampil */
+   if (!list || !list.length) return;   /* FIX B6: respons kosong/gagal tidak menghapus foto cache/fallback yang sudah tampil */
    var mine = list.filter(function (p) {
     var c = (p.community || '').toUpperCase();
     if (c !== which && c !== 'BOTH') return false;  /* hanya komunitas ini */
@@ -1503,7 +2275,7 @@ ${women ? `<section class="section-wrap tob-ed-pricing">
     return true;
    });
    if (!mine.length) return;                        /* Sheet belum dikategorikan: fallback tetap */
-   buildMarquee(host, mine);
+   buildMarquee(host, mine, { replace: true });
    /* Prompt 22: simpan hasil valid (sudah difilter) ke cache persisten
       untuk tampilan instan pada kunjungan/refresh berikutnya. */
    cmqDbSet('cmq:' + which, mine);
@@ -1538,7 +2310,7 @@ ${women ? `<section class="section-wrap tob-ed-pricing">
     var c = (p.community || '').toUpperCase();
     return (c === host2.dataset.community || c === 'BOTH') && p.isCutout === true && p.type === 'PLAYER';
    });
-   if (mine.length) buildMarquee(host2, mine);
+   if (mine.length) buildMarquee(host2, mine, { replace: true });
   });
   /* Prompt 12/13: re-render bahasa membangun ulang DOM - host baru belum
      berisi cmqBuilt, jadi rebuild dari data yang sudah ada (tanpa fetch). */
@@ -2138,73 +2910,287 @@ if (document.body.dataset.page === 'events' ||
     document.body.dataset.page === 'tobadeli') {
   loadPublishedEvents();
 }
+/* PROMPT MERCH: katalog produk dari tab Sheets "Merchandise" (bukan statis).
+   Dimuat hanya di halaman merchandise; jika gagal, error UI + retry. */
+if (document.body.dataset.page === 'merchandise') loadMerchProducts();
 /* ---------- P22: keranjang belanja + checkout WhatsApp ----------
  Nomor WA resmi TOBA yang sudah ada di konfigurasi (footer): 6281285704946.
  Tidak ada klaim pembayaran/pesanan - hanya template pesan rapi ke admin. */
 const TOBA_WA = '6281285704946';
-/* TikTok-order log dihapus; keranjang hanya di simpan di localStorage */
-let cart = []; /* {p: product, qty: n, size: 'M'|null} - size/variant beda = item beda */
+
+let cart = []; // { p, qty, color, size }
 const CART_KEY = 'toba.cart.v1';
 const CART_FORM_KEY = 'toba.cart.form';
-const SIZES = ['S','M','L','XL','XXL'];
-const cartTotal = () => cart.reduce((s, l) => s + l.p.price * l.qty, 0);
-const cartCount = () => cart.reduce((s, l) => s + l.qty, 0);
-function saveCart(){ try { localStorage.setItem(CART_KEY, JSON.stringify(cart.map(l => ({ id: l.p.name, qty: l.qty, size: l.size || null })))); } catch(_){} }
-function loadCart(){
- try {
-  const raw = localStorage.getItem(CART_KEY); if (!raw) return;
-  const rows = JSON.parse(raw) || [];
-  cart = rows.map(r => {
-   const p = products.find(x => x.name === r.id);
-   return p ? { p, qty: Math.max(1, Number(r.qty) || 1), size: r.size || null } : null;
-  }).filter(Boolean);
- } catch(_){}
+const SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
+
+
+const getLinePrice = line => {
+  if (
+    line.unitPrice != null &&
+    Number.isFinite(Number(line.unitPrice))
+  ) {
+    return Number(line.unitPrice);
+  }
+
+  const variants = Array.isArray(line.p?.variants)
+    ? line.p.variants
+    : [];
+
+  const variant = variants.find(v =>
+    (v.model || '') === (line.model || '') &&
+    (v.color || '') === (line.color || '') &&
+    (v.size || '') === (line.size || '')
+  );
+
+  return variant?.price != null
+    ? Number(variant.price)
+    : Number(line.p?.price) || 0;
+};
+
+const cartTotal = () =>
+  cart.reduce(
+    (sum, line) => sum + getLinePrice(line) * line.qty,
+    0
+  );
+
+
+
+const cartCount = () =>
+  cart.reduce((sum, line) => sum + line.qty, 0);
+
+
+function saveCart() {
+  try {
+    localStorage.setItem(CART_KEY, JSON.stringify(
+      cart.map(line => ({
+        id: line.p.name,
+        qty: line.qty,
+        model: line.model || '',
+        color: line.color || '',
+        size: line.size || '',
+        unitPrice: getLinePrice(line),
+        imageUrl: line.imageUrl || ''
+      }))
+    ));
+  } catch (_) {}
 }
+
+function loadCart() {
+  try {
+    const raw = localStorage.getItem(CART_KEY);
+    if (!raw) return;
+
+    const rows = JSON.parse(raw) || [];
+
+    cart = rows.map(row => {
+      const p = products.find(item => item.name === row.id);
+      if (!p) return null;
+
+      const variants = Array.isArray(p.variants) ? p.variants : [];
+
+      const model = row.model || '';
+      const color = row.color || '';
+      const size = row.size || '';
+
+      const variant = variants.find(v =>
+        (v.model || '') === model &&
+        (v.color || '') === color &&
+        (v.size || '') === size
+      );
+
+      return {
+        p,
+        qty: Math.max(1, Number(row.qty) || 1),
+        model,
+        color,
+        size,
+        unitPrice: variant?.price != null
+          ? Number(variant.price)
+          : (row.unitPrice != null
+              ? Number(row.unitPrice)
+              : Number(p.price) || 0),
+        imageUrl: variant?.imageUrl || row.imageUrl || p.img || ''
+      };
+    }).filter(Boolean);
+  } catch (_) {
+    cart = [];
+  }
+}
+
+
 loadCart();
-/* FIX HOMEPAGE: keranjang HANYA dirender & aktif di halaman Merchandise -
- homepage tetap pure preview, tidak ada tambah keranjang / indicator. */
-const isMerchPage = () => document.body.dataset.page === 'merchandise';
-function sizeOptions(sel){ return SIZES.map(s => `<option value="${s}"${s === sel? ' selected':''}>${s}</option>`).join(''); }
-function renderCartUI(){
- document.querySelectorAll('#cartCount').forEach(el => el.textContent = cartCount());
- const head = document.getElementById('cartHeadCount');
- if (head) head.textContent = cartCount();
- if (!isMerchPage()) return;
- const body = document.getElementById('cartBody');
- if (!body) return;
- if (!cart.length){
-  body.innerHTML = `<p class="cart-empty">${t('merch.empty')}</p><a class="pill cart-browse" href="merchandise.html">${t('merch.order.cta2')}</a>`;
- } else {
-  body.innerHTML = cart.map((l, i) => `
-  <div class="cart-line">
-   <img class="cart-thumb" src="${l.p.img || ''}" alt="" onerror="this.style.display='none'">
-   <div class="cart-info">
-    <strong>${l.p.name}</strong>
-    <label class="cart-size">${t('merch.cart.size')}
-     <select data-cart-size="${i}">${sizeOptions(l.size)}</select>
-    </label>
-    <span>${money(l.p.price)}</span>
-   </div>
-   <div class="cart-qty">
-    <button type="button" class="cart-step" data-cart-step="-1" data-cart-line="${i}" aria-label="-">&minus;</button>
-    <span>${l.qty}</span>
-    <button type="button" class="cart-step" data-cart-step="1" data-cart-line="${i}" aria-label="+">+</button>
-    <button
-      type="button"
-      class="cart-del"
-      data-cart-del="${i}"
-      aria-label="${t('merch.cart.remove.aria')}"
-    >${t('merch.cart.remove')}</button>
-   </div>
-  </div>`).join('');
-  restoreCartForm(); /* FIX: form harus ikut dirender ulang setiap update -
-  sebelumnya hilang saat qty/ukuran berubah */
- }
- const q = document.getElementById('cartSumQty');
- const tEl = document.getElementById('cartSumTotal');
- if (q) q.textContent = cartCount();
- if (tEl) tEl.textContent = money(cartTotal());
+
+const isMerchPage = () =>
+  document.body.dataset.page === 'merchandise';
+
+function cartVariantOptions(options, selected) {
+  return options.map(value => `
+    <option value="${value}" ${value === selected ? 'selected' : ''}>
+      ${value}
+    </option>
+  `).join('');
 }
+
+function getMerchVariantImage(product, color) {
+  if (!product) return '';
+
+  const images = Array.isArray(product.images)
+    ? product.images
+    : [];
+
+  const mainImage = product.img || images[0] || '';
+
+  if (!color) return mainImage;
+
+  const colorOrder = ['Blue', 'Pink', 'Purple', 'Red'];
+
+  const index = colorOrder.findIndex(
+    c => c.toLowerCase() === String(color).trim().toLowerCase()
+  );
+
+  if (index === -1) return mainImage;
+
+  return images[index] || mainImage;
+}
+
+
+
+function renderCartUI() {
+  document.querySelectorAll('#cartCount').forEach(el => {
+    el.textContent = cartCount();
+  });
+
+  const head = document.getElementById('cartHeadCount');
+  if (head) head.textContent = cartCount();
+
+  if (!isMerchPage()) return;
+
+  const body = document.getElementById('cartBody');
+  if (!body) return;
+
+  const previousScrollTop = body.scrollTop;
+
+  const escapeCart = value => String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+  if (!cart.length) {
+    body.innerHTML = `
+      <div class="cart-empty-state">
+        <p class="cart-empty">${t('merch.empty')}</p>
+        <a class="pill cart-browse" href="merchandise.html">
+          ${t('merch.order.cta2')}
+        </a>
+      </div>
+    `;
+  } else {
+    body.innerHTML = `
+      <div class="cart-items">
+        ${cart.map((line, i) => {
+          const price = getLinePrice(line);
+          const image = line.imageUrl || line.p.img || '';
+
+          const variants = [
+            line.model ? `
+              <div class="cart-variant">
+                <span>Model</span>
+                <strong>${escapeCart(line.model)}</strong>
+              </div>
+            ` : '',
+            line.color ? `
+              <div class="cart-variant">
+                <span>Warna</span>
+                <strong>${escapeCart(line.color)}</strong>
+              </div>
+            ` : '',
+            line.size ? `
+              <div class="cart-variant">
+                <span>Ukuran</span>
+                <strong>${escapeCart(line.size)}</strong>
+              </div>
+            ` : ''
+          ].filter(Boolean).join('');
+
+          return `
+            <article class="cart-line">
+              ${image ? `
+                <img
+                  class="cart-thumb"
+                  src="${escapeCart(image)}"
+                  alt="${escapeCart(line.p.name)}"
+                  loading="lazy"
+                  onerror="this.style.display='none'"
+                >
+              ` : ''}
+
+              <div class="cart-info">
+                <div class="cart-product-heading">
+                  <strong>${escapeCart(line.p.name)}</strong>
+                  <span class="cart-item-price">
+                    ${money(price)}
+                  </span>
+                </div>
+
+                <div class="cart-variants">
+                  ${variants || '<span>Varian standar</span>'}
+                </div>
+
+                <div class="cart-item-actions">
+                  <div class="cart-qty">
+                    <button
+                      type="button"
+                      class="cart-step"
+                      data-cart-step="-1"
+                      data-cart-line="${i}"
+                      aria-label="Kurangi jumlah"
+                    >−</button>
+
+                    <span>${line.qty}</span>
+
+                    <button
+                      type="button"
+                      class="cart-step"
+                      data-cart-step="1"
+                      data-cart-line="${i}"
+                      aria-label="Tambah jumlah"
+                    >+</button>
+                  </div>
+
+                  <button
+                    type="button"
+                    class="cart-del"
+                    data-cart-del="${i}"
+                  >Hapus</button>
+                </div>
+
+                <div class="cart-line-subtotal">
+                  Subtotal
+                  <strong>${money(price * line.qty)}</strong>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('')}
+      </div>
+    `;
+
+    restoreCartForm();
+  }
+
+  const q = document.getElementById('cartSumQty');
+  const total = document.getElementById('cartSumTotal');
+
+  if (q) q.textContent = cartCount();
+  if (total) total.textContent = money(cartTotal());
+
+  requestAnimationFrame(() => {
+  body.scrollTop = previousScrollTop;
+});
+}
+
 function restoreCartForm(){
  const body = document.getElementById('cartBody');
  if (!body) return;
@@ -2227,8 +3213,23 @@ function restoreCartForm(){
  body.appendChild(el);
 }
 function buildOrderMsg(data){
- const lines = cart.map((l, i) =>
-  `${i + 1}. ${l.p.name}\n   ${t('merch.cart.size')}: ${l.size || '-'}\n   ${t('merch.msg.qty')}: ${l.qty}\n   ${t('merch.msg.price')}: ${money(l.p.price)}\n   ${t('merch.msg.sub')}: ${money(l.p.price * l.qty)}`).join('\n');
+ 
+
+const lines = cart.map((line, i) => {
+  const price = getLinePrice(line);
+
+  return `
+${i + 1}. ${line.p.name}
+   Model: ${line.model || '-'}
+   Warna: ${line.color || '-'}
+   Ukuran: ${line.size || '-'}
+   Jumlah: ${line.qty}
+   Harga: ${money(price)}
+   Subtotal: ${money(price * line.qty)}
+`;
+}).join('\n');
+
+
  return `${t('merch.cart.tpl.title')}
 \n${t('merch.cart.tpl.customer')}
 ${t('merch.cart.name')}: ${data.name}
@@ -2355,6 +3356,12 @@ function closeCart(){
  if (fb) fb.hidden = true;
 }
 document.addEventListener('click', e => {
+  const detailButton = e.target.closest('[data-product-detail]');
+  if (detailButton && isMerchPage()) {
+    e.preventDefault();
+    openMerchProductDetail(detailButton.dataset.productDetail);
+    return;
+  }
   const cartToggle = e.target.closest('#toggleCart');
 
   if (cartToggle) {
@@ -2378,9 +3385,7 @@ document.addEventListener('click', e => {
  if (step) { const i = Number(step.dataset.cartLine); const l = cart[i]; l.qty += Number(step.dataset.cartStep); if (l.qty <= 0) cart.splice(i, 1); saveCart(); renderCartUI(); }
  const del = e.target.closest('[data-cart-del]');
  if (del) { cart.splice(Number(del.dataset.cartDel), 1); saveCart(); renderCartUI(); }
- const sizeSel = e.target.closest('[data-cart-size]');
- if (sizeSel){ cart[Number(sizeSel.dataset.cartSize)].size = sizeSel.value; saveCart(); }
- /* modal close / backdrop click */
+/* modal close / backdrop click */
  if (e.target.closest('#cartClose')) closeCart();
  const overlay = e.target.id === 'cartOverlay';
  if (overlay) closeCart();
@@ -2401,10 +3406,48 @@ document.addEventListener('click', e => {
    else { const mm = document.getElementById('joinModal'); if (mm) { mm.hidden = false; document.body.style.overflow = 'hidden'; if (mm.querySelector('input')) mm.querySelector('input').focus(); } }
  }
 });
+
+
+document.addEventListener('change', e => {
+  const colorSelect = e.target.closest('[data-cart-color]');
+  const sizeSelect = e.target.closest('[data-cart-size]');
+
+  if (colorSelect) {
+    const line = cart[Number(colorSelect.dataset.cartColor)];
+    if (!line) return;
+
+    line.color = colorSelect.value;
+    saveCart();
+
+    const cartLine = colorSelect.closest('.cart-line');
+    const thumbnail = cartLine?.querySelector('.cart-thumb');
+
+    if (thumbnail) {
+      thumbnail.src = getMerchVariantImage(line.p, line.color);
+    }
+  }
+
+  if (sizeSelect) {
+    const line = cart[Number(sizeSelect.dataset.cartSize)];
+    if (!line) return;
+    line.size = sizeSelect.value;
+    saveCart();
+  }
+});
+
+
 document.getElementById('checkoutWA')?.addEventListener('click', () => {
  if (!cart.length) { toast(t('merch.empty')); return; }
- const lines = cart.map((l, i) =>
- `${i + 1}. ${l.p.name}\n ${t('merch.msg.qty')}: ${l.qty}\n ${t('merch.msg.price')}: ${money(l.p.price)}\n ${t('merch.msg.sub')}: ${money(l.p.price * l.qty)}`).join('\n');
+ 
+const lines = cart.map((line, i) =>
+  `${i + 1}. ${line.p.name}\n` +
+  `Warna: ${line.color || '-'}\n` +
+  `Ukuran: ${line.size || '-'}\n` +
+  `Jumlah: ${line.qty}\n` +
+  `Harga: ${money(getLinePrice(line))}\n` +
+  `Subtotal: ${money(getLinePrice(line) * line.qty)}`
+).join('\n\n');
+
  const msg = `${t('merch.msg.hello')}\n\n${t('merch.msg.detail')}:\n${lines}\n\n${t('merch.msg.total')}: ${money(cartTotal())}\n\n${t('merch.msg.confirm')} ${t('merch.msg.thanks')}!`;
  window.open('https://wa.me/' + TOBA_WA + '?text=' + encodeURIComponent(msg), '_blank', 'noopener');
  toast(t('merch.wa.open'));
@@ -2571,7 +3614,7 @@ function initFaq() {
 }
 
 /* ---------- language re-render (preserved) ---------- */
-document.addEventListener('toba:langchange', () => { if (page === 'game') return; appEl.innerHTML = (renderers[page] || home)(); if (page === 'merchandise') {renderCartUI();}document.querySelector(`[data-nav="${page}"]`)?.classList.add('active'); if (page === 'gallery') { galleryState === 'ok'? renderGalleryUI() : loadGallery(); } setFilterButtons(); initReveal(); initStorySteps(); initParallax(); initKinetic(); initPointerScene(); initMerchTilt(); initFaq(); window.__cineReset && window.__cineReset(); window.__starsReset && window.__starsReset(); });
+document.addEventListener('toba:langchange', () => { if (page === 'game') return; appEl.innerHTML = (renderers[page] || home)(); if (page === 'merchandise') { if (merchApiState === 'ok') renderMerchGrid(); else if (merchApiState === 'error') merchErrorUI(); else loadMerchProducts(); renderCartUI(); } document.querySelector(`[data-nav="${page}"]`)?.classList.add('active'); if (page === 'gallery') { galleryState === 'ok'? renderGalleryUI() : loadGallery(); } setFilterButtons(); initReveal(); initStorySteps(); initParallax(); initKinetic(); initPointerScene(); initMerchTilt(); initFaq(); window.__cineReset && window.__cineReset(); window.__starsReset && window.__starsReset(); });
 
 /* ---------- reveal system (preserved + clip reveal for images) ----------
    Prompt 16/17 FIX: elemen .img-reveal punya clip-path inset(0 0 100% 0) =
@@ -4183,16 +5226,46 @@ setInterval(() => {
  const im = lbEl.querySelector('img');
  const src = list[Number(lbEl.dataset.current)].src;
  im.style.opacity = '0';
- im.onload = () => { im.style.opacity = '1'; };
+  im.onload = () => {
+    im.style.opacity = '1';
+    requestAnimationFrame(positionCineLightboxArrows);
+  };
  im.src = src;
  im.alt = list[Number(lbEl.dataset.current)].alt || 'TOBA community basketball photo';
  }
+
+ function positionCineLightboxArrows() {
+  if (!lbEl || !window.matchMedia('(pointer: fine)').matches) return;
+
+  const img = lbEl.querySelector('figure img');
+  const figure = lbEl.querySelector('figure');
+  const prev = lbEl.querySelector('.cine-lb-prev');
+  const next = lbEl.querySelector('.cine-lb-next');
+
+  if (!img || !figure || !prev || !next || !img.complete) return;
+
+  const photo = img.getBoundingClientRect();
+  const overlay = lbEl.getBoundingClientRect();
+  const gap = 14;
+
+  const left = Math.max(8, photo.left - overlay.left - prev.offsetWidth - gap);
+  const right = Math.max(8, overlay.right - photo.right - next.offsetWidth - gap);
+
+  prev.style.left = `${left}px`;
+  next.style.right = `${right}px`;
+}
+
+window.addEventListener('resize', () => {
+  requestAnimationFrame(positionCineLightboxArrows);
+});
+
  function stepCineLightbox(d){ if (lbEl) showCineImage(cineImgs(), Number(lbEl.dataset.current) + d); }
  function closeCineLightbox(){
  if (lbEl) lbEl.classList.remove('open');
  document.body.style.overflow = '';
  }
 
+ 
  /* ---------- INIT (idempotent, dipanggil juga saat re-render bahasa) ---------- */
  function init(){
  makeTracks(); trackSections(); bindIO(); bindReveal(); startRevolving(); bindDragAndPreview(); initReviewsApi();
@@ -4488,7 +5561,16 @@ const apply = () => {
  /* Prompt 39 (kontak): lebih dulu GUARD lokasi/jadwal supaya pertanyaan
  "Latihan TOBA di mana?" tidak terdeteksi sebagai kontak (kata "di mana"
  memang bisa muncul bersama "hubungi/kontak" di pertanyaan lain). */
- if (/(latihan|lapangan|lokasi|alamat|dimana|di mana|dmna|jadwal|kapan|schedule)/i.test(q)) return null;
+ /* FIX ROOT CAUSE "cara menuju Brickhouse The East?": guard lokasi/arah
+ diperluas ke semua variasi pertanyaan petunjuk arah (menuju, arah,
+ petunjuk, maps, venue, brickhouse, where, get to, directions). Tanpa ini
+ pertanyaan lokasi lolos guard dan jatuh ke catch-all 'all' di bawah,
+ yang menampilkan daftar kontak Instagram/WA. */
+ if (/(latihan|lapangan|lokasi|alamat|dimana|di mana|dmna|jadwal|kapan|schedule|menuju|arah|petunjuk|maps|map\b|venue|brickhouse|duren sawit|tempat|arah ke|get to|getting to|how do i get|how can i get|directions?|where)/i.test(q)) return null;
+ /* PROMPT 33 FIX: pertanyaan permainan (pantun/teka-teki/joke) BUKAN kontak -
+    sebelumnya baris broad "/(kontak|hubungi|contact|reach|touch)/" + default
+    'all' menelan "Pantun yuk!" dan "Main teka-teki!" sebagai kontak. */
+ if (/(pantun|teka[- ]?teki|tebak|joke|poem|rhyme|riddle)/i.test(q)) return null;
  /* INTENT KONTAK UMUM: "menghubungi tim TOBA", "cara kontak TOBA",
  "ngobrol sama admin", "contact the TOBA team", "reach the admin",
  "cara chat admin" - pertanyaan luas -> tampilkan SEMUA opsi resmi. */
@@ -4503,7 +5585,11 @@ const apply = () => {
  /* Sisanya "kontak/hubungi admin" tanpa nomor/kata WA -> semua opsi. */
  if (/(instagram|\big\b|\bdm\b|ig-nya|dm-nya)/i.test(q)) return 'ig';
  if (/(email|mail)/i.test(q)) return 'email';
- return 'all';
+ /* FIX ROOT CAUSE: tidak ada lagi catch-all 'all'. Kalau pesan tidak
+ menyebut kontak sama sekali (contoh: "cara menuju Brickhouse The East?"),
+ BUKAN pertanyaan kontak -> kembalikan null supaya persona engine yang
+ mengklasifikasi intent yang benar (LOCATION/SCHEDULE/JOIN/dll). */
+ return null;
  }
  function contactAnswer(q){
  const kind = detectContactIntent(q);
@@ -4587,6 +5673,12 @@ const apply = () => {
  let lastTopic = null; /* index FAQ 1-7 yang terakhir dijawab */
  function tobiReply(msg){
  const q = msg.toLowerCase().trim();
+ /* FIX CONTEXT SWITCH: pesan BARI yang jelas topiknya (lokasi/arah,
+ jadwal, kontak, join) TIDAK BOLEH dipaksa memakai topik FAQ lama.
+ Konteks lastTopic hanya boleh dipakai untuk pesan ambigu/pendek
+ ("iya", "tempat itu", "jadwalnya") yang memang merujuk konteks. */
+ const NEW_TOPIC = /(lokasi|dimana|di ?mana|alamat|venue|brickhouse|maps|menuju|arah|petunjuk|direction|get to|where|kontak|hubungi|contact|instagram|whatsapp|email|jadwal|kapan|schedule|biaya|berapa|price|cost|daftar|gabung|join|merch|galeri|gallery|foto|partnership|kolaborasi)/i;
+ if (NEW_TOPIC.test(q)) { lastTopic = null; faqPendingQuestion = null; }
  /* FAQ knowledge base dulu - pertanyaan FAQ harus dijawab, bukan diarahkan */
  let hit = tobiAnswer(q);
  /* Prompt 20: NAVIGASI eksplisit saja - keyword FAQ umum tidak lagi
@@ -4603,7 +5695,7 @@ const apply = () => {
  /* konteks: pertanyaan lanjutan yang pendek/tidak jelas? pakai topik terakhir.
  Jawaban SANGAT pendek (iya/belum/mau/nggak/boleh) juga diarahkan ke
  topik FAQ terakhir supaya percakapan tetap nyambung. */
- if (!hit && lastTopic && q.split(/\s+/).length <= 4) {
+ if (!hit && NEW_TOPIC.test(q) === false && lastTopic && q.split(/\s+/).length <= 4) {
  const shortAck = /^(iya|iyah|yeah|yes|belum|nggak|gak|tidak|mau|boleh|oke|ok|sip)[\s!.]*$/i.test(q);
  if (!shortAck || faqPendingQuestion === lastTopic) {
  hit = { answer: t('faq.chat.a' + lastTopic), qKey: 'faq.chat.q' + lastTopic };
@@ -4758,33 +5850,34 @@ const apply = () => {
  /* Layout respons (readability): teks panjang dari TOBI dipecah menjadi
  paragraf pendek & bullet list ringan - tanpa kartu bersarang, tanpa ikon.
  - Baris kosong  = pemisah paragraf
- - Baris "- ..." / "• ..." = item bullet
- - "**teks**"     = penekanan tipografis ringan (strong) */
+ - "**teks**"     = penekanan tipografis ringan (strong)
+ PROMPT 1/2: pemisah dekoratif (bullet "-" di awal baris) tidak lagi
+ dirender sebagai list - semua baris jadi paragraf/line break. */
  function renderRich(node, raw){
   const lines = String(raw).split(/\r?\n/);
-  let para = null, list = null, buf = [];
+  let buf = [];
+  let para = null;
+  /* label kelompok = baris pendek ALL-CAPS/diakhiri ':', atau nama venue
+     2-3 kata Title Case tanpa tanda baca akhir - diberi spacing lega. */
+  const isGroupLabel = s =>
+   (/^[A-Z0-9 &.']{3,24}$/.test(s) && s === s.toUpperCase()) ||
+   (/^[A-Z][\w&.' -]{2,38}:$/.test(s)) ||
+   (s.split(/\s+/).length <= 3 && /^["A-Z]/.test(s) && !/[.!?]$/.test(s) && s.length <= 30);
   const flushPara = () => {
    if (!buf.length) return;
+   const isGrp = buf.length === 1 && isGroupLabel(buf[0]);
    para = document.createElement('p');
-   para.innerHTML = buf.map(esc).join(' ')
+   if (isGrp) para.className = 'tobi-grp';
+   para.innerHTML = buf.map(esc).join('<br>')
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
    node.appendChild(para); buf = []; para = null;
   };
-  const flushList = () => { if (list) { node.appendChild(list); list = null; } };
   lines.forEach(line => {
    const t = line.trim();
-   if (!t) { flushPara(); flushList(); return; }
-   const m = t.match(/^[-•]\s+(.*)$/);
-   if (m) {
-    flushPara();
-    if (!list) { list = document.createElement('ul'); list.className = 'tobi-list'; }
-    const li = document.createElement('li');
-    li.innerHTML = esc(m[1]).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-    list.appendChild(li); return;
-   }
-   flushList(); buf.push(t);
+   if (!t) { flushPara(); return; }
+   buf.push(t);
   });
-  flushPara(); flushList();
+  flushPara();
  }
  function addMsg(text, who){
  const el = document.createElement('div');
@@ -4814,7 +5907,7 @@ const apply = () => {
  /* CORRECTION: label link tidak selalu "Buka di Google Maps" - link IG/WA/email
  diberi label netral "Buka Link" supaya tidak menyesatkan. */
  const isMaps = /google\.com\/maps|maps\.google/i.test(part);
- a.textContent = isMaps ? 'Buka di Google Maps' : 'Buka Link';
+ a.textContent = isMaps ? (document.documentElement.lang === 'en' ? 'View on Google Maps' : 'Lihat di Google Maps') : 'Buka Link';
  a.className = isMaps ? 'tobi-maps-link' : 'tobi-page-link';
  frag.appendChild(a);
  } else if (part) frag.appendChild(document.createTextNode(part));
@@ -4855,6 +5948,10 @@ const apply = () => {
  /* Task 7: kontak & sosmed TOBI (Instagram / WhatsApp / Email) - diproses
  SEBELUM persona engine supaya pertanyaan kontak tidak tertangkap
  oleh persona/small talk. */
+ /* 0) KONTAK TOBI (Task 7): diproses SEBELUM persona engine - tetap, tapi
+ sekarang hanya KETIKA pesannya benar-benar tanya kontak (detectContactIntent
+ tidak lagi punya catch-all 'all'). Ini akar perbaikan "Bagaimana cara
+ menuju Brickhouse The East?" - pesan lokasi tidak lagi ditangkap kontak. */
  const contact = contactAnswer(msg);
  if (contact) {
  const elC = addMsg(contact.answer, 'bot');
@@ -4941,10 +6038,12 @@ const apply = () => {
  } else if (pIntent === 'difference') {
  /* PROMPT 18: dua CTA - Tobaladies & Tobadeli, bukan satu halaman saja */
  const bub = elP.querySelector('.tobi-bubble');
- [['tobaladies.html', en? 'EXPLORE TOBALADIES' : 'LIHAT TOBALADIES'], ['tobadeli.html', en? 'EXPLORE TOBADELI' : 'LIHAT TOBADELI']].forEach(([u, lb]) => {
+ bub.appendChild(document.createElement('br'));
+ [['tobaladies.html', en? 'EXPLORE TOBALADIES' : 'LIHAT TOBALADIES'], ['tobadeli.html', en? 'EXPLORE TOBADELI' : 'LIHAT TOBADELI']].forEach(([u, lb], i) => {
+ if (i) bub.appendChild(document.createElement('br'));
  const a2 = document.createElement('a');
  a2.href = u; a2.className = 'tobi-page-link'; a2.textContent = lb;
- bub.appendChild(document.createElement('br')); bub.appendChild(a2);
+ bub.appendChild(a2);
  });
  renderChips();
  return;
@@ -5199,6 +6298,9 @@ const apply = () => {
     boleh ikut komunitas ini?" sebelumnya lolos guard dan ditelan intent
     small-talk 'interestJoin' (jawaban salah sasaran). Kata siapa/boleh/
     komunitas/pengalaman/experience wajib dijawab persona eligibility. */
+ /* PROMPT 33: pantun/teka-teki/riddle BUKAN FAQ - jangan ditelan FAQ_LIKE,
+    serahkan ke persona engine (wantsGame) lewat detectIntent = null. */
+ const GAME_LIKE = /(pantun|teka[- ]?teki|tebak[- ]?tebakan|riddle|poem|rhyme|quiz)/i;
  const FAQ_LIKE = /(jadwal|kapan|dimana|di mana|lokasi|alamat|venue|biaya|harga|berapa|daftar|gabung|merch|merchandise|jersey|foto|dokumentasi|galeri|gallery|partnership|sponsor|kolaborasi|kerja sama|pemain baru|pemula|tournament|turnamen|event|kegiatan|schedule|where|price|cost|membership|member|photo|siapa|boleh (ikut|gabung|bergabung|jadi)|komunitas ini|komunitasnya|yang boleh|who can|welcome|experience|bergabung)/i;
  const INTENTS = [
  { id: 'greet', re: /^(halo|hallo|hai|hei|hi|hello|hey|woi|^p$|pagi|siang|sore|malam|good\s?(morning|afternoon|evening))\b/i },
@@ -5227,7 +6329,7 @@ const apply = () => {
  /* PROMPT 19 FIX: SEMUA intent small talk diguard FAQ_LIKE - pertanyaan
  informatif TOBA (join/event/lokasi/biaya/galeri/partnership) tidak boleh
  dijawab template obrolan santai; serahkan ke persona engine. */
- if (FAQ_LIKE.test(msg)) return null;
+ if (FAQ_LIKE.test(msg) &&!GAME_LIKE.test(msg)) return null;
  return it.id;
  }
  }
@@ -5486,7 +6588,13 @@ const apply = () => {
  [/\bnih\b/gi,'ini'],[/\btuh\b/gi,'itu'],[/\bnhi\b/gi,'ini'],
  [/\bmsh\b/gi,'masih'],[/\bjd\b/gi,'jadwal'],[/\bjdl\b/gi,'jadwal'],
  [/\bbyr\b/gi,'bayar'],[/\bbya\b/gi,'biaya'],
- [/\bkolaborasi\b/gi,'kolaborasi'],[/\bpartnership\b/gi,'partnership']
+ [/\bkolaborasi\b/gi,'kolaborasi'],[/\bpartnership\b/gi,'partnership'],
+ /* FIX LOCATION ROUTING: bentuk pertanyaan arah/lokasi harus dinormalisasi
+    agar tidak tersangkut matchers JOIN atau CONTACT yang lain. */
+ [/\bmenuju\b/gi,'ke'],[/\bpetunjuk arah\b/gi,'arah'],
+ [/\bgimana caranya\b/gi,'gimana'],[/\bbagaimana caranya\b/gi,'gimana'],
+ [/\bbagaimana\b/gi,'gimana'],[/\bbagaimanakah\b/gi,'gimana'],
+ [/\bgmn caranya\b/gi,'gimana'],[/\bgimana cara\b/gi,'gimana']
  ];
  const TEAM_FIX = [
  [/tobadel[il1]y?\b/gi,'tobadeli'],[/tobadli\b/gi,'tobadeli'],[/tobadely\b/gi,'tobadeli'],
@@ -5517,7 +6625,7 @@ const apply = () => {
  { id:'aboutAdmin',re:/^(kamu admin|kamu adminnya|admin ya|ini bot ya|kamu manusia|kamu asisten|adminnya)[\s?!.]*$/i },
  { id:'aboutAdmin',re:/(bisa dihubungin admin|kasih kontak admin|kontak admin|hubungin ke admin)/i },
  { id:'aboutToba', re:/(informasi mengenai|bertanya mengenai|tentang kegiatan|kegiatan toba|tentang komunitas|informasi.*(toba|komunitas))/i, need:/(toba|komunitas|kegiatan)/i },
- { id:'aboutToba', re:/^(toba itu apa|toba apa|apa itu toba|toba itu komunitas apa|kenalan sama toba|ceritain toba|toba community itu|komunitas toba itu apa)/i },
+ { id:'aboutToba', re:/^(toba itu apa|toba apa|apa itu toba|toba itu komunitas apa|kenalan sama toba|ceritain toba|toba community itu|komunitas toba itu apa|toba komunitas apa|apa itu toba community|ceritakan tentang toba|what('s| is) toba( community)?|tell me about toba)/i },
  { id:'aboutToba', re:/^(apa|apaan) (itu )?toba[\s?!.]*$/i },
  /* quick reply "Mau kenalan sama TOBA!" ? pengenalan komunitas, BUKAN ngobrol santai */
  { id:'aboutToba', re:/(mau kenalan sama toba|kenalan sama toba|mau kenal toba|mau kenalan sama komunitas)/i },
@@ -5592,7 +6700,12 @@ const apply = () => {
  parkiran?" tidak tertangkap sebagai pertanyaan lokasi. Dibedakan dari
  fasilitas yang DIBERIKAN TOBA ke peserta (air minum, dokumentasi). */
  { id:'venueFacility', re:/(fasilitas|kamar mandi|toilet|ruang ganti|ganti baju|tempat duduk|penonton|tribun|parkiran|parkir|tempat tunggu|musholla|mushola|mesjid|masjid|shower|kantin|canteen|indoor|outdoor|kondisi lapangan|lapangannya|lapangan)/i, need:/(ada nggak|ada gak|ada tidak|ada saja|apa saja|fasilitas|kamar mandi|toilet|ruang ganti|ganti baju|tempat duduk|penonton|tribun|parkiran|parkir|tempat tunggu|musholla|mushola|mesjid|masjid|shower|kantin|canteen|indoor|outdoor|lapangan)/i },
- { id:'location', re:/(lokasi|dimana|di ?mana|alamat|venue|tempat main|tempat latihan|tempatnya|brickhouse|duren sawit|maps|link maps|kirim maps)/i },
+ /* FIX LOCATION ROUTING: 'menuju', 'arah', 'petunjuk arah', 'cara ke',
+ 'get to', 'directions' ditambahkan. Tanpa ini "Bagaimana cara menuju
+ Brickhouse The East?" tidak match LOCATION dan jatuh ke intent lain
+ (sebelumnya tertangkap catch-all CONTACT). 'sana|situ|itu' untuk
+ referensi konteks ("tempat itu", "lokasi yang tadi"). */
+ { id:'location', re:/(lokasi|dimana|di ?mana|alamat|venue|tempat main|tempat latihan|tempatnya|tempat itu|tempat itu saja|brickhouse|duren sawit|maps|link maps|kirim maps|menuju|menuju ke|arah ke|arahnya|petunjuk|cara ke|cara menuju|get to|getting to|how (do|can) i get|directions?|where is|where's|share the (google )?maps)/i },
  { id:'membership',re:/(harus jadi member|harus member|jadi member dulu|wajib member|keanggotaan|membership)/i },
 
  /* 10. BEGINNER SUPPORT */
@@ -5670,7 +6783,7 @@ const apply = () => {
  ] }
  ],
  aboutToba: [
- 'TOBA itu Tongkrongan Basket - komunitas basket di Jakarta Timur. Tempat ketemu teman main baru, latihan, dan ikut kegiatan bareng. Kita punya Tobaladies dan Tobadeli. Mau aku ceritain kegiatan kita?',
+ 'TOBA itu komunitas basket di Jakarta Timur. Tempat ketemu teman main baru, latihan, dan ikut kegiatan bareng. Kita punya Tobaladies dan Tobadeli. Mau aku ceritain kegiatan kita?',
  'TOBA itu komunitas basket di Jakarta Timur! Tempat cari teman main, latihan, dan ikut kegiatan bareng.',
  'TOBA itu tongkrongan basket di Duren Sawit sekitarnya. Ada dua kelompok, ' + LADIES + ' dan ' + DELI + '.',
  'Komunitas basket Jakarta Timur! Kegiatannya dari Weekly Fun Game sampai latihan skill rutin.',
@@ -5918,9 +7031,9 @@ const apply = () => {
  'Info batas usia nggak tersedia di data aku. Tanya admin TOBA langsung ya.'
  ],
  venueCompareSame: [
- 'Iya, berdasarkan jadwal kegiatan yang tersedia, Tobaladies dan Tobadeli sama-sama menggunakan Brickhouse The East, Duren Sawit, Jakarta Timur sebagai lokasi kegiatan.\nBedanya, jadwal dan kegiatan masing-masing komunitas berbeda - Tobaladies main ' + HARI_LADIES + ' sore, Tobadeli main ' + HARI_DELI + ' malam.',
+ 'Iya! Tobaladies dan Tobadeli sama-sama pakai venue ini:\n\n**Brickhouse The East**\nDuren Sawit, Jakarta Timur.\n\nJadwal latihan:\n\nTOBALADIES\nSabtu\n' + JAM_LADIES + '\n\nTOBADELI\nKamis\n' + JAM_DELI,
  { _formal: [
- 'Ya. Berdasarkan data jadwal yang tersedia, Tobaladies dan Tobadeli menggunakan venue yang sama, yaitu Brickhouse The East, Duren Sawit, Jakarta Timur. Namun jadwal kegiatan keduanya berbeda: Tobaladies ' + HARI_LADIES + ' pukul ' + JAM_LADIES + ' dan Tobadeli ' + HARI_DELI + ' pukul ' + JAM_DELI + '.'
+ 'Iya. Tobaladies dan Tobadeli menggunakan venue yang sama:\n\n**Brickhouse The East**\nDuren Sawit, Jakarta Timur.\n\nJadwal latihan:\n\n**TOBALADIES**\nSabtu\n' + JAM_LADIES + '\n\n**TOBADELI**\nKamis\n' + JAM_DELI
  ] }
  ],
  venueCompareDiff: [
@@ -5930,10 +7043,10 @@ const apply = () => {
  'Aku belum punya data venue lengkap untuk kedua komunitas, jadi nggak bisa mastiin apakah mereka latihan di tempat yang sama. Venue yang terkonfirmasi dari jadwal: Brickhouse The East, Duren Sawit, Jakarta Timur.'
  ],
  schedCompare: [
- 'Jadwalnya: Tobaladies tiap ' + HARI_LADIES + ' sore (' + JAM_LADIES + '), sedangkan Tobadeli tiap ' + HARI_DELI + ' malam (' + JAM_DELI + '). Venue sama, hari berbeda.'
+ 'Jadwal latihan:\n\n**TOBALADIES**\n' + HARI_LADIES + '\n' + JAM_LADIES + '\n\n**TOBADELI**\n' + HARI_DELI + '\n' + JAM_DELI + '\n\nVenue sama, hari berbeda.'
  ],
  activitiesCompare: [
- 'Kegiatan masing-masing komunitas:\n• ' + LADIES + ': Weekly Fun Game tiap ' + HARI_LADIES + ' sore, plus event komunitas\n• ' + DELI + ': Weekly Fun Game tiap ' + HARI_DELI + ' malam, plus event komunitas\nDetail dan pendaftaran ada di halaman Events.'
+ 'Kegiatan masing-masing komunitas:\n\n' + LADIES + '\nWeekly Fun Game tiap ' + HARI_LADIES + ' sore, plus event komunitas\n\n' + DELI + '\nWeekly Fun Game tiap ' + HARI_DELI + ' malam, plus event komunitas\n\nDetail dan pendaftaran ada di halaman Events.'
  ],
  difference: [
  /* PROMPT 18: jawaban informatif dua komunitas, bukan sekadar nav satu halaman */
@@ -5999,12 +7112,12 @@ const apply = () => {
  eventInfo: [
  /* PROMPT 18: agenda aktual dari data events - Fun Game Tobadeli Kamis,
  Fun Game Tobaladies Sabtu, tournament PIVOT 16 Jan 2027, Workshop coming soon. */
- 'Agenda TOBA yang sudah terjadwal:\n• Fun Game ' + DELI + ' - tiap ' + HARI_DELI + ' (' + JAM_DELI + '), di Brickhouse The East, Duren Sawit\n• Fun Game ' + LADIES + ' - tiap ' + HARI_LADIES + ' (' + JAM_LADIES + '), di Brickhouse The East, Duren Sawit\n• ' + LADIES + ' Tournament - 16 Januari 2027 (detail tempat & waktu menyusul)\nSemua kegiatan bisa kamu cek detail dan pendaftarannya di halaman Events.',
- 'Agenda tetap kami: Fun Game ' + DELI + ' tiap ' + HARI_DELI + ' malam dan Fun Game ' + LADIES + ' tiap ' + HARI_LADIES + ' sore, dua-duanya di Brickhouse The East. Tournament ' + LADIES + ' terjadwal 16 Januari 2027. Detail lengkapnya di halaman Events ya.'
+ 'Agenda rutin TOBA:\n\n**Fun Game Tobadeli**\nTiap ' + HARI_DELI + '\n' + JAM_DELI + '\n\n**Fun Game Tobaladies**\nTiap ' + HARI_LADIES + '\n' + JAM_LADIES + '\n\nLokasi keduanya:\nBrickhouse The East, Duren Sawit.\n\n**Upcoming Event**\n\n' + LADIES + ' Tournament\n16 Januari 2027\n\nDetail dan pendaftaran tersedia di halaman Events.',
+ 'Agenda rutin kami:\n\n**Fun Game Tobadeli**\nTiap ' + HARI_DELI + ' malam\n\n**Fun Game Tobaladies**\nTiap ' + HARI_LADIES + ' sore\n\nLokasi keduanya:\nBrickhouse The East, Duren Sawit.\n\n**Upcoming Event**\n\n' + LADIES + ' Tournament\n16 Januari 2027\n\nDetail lengkapnya di halaman Events ya.'
  ],
  eventInfoEN: [
- 'TOBA\'s scheduled activities:\n• Fun Game ' + DELI + ' - every ' + HARI_DELI + ' (' + JAM_DELI + '), at Brickhouse The East, Duren Sawit\n• Fun Game ' + LADIES + ' - every ' + HARI_LADIES + ' (' + JAM_LADIES + '), at Brickhouse The East, Duren Sawit\n• ' + LADIES + ' Tournament - January 16, 2027 (venue & time TBC)\nYou can check the details and registration on the Events page.',
- 'Our regular agenda: Fun Game ' + DELI + ' every ' + HARI_DELI + ' night and Fun Game ' + LADIES + ' every ' + HARI_LADIES + ' evening, both at Brickhouse The East. The ' + LADIES + ' tournament is scheduled for January 16, 2027. Full details on the Events page.'
+ 'TOBA\'s regular agenda:\n\n**Fun Game Tobadeli**\nEvery ' + HARI_DELI + '\n' + JAM_DELI + '\n\n**Fun Game Tobaladies**\nEvery ' + HARI_LADIES + '\n' + JAM_LADIES + '\n\nBoth at:\nBrickhouse The East, Duren Sawit.\n\n**Upcoming Event**\n\n' + LADIES + ' Tournament\nJanuary 16, 2027\n\nDetails and registration are on the Events page.',
+ 'Our regular agenda:\n\n**Fun Game Tobadeli**\nEvery ' + HARI_DELI + ' night\n\n**Fun Game Tobaladies**\nEvery ' + HARI_LADIES + ' evening\n\nBoth at:\nBrickhouse The East, Duren Sawit.\n\n**Upcoming Event**\n\n' + LADIES + ' Tournament\nJanuary 16, 2027\n\nFull details on the Events page.'
  ],
  /* PROMPT 16: PARTNERSHIP informatif - jelaskan dulu, baru CTA */
  partnershipInfo: [
@@ -6113,12 +7226,6 @@ const apply = () => {
  'Orange ball and a wooden floor,\nSneakers squeak as the scoreboard glows.\nWant to find your basketball crew?\nTOBA\'s got friends you haven\'t met yet! ',
  'A ball, a hoop, a summer sky,\nLaughter echoing after the game.\nWhy play basketball alone? Why,\nTobaladies and Tobadeli know your name! '
  ],
- pantunEN: [
- 'Bounced on the court from dusk to dawn,\nSweat and shoes and a friendly crew.\nIf you\'re bored and feeling drawn,\nCome play a game with TOBA\'s crew! ',
- 'Ran through the park at break of day,\nStopped to grab a coconut drink.\nBasketball keeps boredom away,\nCome join TOBA - quicker than you think! ',
- 'Orange ball and a wooden floor,\nSneakers squeak as the scoreboard glows.\nWant to find your basketball crew?\nTOBA\'s got friends you haven\'t met yet! ',
- 'A ball, a hoop, a summer sky,\nLaughter echoing after the game.\nWhy play basketball alone? Why,\nTobaladies and Tobadeli know your name! '
- ],
  gameAfterInviteEN: [
  'And hey - real hoops beat riddles any day. Ever thought about playing with us? ',
  'Riddles are fun, but an actual game is even better. Want to know more about TOBA? '
@@ -6202,11 +7309,11 @@ const apply = () => {
  schedThisWeek: ['Regular sessions: ' + LADIES + ' on ' + HARI_LADIES + ' evening (' + JAM_LADIES + '), ' + DELI + ' on ' + HARI_DELI + ' night (' + JAM_DELI + '), both at Brickhouse The East, Duren Sawit.'],
  schedFollowUp: [DELI + ' plays ' + HARI_DELI + ' night (' + JAM_DELI + '), ' + LADIES + ' plays ' + HARI_LADIES + ' evening (' + JAM_LADIES + ').'],
  /* PROMPT 20: perbandingan lokasi & jadwal kedua komunitas (EN) */
- venueCompareSame: ['Yes. Based on the available activity schedules, both Tobaladies and Tobadeli use Brickhouse The East, Duren Sawit, East Jakarta as their venue.\nHowever, their activities and schedules may differ - Tobaladies plays ' + HARI_LADIES + ' evening, Tobadeli plays ' + HARI_DELI + ' night.'],
+ venueCompareSame: ['Yes! Tobaladies and Tobadeli share the same venue:\n\n**Brickhouse The East**\nDuren Sawit, East Jakarta.\n\nSchedule:\n\n**TOBALADIES**\nSaturday\n' + JAM_LADIES + '\n\n**TOBADELI**\nThursday\n' + JAM_DELI],
  venueCompareDiff: ['Based on the available data, their venues may differ - the confirmed venue from the schedule is Brickhouse The East, Duren Sawit. Other sessions have not published a venue yet.'],
  venueCompareUnknown: ['I don\'t have complete venue data for both communities yet, so I can\'t confirm whether they train at the same place. The confirmed venue from the schedule: Brickhouse The East, Duren Sawit, East Jakarta.'],
- schedCompare: ['Their schedules: ' + LADIES + ' plays every ' + HARI_LADIES + ' evening (' + JAM_LADIES + '), while ' + DELI + ' plays every ' + HARI_DELI + ' night (' + JAM_DELI + '). Same venue, different days.'],
- activitiesCompare: ['Activities from both communities:\n• ' + LADIES + ': Weekly Fun Game every ' + HARI_LADIES + ' evening, plus community events\n• ' + DELI + ': Weekly Fun Game every ' + HARI_DELI + ' night, plus community events\nDetails and registration are on the Events page.'],
+ schedCompare: ['Schedule:\n\n**TOBALADIES**\n' + HARI_LADIES + '\n' + JAM_LADIES + '\n\n**TOBADELI**\n' + HARI_DELI + '\n' + JAM_DELI + '\n\nSame venue, different days.'],
+ activitiesCompare: ['Activities from both communities:\n\n' + LADIES + '\nWeekly Fun Game every ' + HARI_LADIES + ' evening, plus community events\n\n' + DELI + '\nWeekly Fun Game every ' + HARI_DELI + ' night, plus community events\n\nDetails and registration are on the Events page.'],
  eventInfoEN3: [],
  schedLadies: [LADIES + ' plays every ' + HARI_LADIES + ', ' + JAM_LADIES + '.'],
  schedDeli: [DELI + ' plays every ' + HARI_DELI + ', ' + JAM_DELI + '.'],
@@ -6227,7 +7334,7 @@ const apply = () => {
  alone: ['Totally fine! TOBA folks are friendly '],
  beginner: ['No need to be great first Trying and learning together is what counts!'],
  confidence: ['First-time nerves are normal! What matters is showing up.'],
- difference: [LADIES + ' is the women\'s community (' + HARI_LADIES + ' ' + JAM_LADIES + '), ' + DELI + ' the men\'s (' + HARI_DELI + ' ' + JAM_DELI + '). Both are part of TOBA Community - each with its own activities and sessions. You can explore each community page to learn more.'],
+ difference: [LADIES + ' is the women\'s community (training on ' + HARI_LADIES + ' at ' + JAM_LADIES + '), ' + DELI + ' the men\'s (' + HARI_DELI + ' at ' + JAM_DELI + '). Both are part of TOBA Community - each with its own activities and sessions. You can explore each community page to learn more.'],
  funGame2: ['The Weekly Fun Game is TOBA\'s weekly session - the easiest way to meet the community.'],
  trial: ['You can join once first, no commitment needed.'],
  age: ['I don\'t have confirmed age-limit info. Best to ask the TOBA admins directly.'],
@@ -6445,7 +7552,10 @@ const apply = () => {
   location: ['Lokasi latihan TOBA di mana?','Bagaimana cara menuju Brickhouse The East?','Ada peta lokasi latihan?','Latihan Tobaladies dan Tobadeli di tempat yang sama?'],
   partnership: ['Bagaimana cara kerja sama dengan TOBA?','Saya ingin mengajak TOBA berkolaborasi.','Apa saja bentuk partnership TOBA?','Bagaimana menghubungi tim TOBA?'],
   gallery: ['Di mana saya bisa melihat foto kegiatan TOBA?','Ada dokumentasi pertandingan terbaru?','Bagaimana melihat foto Tobaladies?','Bagaimana melihat foto Tobadeli?'],
-  merch: ['TOBA punya merchandise?','Bagaimana cara memesan merchandise?','Ada jersey TOBA?']
+  merch: ['TOBA punya merchandise?','Bagaimana cara memesan merchandise?','Ada jersey TOBA?'],
+  /* PROMPT 33: chip permainan - masuk pipeline pesan normal (intent
+     gameAsk menangkap 'pantun'/'teka-teki'), bukan handler statis. */
+  games: ['Pantun yuk!','Main teka-teki!']
  } : {
   community: ['What is TOBA Community?','How can I join TOBA?','What\'s the difference between Tobaladies and Tobadeli?','Who can join this community?','What activities does TOBA have?'],
   ladies: ['When does Tobaladies play?','How can I join Tobaladies?','Is Tobaladies open for beginners?','What does Tobaladies usually do?'],
@@ -6454,7 +7564,8 @@ const apply = () => {
   location: ['Where does TOBA practice?','How do I get to Brickhouse The East?','Is there a location map?','Do Tobaladies and Tobadeli train at the same place?'],
   partnership: ['How can I partner with TOBA?','I\'d like to collaborate with TOBA.','What kinds of partnership does TOBA offer?','How do I contact the TOBA team?'],
   gallery: ['Where can I see TOBA activity photos?','Any recent match photos?','How can I see Tobaladies photos?','How can I see Tobadeli photos?'],
-  merch: ['Does TOBA have merchandise?','How do I order merchandise?','Is there a TOBA jersey?']
+  merch: ['Does TOBA have merchandise?','How do I order merchandise?','Is there a TOBA jersey?'],
+  games: ['Give me a pantun!','Let\'s play a riddle!']
  };
  /* context-aware: kategori prioritas dari topik percakapan + rotasi.
   Prioritas = kategori relevan (1-2 kategori) + sampel acak lain agar
@@ -6484,8 +7595,8 @@ const apply = () => {
   location: ['location','events'],
   activities: ['events','community'],
   funGame: ['events','community'],
-  gameRound: ['community'],
-  gameAsk: ['community']
+  gameRound: ['community','games'],
+  gameAsk: ['community','games']
  };
  const ctxKey = Object.keys(CONTEXT_OF).find(k => last.startsWith(k) || last === k);
  const prio = ctxKey? CONTEXT_OF[ctxKey] : [];
@@ -6694,6 +7805,9 @@ const apply = () => {
     dibalik urutannya atau tanpa tanda baca. */
  const CREATIVE_TEST = /(pantun|pntun|poem|puisi|rhyme|teka[- ]?teki|teka teki|tebak[- ]?tebakan|tebak tebakan|riddle|guessing game|quiz)/i;
  const nq = normalize(raw);
+ /* PROMPT 33: kata "pantun"/"teka-teki"/"riddle" HARUS dikenali apa pun
+    struktur kalimatnya ("Pantun yuk!", "Main teka-teki!", "Give me a
+    pantun!") - tanpa ini chip permainan jatuh ke fallback. */
  return CREATIVE_TEST.test(nq) || CREATIVE_TEST.test(raw);
  }
 
@@ -6753,7 +7867,10 @@ const apply = () => {
  if (/tobadeli|cowok|deli/i.test(q)){ ctx.lastSchedule = 'deli'; return id0()? pickF('sD', A.schedDeli) : pick('sDe', A_EN.schedDeli); }
  return pickF('sW', id0()? A.schedThisWeek : [A_EN.schedDeli[0] + ' ' + A_EN.schedLadies[0]]);
  }
- if (/dimana|di ?mana|lokasi|where/i.test(q)) return id0()? pickF('loc', A.location) : pick('locE', A_EN.location);
+ if (/dimana|di ?mana|lokasi|where|maps|menuju|arah|petunjuk|get to|directions|brickhouse|venue|alamat/i.test(q)){
+ /* FIX: jawab dengan venue + link Maps - bukan hanya template location */
+ return (id0()? pickF('loc', A.location) : pick('locE', A_EN.location)) + '\n' + (id0()? A.MAPS_URL : A_EN.MAPS_URL);
+ }
  if (/biaya|berapa|how much/i.test(q)){ const fa = faq(FAQ_MAP.pricing); return fa? faqPrefix(id0()) + fa : (id0()? pickF('prc', A.pricing) : pick('prce', A_EN.pricing)); }
  if (/gabung|daftar|join|member/i.test(q)){ window.tobiPersona.lastIntent = 'join'; return id0()? pickF('jn', A.join) : pick('jnE', A_EN.join); }
  if (/partnership|kolaborasi/i.test(q)) return id0()? pickF('pt', A.partnershipInfo) : pick('pte', A.partnershipInfoEN);
@@ -6807,7 +7924,11 @@ const apply = () => {
  /* PROMPT 19: deteksi COMPARISON + multi-community + venue-question -
    diproses SEBELUM intent matcher biasa supaya pertanyaan yang menyebut
    KEDUA komunitas dijawab dengan perbandingan, bukan nav satu halaman. */
- const cmp = normalize(raw0);
+ /* RECOVERY TOBI FIX: outer scope punya variabel cmp (let) yang perlu
+ di-reassign untuk pertanyaan PERTANYAAN UTAMA (ABOUT/SCHEDULE/etc).
+ Restrukturisasi: gunakan variabel outer cmp yang sama, hanya
+ di-initialize sekali di sini (let), bukan const duplikat. */
+ let cmp = normalize(raw0);
  const hasLadies = /tobaladies|ladies|cewek|perempuan|women/i.test(cmp);
  const hasDeli = /tobadeli|deli(?!li)|cowok|laki|pria|men(?!u)/i.test(cmp);
  const bothMentioned = hasLadies && hasDeli;
@@ -6838,7 +7959,7 @@ const apply = () => {
  if (bothMentioned && (isCompareAsk || /(apa (itu|sih) (tobaladies|tobadeli))/i.test(cmp))){
  ctx.topics.push('difference');
  window.tobiPersona.lastIntent = 'difference';
- return cmpLangId? pickF('dff', A.difference) : pick('dffE', A_EN.difference || [LADIES + ' is the women\'s community (' + HARI_LADIES + ' ' + JAM_LADIES + '), ' + DELI + ' the men\'s (' + HARI_DELI + ' ' + JAM_DELI + '). Both part of TOBA Community, each with its own activities.']);
+ return cmpLangId? pickF('dff', A.difference) : pick('dffE', A_EN.difference || [LADIES + ' is the women\'s community (training on ' + HARI_LADIES + ' at ' + JAM_LADIES + '), ' + DELI + ' the men\'s (' + HARI_DELI + ' at ' + JAM_DELI + '). Both part of TOBA Community, each with its own activities.']);
  }
  /* PROMPT 19: EVENT SCHEDULE - "event berikutnya kapan?" WAJIB dijawab
  dengan agenda aktual, BUKAN diarahkan ke respons membership/obrolan. */
@@ -6863,9 +7984,9 @@ const apply = () => {
  if (/brickhouse/i.test(cmp)){
  ctx.topics.push('location');
  ctx.locationAsked = true;
- const addr = 'Brickhouse The East, Duren Sawit. Alamat: Jl. Radin Inten II Jl. Kolonel Sugiono, RT.3/RW.2, Duren Sawit, Kec. Duren Sawit, Kota Jakarta Timur 13440.';
- return (cmpLangId? ('Brickhouse The East merupakan venue kegiatan TOBA. Lokasinya: ' + addr + '\nKamu juga bisa membuka lokasi melalui Google Maps menggunakan tautan berikut.')
- : ('Brickhouse The East is one of TOBA\'s event venues. You can find the location here: ' + addr.replace('Alamat: ','') + '\nYou can also open the location in Google Maps using the link below.')) + '\n' + (cmpLangId? A.MAPS_URL : A_EN.MAPS_URL);
+ const addr = 'Alamat lengkap: Jl. Radin Inten II, Duren Sawit, Kota Jakarta Timur 13440.';
+ return (cmpLangId? ('Venue kegiatan TOBA:\n\n**Brickhouse The East**\nDuren Sawit, Jakarta Timur.\n\n' + addr + '\nBisa dibuka lewat Google Maps di bawah ya.')
+ : ('TOBA venue:\n\n**Brickhouse The East**\nDuren Sawit, East Jakarta.\n\n' + addr.replace('Alamat: ','Full address: ') + '\nYou can open it via Google Maps below.')) + '\n' + (cmpLangId? A.MAPS_URL : A_EN.MAPS_URL);
  }
  /* FIX CASE C: PAGE NAVIGATION - "halaman tobadeli" / "buka halaman
  tobaladies" / "show me the merch page" = permintaan navigasi halaman,
@@ -6927,6 +8048,7 @@ const apply = () => {
  }
  return handleGameAnswer(raw0);
  }
+ } // tutup FUN MODE gate luar
  if (!game &&!ctx.askedName && wantsGame(raw0)){
  const qw = normalize(raw0);
  const mid = langId(raw0);
@@ -7055,6 +8177,10 @@ const apply = () => {
  /* 0.5) CONTEXT-AWARE SHORT RESPONSES (Prompt 7 fix)
  Respons pendek/slang dijawab sesuai konteks pesan sebelumnya,
  bukan dianggap pertanyaan baru atau fallback. */
+ /* CRITICAL FIX (recovery TOBI): blocker QA \"konstanta ganda\" - blok
+ makan (makan/makanBalik) memakai identifier terpisah, TIDAK konflik
+ dengan blok ini. Sisipan RETRY-ROUTE di bawah hanya di dalam scope
+ shortMsg, bukan variabel baru pada level fungsi. */
  const lastTopic = ctx.topics[ctx.topics.length - 1] || '';
  const shortMsg = raw.split(/\s+/).length <= 3;
  /* PROMPT 8: pesan pendek implisit - kapan/dimana/berapa merujuk topik
@@ -7069,9 +8195,16 @@ const apply = () => {
  if (fa) return faqPrefix(id) + fa;
  return pick('prc', id? A.pricing : A_EN.pricing);
  }
+ }
+ /* RETRY-ROUTE: pertanyaan GAME/PANTUN harus dijawab APA PUN panjang pesan
+ - TIDAK terkungkung di blok shortMsg; ditempatkan di level fungsi. */
+ if (/^(pantun yuk|main teka-teki|tebak-tebakan dong|give me a pantun|let's play a riddle)[\s!.?]*$/i.test(q)){
+ if (/pantun/i.test(q)) return id? (pick('pn', A.pantun) + '\n' + pick('inv', A.gameAfterInvite)) : (pick('pne2', A.pantunEN) + '\n' + pick('inve2', A.gameAfterInviteEN));
+ return startGame('riddle', id);
+ }
  /* FIX FOLLOW-UP: "Kalau Tobadeli?" / "Kalau Tobaladies?" setelah jadwal
  tim lain - rujuk konteks jadwal, JANGAN diarahkan ke link halaman. */
- if (/^(kalau )?(tobaladies|tobadeli)(nya)?[\s?.!]*$/i.test(q) || /^(kalau (yang )?(deli|ladies|cowok|cewek|laki|perempuan))[\s?.!]*$/i.test(q)){
+ if (shortMsg && (/^(kalau )?(tobaladies|tobadeli)(nya)?[\s?.!]*$/i.test(q) || /^(kalau (yang )?(deli|ladies|cowok|cewek|laki|perempuan))[\s?.!]*$/i.test(q))){
  if (/tobadeli|deli|cowok|laki/i.test(q)){
  ctx.lastSchedule = 'deli'; ctx.topics.push('schedDeli');
  return id? pickF('sD', A.schedDeli) : pick('sDe', A_EN.schedDeli);
@@ -7080,15 +8213,13 @@ const apply = () => {
  return id? pickF('sL', A.schedLadies) : pick('sLe', A_EN.schedLadies);
  }
  /* FIX FOLLOW-UP: "Yang Tobaladies?" setelah jawaban Instagram -
- kasih link IG tim yang diminta, bukan diarahkan ke halaman. URL asli
- dari CONTACTS, tidak fabrikasi. */
+ kasih link IG tim yang diminta. Jalan apa pun panjang pesan. */
  if (/^yang (tobaladies|tobadeli)[\s?.!]*$/i.test(q)){
  const isDeli = /tobadeli/i.test(q);
  const label = isDeli? 'Instagram Tobadeli' : 'Instagram Tobaladies';
  const c = (typeof CONTACTS !== 'undefined') ? CONTACTS.find(x => x.label === label) : null;
  const url = c? c.url : (isDeli? 'https://www.instagram.com/tobadeli.basketball/' : 'https://www.instagram.com/tobaladies.basketball/');
  return (id? ('Ini akun Instagram-nya ya: ' + label + ' ' + url) : ('Here\'s the Instagram account: ' + label + ' ' + url));
- }
  }
  if (shortMsg){
  /* CORRECTION: tanya lokasi yang implisit dari konteks jadwal.
@@ -7278,7 +8409,6 @@ const apply = () => {
  : 'Right here - click the "Fill Out the TOBA Join Form" button below my message. It opens the signup form directly ';
  }
  }
- }
  /* 2) MATCH INTENT - identity punya prioritas tertinggi karena urutan array */
  let hitId = null;
  const qs = q.replace(/\s+/g,' ').trim(); /* trim utk regex ^...$ */
@@ -7291,6 +8421,19 @@ const apply = () => {
  if (matched){ hitId = it.id; break; }
  }
  if (!hitId) hitId = fuzzyIntent(q);
+
+ /* FIX INTENT ROUTING - explicit LOCATION overrides:
+ Setiap pesan BARU wajib dievaluasi ulang dari nol (tidak memakai intent
+ percakapan sebelumnya). Kalau pesannya tanya lokasi/arah/petunjuk/Maps
+ (contoh: "Bagaimana cara menuju Brickhouse The East?"), intent LOCATION
+ wajib menang bahkan jika kata umum seperti 'cara/gimana/help' ikut muncul
+ atau intent lain (join/event/partnership) juga match sebagian.
+ Tanpa override ini pertanyaan lokasi bisa ditelan intent JOIN yang
+ me-match 'cara ke/ikut' secara tak sengaja. */
+ if (/(lokasi|dimana|di ?mana|alamat|venue|brickhouse|duren sawit|maps|menuju|arah|petunjuk|directions?|get to|getting to|how (do|can) i get|where is|where's|tempat (main|latihan|itu)|lokasi yang tadi)/i.test(qs)
+  &&!/(kontak|hubungi|contact|reach|nomor|email|instagram|\big\b|whatsapp|\bwa\b)/i.test(qs)){
+ hitId = 'location';
+ }
 
  if (hitId === 'confirmOhh'){
  /* "sama ya / sama?" setelah jadwal ? jawab beda hari, bukan "betul" */
@@ -7403,7 +8546,7 @@ const apply = () => {
  ]);
  }
  }
-
+  } // tutup blok shortMsg
  ctx.topics.push(hitId);
  if (ctx.topics.length > 8) ctx.topics.shift();
  /* reset intent CTA: hanya pesan JOIN/eventReg/partnership yang menyertakan tombol */
@@ -7497,16 +8640,19 @@ const apply = () => {
  case 'location': {
  ctx.locationAsked = true;
  const wantLadies = /tobaladies|ladies|cewek|perempuan/i.test(q);
- const wantDeli = /tobadeli|deli|cowok|laki/i.test(q);
- const mapsOnly = /maps|link|kirim/i.test(q) &&!/lokasi|alamat|venue|tempat/i.test(q);
- if (wantLadies) return id? pickF('locL', A.locationLadies) : pick('locLe', A_EN.location);
- if (wantDeli) return id? pickF('locD', A.locationDeli) : pick('locDe', A_EN.location);
+ const wantDeli = /tobadeli|deli(?!cious)|cowok|laki/i.test(q);
+ const mapsOnly = /maps|link|kirim/i.test(q) &&!/lokasi|alamat|venue|tempat|menuju|arah|petunjuk|direction|get to/i.test(q);
+ if (wantLadies) return (id? pickF('locL', A.locationLadies) : pick('locLe', A_EN.location)) + '\n' + (id? A.MAPS_URL : A_EN.MAPS_URL);
+ if (wantDeli) return (id? pickF('locD', A.locationDeli) : pick('locDe', A_EN.location)) + '\n' + (id? A.MAPS_URL : A_EN.MAPS_URL);
  if (mapsOnly) {
  ctx.mapsSent = true;
  return id? pickF('locM', A.locationMapsAgain) : 'Here\'s the Maps link:';
  }
  const base = id? pickF('loc', A.location) : pick('locE', A_EN.location);
- return base + '\n' + A.MAPS_URL;
+ /* FIX LOCATION ANSWER: selalu sertakan alamat venue + link Maps yang benar,
+ bukan hanya template. Contoh pertanyaan: "Bagaimana cara menuju Brickhouse
+ The East?" - user butuh alamat + petunjuk, bukan daftar kontak IG. */
+ return base + '\nAlamat lengkap: Jl. Radin Inten II, Duren Sawit, Jakarta Timur\n' + A.MAPS_URL;
  }
  case 'locationAmbiguous': {
  /* "jadwalnya di mana?" - jawab dua-duanya + tanya mau yang mana */
@@ -7610,7 +8756,7 @@ const apply = () => {
  /* PROMPT 18 TEST 1: jawab perbedaan KEDUA komunitas informatif,
  bukan nav satu halaman. CTA kedua komunitas dirender oleh modul TOBI. */
  ctx.topics.push('difference');
- return pick('dff', id? A.difference : [LADIES + ' is the women\'s community (' + HARI_LADIES + ' ' + JAM_LADIES + '), ' + DELI + ' the men\'s (' + HARI_DELI + ' ' + JAM_DELI + '). Both part of TOBA Community, each with its own activities.']);
+ return pick('dff', id? A.difference : [LADIES + ' is the women\'s community (training on ' + HARI_LADIES + ' at ' + JAM_LADIES + '), ' + DELI + ' the men\'s (' + HARI_DELI + ' at ' + JAM_DELI + '). Both are part of TOBA Community, each with its own activities.']);
  case '': {
  /* apresiasi candaan vs tawa murni - respons mengikuti konteks */
  if (/(anjir|bisa aja|buset|gokil|kocak|ngakak|receh|ada-ada aja|lucu|apresiasi|bakat|pelawak|penghibur|bikin kamu ketawa|menghibur)/i.test(q)){
@@ -7689,7 +8835,10 @@ const apply = () => {
  /* PROMPT: pertanyaan LOKASI/BIAYA/JOIN tertangkap intent di atas - blok
     santai ini tidak boleh menelan "Mainnya di mana?", "Where do you
     play?", "Do you have a map?" saat baru selesai game. */
- const hasRealAsk = /(dimana|di ?mana|lokasi|maps?|alamat|jadwal|kapan|biaya|berapa|gabung|daftar|join|membership|where|how much|when|schedule|price|cost)/i.test(q);
+ /* RECOVERY FIX: tambahkan kata relevan agar pertanyaan TOBA seperti
+    "Ada jersey TOBA?" (merch) / "foto" (gallery) juga tidak jatuh ke
+    fallback. Tetap ringkas, jangan merebut obrolan santai. */
+ const hasRealAsk = /(dimana|di ?mana|lokasi|maps?|alamat|jadwal|kapan|biaya|berapa|gabung|daftar|join|membership|where|how much|when|schedule|price|cost|jersey|merch|gallery|foto|galeri|event|jadwal|event|community|komunitas)/i.test(q);
  if (recentInvite && !hasRealAsk && raw.split(/\s+/).length <= 6){
  return pick('keep', id? [
  'Hehe, santai aja Ngobrol aja yuk, nggak harus soal TOBA terus.',
@@ -7710,6 +8859,7 @@ const apply = () => {
  }
  return null; /* benar-benar tidak jelas ? engine lama */
  }
+ /* FIX EXTRA BRACE: kurung tutup berlebih dihapus (error SyntaxError) */
  return null; /* Prompt 20 FIX: switch tanpa case cocok TIDAK BOLEH
     return undefined - engine lama mengartikannya gagal dan menjawab
     "outside my court". Null = serahkan ke engine lama dengan benar. */
@@ -7726,7 +8876,6 @@ const apply = () => {
 ? ['', 'Oke! ', 'Nahh, ini yang kamu cari: ', 'Ohh, paham. Begini: ']
  : ['', 'Sure. ', 'Good question. ']);
  }
-}
 })();
 /* =====================================================================
    TOBI CORRECTION - launcher dihapus, chat dibuka dari link HELP
@@ -7814,6 +8963,3 @@ const apply = () => {
   });
 })();
 
-
-
-/* TEMP DIAG */
