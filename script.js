@@ -146,12 +146,17 @@ function merchIsActive(v) {
 }
 
 /* tone produk untuk kelas warna card yang sudah ada (pink/orange/neutral) */
-function merchTone(raw){
+
+function merchTone(raw) {
   const s = String(raw || '').trim().toLowerCase();
+
   if (s.includes('pink')) return 'pink';
   if (s.includes('orange') || s.includes('oranye')) return 'orange';
+  if (s.includes('green') || s.includes('hijau')) return 'green';
+
   return 'neutral';
 }
+
 /* image_url -> siap pakai: URL langsung, id Drive, atau nama file lokal */
 function merchImage(raw){
   const s = String(raw || '').trim();
@@ -278,8 +283,17 @@ function mapMerchRow(raw) {
     sizes,
 
     tone: merchTone(
-      raw.product_tone || raw.producttone || raw.tone
+      raw.productTone ||
+      raw.product_tone ||
+      raw.producttone ||
+      raw.tone
     ),
+
+    availabilityStatus: String(
+      raw.availabilityStatus ||
+      raw.availability_status ||
+      "available"
+    ).trim().toLowerCase(),
 
     active: (
       raw.is_active !== undefined
@@ -321,9 +335,163 @@ function openMerchProductDetail(index) {
   const p = products[Number(index)];
   if (!p) return;
 
+  const isPurchasable =
+    !p.availabilityStatus ||
+    p.availabilityStatus === "available";
+
+  const availabilityLabel = {
+    sold_out: "Sold Out",
+    coming_soon: "Coming Soon"
+  }[p.availabilityStatus] || "Tambah ke Keranjang";
+
   const variants = Array.isArray(p.variants) ? p.variants : [];
   const models = [...new Set(variants.map(v => v.model).filter(Boolean))];
   const description = String(p.desc || "").trim();
+
+
+
+  const renderProductDescription = value => {
+    const source = String(value || '').trim();
+    if (!source) return '';
+
+    const escapeText = text => String(text)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+
+    // Deskripsi HTML dari editor baru.
+    if (/<\/?[a-z][\s\S]*>/i.test(source)) {
+      const parsed = new DOMParser().parseFromString(
+        source,
+        'text/html'
+      );
+
+      const allowedTags = new Set([
+        'P', 'DIV', 'BR',
+        'B', 'STRONG',
+        'I', 'EM', 'U',
+        'UL', 'OL', 'LI',
+        'H3', 'H4',
+        'BLOCKQUOTE'
+      ]);
+
+      const cleanNode = node => {
+        if (node.nodeType === Node.TEXT_NODE) {
+          return document.createTextNode(node.textContent);
+        }
+
+        if (node.nodeType !== Node.ELEMENT_NODE) {
+          return document.createDocumentFragment();
+        }
+
+        const tag = node.tagName;
+
+        // Tag yang tidak diizinkan dibuang,
+        // tetapi teks di dalamnya tetap dipertahankan.
+        if (!allowedTags.has(tag)) {
+          const fragment = document.createDocumentFragment();
+
+          [...node.childNodes].forEach(child => {
+            fragment.appendChild(cleanNode(child));
+          });
+
+          return fragment;
+        }
+
+        const cleanElement = document.createElement(
+          tag.toLowerCase()
+        );
+
+        // Tidak menyalin atribut, style, onclick, atau URL.
+        [...node.childNodes].forEach(child => {
+          cleanElement.appendChild(cleanNode(child));
+        });
+
+        return cleanElement;
+      };
+
+      const safeContainer = document.createElement('div');
+
+      [...parsed.body.childNodes].forEach(node => {
+        safeContainer.appendChild(cleanNode(node));
+      });
+
+      return safeContainer.innerHTML;
+    }
+
+    // Kompatibilitas dengan deskripsi teks produk lama.
+    const lines = source
+      .replace(/\r\n?/g, '\n')
+      .split('\n');
+
+    let html = '';
+    let paragraph = [];
+    let list = [];
+
+    const flushParagraph = () => {
+      if (!paragraph.length) return;
+
+      html += `<p>${paragraph.map(escapeText).join('<br>')}</p>`;
+      paragraph = [];
+    };
+
+    const flushList = () => {
+      if (!list.length) return;
+
+      html += '<ul class="merch-feature-list">';
+
+      list.forEach(item => {
+        html += `
+          <li>
+            <span class="feature-check" aria-hidden="true">?</span>
+            <span>${escapeText(item)}</span>
+          </li>
+        `;
+      });
+
+      html += '</ul>';
+      list = [];
+    };
+
+    lines.forEach(line => {
+      const trimmed = line.trim();
+
+      if (!trimmed) {
+        flushParagraph();
+        flushList();
+        return;
+      }
+
+      const isFeature =
+        /^[????]\s*/u.test(trimmed) ||
+        /\s*[????]$/u.test(trimmed);
+
+      if (isFeature) {
+        flushParagraph();
+
+        list.push(
+          trimmed
+            .replace(/^[????]\s*/u, '')
+            .replace(/\s*[????]$/u, '')
+            .trim()
+        );
+
+        return;
+      }
+
+      flushList();
+      paragraph.push(trimmed);
+    });
+
+    flushParagraph();
+    flushList();
+
+    return html;
+  };
+
+
 
   const images = p.images && p.images.length
     ? p.images
@@ -353,6 +521,7 @@ function openMerchProductDetail(index) {
   }
 
   const panel = modal.querySelector(".merch-detail-panel");
+  panel.dataset.tone = p.tone || 'neutral';
 
   panel.innerHTML = `
     <button type="button" class="merch-detail-close"
@@ -389,8 +558,10 @@ function openMerchProductDetail(index) {
 
       <section class="merch-detail-description">
         <h3>Tentang produk</h3>
-        <p id="merchDetailDescription"
-          class="is-collapsed">${escapeHtml(description || "Belum ada deskripsi produk.")}</p>
+        <div id="merchDetailDescription"
+          class="is-collapsed">
+          ${renderProductDescription(description)}
+        </div>
 
         ${description.length > 120 ? `
           <button type="button"
@@ -433,7 +604,7 @@ function openMerchProductDetail(index) {
         <label>Jumlah</label>
         <div class="merch-quantity-control">
           <button type="button" id="detailQtyMinus"
-            aria-label="Kurangi jumlah">−</button>
+            aria-label="Kurangi jumlah">-</button>
           <span id="detailQty">1</span>
           <button type="button" id="detailQtyPlus"
             aria-label="Tambah jumlah">+</button>
@@ -441,8 +612,12 @@ function openMerchProductDetail(index) {
       </div>
 
 
-      <button type="button" class="pill merch-detail-add">
-        Tambah ke Keranjang
+      <button
+        type="button"
+        class="pill merch-detail-add"
+        ${!isPurchasable ? "disabled" : ""}
+      >
+        ${availabilityLabel}
       </button>
     </div>
   `;
@@ -488,69 +663,73 @@ function openMerchProductDetail(index) {
     return list;
   };
 
+
   const updateVariantOptions = () => {
     selectedVariant = null;
 
-    if (modelSelect) {
-      const model = modelSelect.value;
-      const modelVariants = variants.filter(v => v.model === model);
-      const colors = [...new Set(
-        modelVariants.map(v => v.color).filter(Boolean)
-      )];
+    // Produk dengan model: warna mengikuti model yang dipilih.
+    // Produk tanpa model: tampilkan semua warna langsung.
+    let colorVariants = variants;
 
-      colorWrap.hidden = colors.length === 0;
-      colorSelect.innerHTML =
-        '<option value="">Pilih warna</option>' +
-        colors.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
-
-      colorSelect.value = "";
+    if (models.length) {
+      colorVariants = modelSelect && modelSelect.value
+        ? variants.filter(v => v.model === modelSelect.value)
+        : [];
     }
+
+    const colors = [...new Set(
+      colorVariants.map(v => v.color).filter(Boolean)
+    )];
+
+    colorWrap.hidden = colors.length === 0;
+
+    colorSelect.innerHTML =
+      '<option value="">Pilih warna</option>' +
+      colors.map(c =>
+        `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`
+      ).join('');
+
+    colorSelect.value = '';
 
     updateSizesAndPrice();
   };
 
+const updateSizesAndPrice = () => {
+  const list = matchingVariants();
 
-  const updateSizesAndPrice = () => {
-    const list = matchingVariants();
-    const sizes = [...new Set(
-      list.map(v => v.size).filter(Boolean)
-    )];
+  const sizes = [...new Set(
+    list.map(v => v.size).filter(Boolean)
+  )];
 
-    sizeWrap.hidden = sizes.length === 0;
-    sizeSelect.innerHTML =
-      '<option value="">Pilih ukuran</option>' +
-      sizes.map(s =>
-        `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`
-      ).join('');
+  sizeWrap.hidden = sizes.length === 0;
 
-    selectedVariant = null;
+  sizeSelect.innerHTML =
+    '<option value="">Pilih ukuran</option>' +
+    sizes.map(s =>
+      `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`
+    ).join('');
 
-    if (sizes.length) {
-      priceEl.textContent = money(p.price);
+  // Cari varian berdasarkan ukuran yang dipilih.
+  // Jika belum ada ukuran, gunakan varian pertama dari warna terpilih.
+  selectedVariant = sizeSelect.value
+    ? list.find(v => v.size === sizeSelect.value) || null
+    : list[0] || null;
 
-      if (mainImage) {
-        mainImage.src = images[0] || p.img || '';
-      }
-      return;
-    }
+  const variantPrice = selectedVariant?.price != null
+    ? Number(selectedVariant.price)
+    : Number(p.price);
 
-    selectedVariant = list[0] || null;
+  priceEl.textContent = money(variantPrice);
 
-    const price = selectedVariant?.price != null
-      ? Number(selectedVariant.price)
-      : Number(p.price);
-
-    priceEl.textContent = money(price);
-
-    if (mainImage) {
-      mainImage.src =
-        selectedVariant?.imageUrl ||
-        images[0] ||
-        p.img ||
-        '';
-    }
-  };
-
+  // Foto selalu mengikuti varian terpilih.
+  if (mainImage) {
+    mainImage.src =
+      selectedVariant?.imageUrl ||
+      images[0] ||
+      p.img ||
+      '';
+  }
+};
 
   if (modelSelect) {
     modelSelect.addEventListener("change", updateVariantOptions);
@@ -559,6 +738,8 @@ function openMerchProductDetail(index) {
   if (colorSelect) {
     colorSelect.addEventListener("change", updateSizesAndPrice);
   }
+  // Inisialisasi pilihan varian saat detail produk dibuka.
+  updateVariantOptions();
 
   if (sizeSelect) {
     sizeSelect.addEventListener("change", () => {
@@ -598,7 +779,7 @@ function openMerchProductDetail(index) {
       descriptionToggle.setAttribute("aria-expanded", String(!expanded));
       descriptionToggle.textContent = expanded
         ? "Baca selengkapnya +"
-        : "Tutup deskripsi −";
+        : "Tutup deskripsi -";
     };
   }
 
@@ -615,6 +796,7 @@ function openMerchProductDetail(index) {
   });
 
   panel.querySelector(".merch-detail-add").onclick = () => {
+    if (!isPurchasable) return;
     const model = modelSelect?.value || "";
     const color = colorSelect?.value || "";
     const size = sizeSelect?.value || "";
@@ -681,9 +863,6 @@ function openMerchProductDetail(index) {
 
     saveCart();
     renderCartUI();
-
-    modal.hidden = true;
-    document.body.style.overflow = "";
 
     toast(`${p.name} ${t("merch.added")}`);
   };
@@ -963,7 +1142,7 @@ function closeEventDetail() {
   document.body.style.overflow = '';
 }
 
-/* PROMPT 2: event yang sedang dibuka di detail modal — dipertahankan
+/* PROMPT 2: event yang sedang dibuka di detail modal � dipertahankan
    saat form pendaftaran dibuka/ditutup supaya "kembali" menampilkan
    detail yang sama, bukan daftar kartu. */
 let currentDetailEventIndex = -1;
@@ -1106,7 +1285,7 @@ function openEventDetail(idOrIndex) {
   /* resolusi: panggilan lama pakai index (event tanpa id), baru pakai id */
   const event = isIndex ? events[idOrIndex] : findEventById(idOrIndex, null);
   if (!event) {
-    /* PROMPT 31 §4: event tidak ditemukan - pesan jelas, JANGAN buka
+    /* PROMPT 31 �4: event tidak ditemukan - pesan jelas, JANGAN buka
        diam-diam event lain. */
     const modal = ensureEventDetailModal();
     modal.innerHTML = `
@@ -1303,7 +1482,7 @@ function openEventDetail(idOrIndex) {
 
 /* PROMPT 2: semua mekanisme penutupan form pendaftaran (X, Batal/backdrop,
    Escape) memanggil closeModal() di join-community.js. Setelah form tertutup,
-   kembalikan tampilan ke DETAIL EVENT yang sedang terpilih — bukan ke daftar
+   kembalikan tampilan ke DETAIL EVENT yang sedang terpilih � bukan ke daftar
    kartu. Submit sukses tetap menutup semuanya (perilaku lama). */
 window.__reopenEventDetailAfterForm = function () {
   if (currentDetailEventIndex < 0) return;
@@ -1705,8 +1884,9 @@ const productCard = (p, i) => `
 /* versi halaman Merchandise: tombol add-to-cart asli (data-product) */
 
 
+
 const productCardShop = (p, i) => `
-<article class="product-card" data-category="${p.cat}">
+<article class="product-card" data-category="${p.cat}" data-tone="${p.tone || 'neutral'}">
   <button
     class="product-detail-trigger"
     type="button"
@@ -1728,6 +1908,7 @@ const productCardShop = (p, i) => `
     </div>
   </button>
 </article>`;
+
 
 
 
@@ -1948,7 +2129,7 @@ function communityPage(which) {
   `<div class="feature feature-check" role="listitem"><span class="check-ind" aria-hidden="true">${CHECK_SVG}</span><div class="check-copy"><span>${t(b.id)}</span></div></div>`
  ).join('');
  /* agenda: 2-3 event asli dari data Events (Google Sheets + statis).
-    PROMPT 26 §3: filter memakai field `community` dari sumber data
+    PROMPT 26 �3: filter memakai field `community` dari sumber data
     (case-insensitive), bukan tebakan nama event. */
  const myCommunity = women ? 'TOBALADIES' : 'TOBADELI';
  const myEvents = events.filter(e => (e.community || '').toUpperCase() === myCommunity || (e.community || '').toUpperCase() === 'ALL COMMUNITY').slice(0, 3);
@@ -2071,10 +2252,10 @@ ${women ? `<section class="section-wrap tob-ed-pricing">
    : (currentLang === 'en'? 'JOIN TOBADELI' : 'GABUNG TOBADELI')}</a>
  </div>
 </section>`;
- /* NOTE: CTA gabung pada bagian penutup TETAP membuka modal Gabung —
+ /* NOTE: CTA gabung pada bagian penutup TETAP membuka modal Gabung �
     join-community.js menangkap .callout a.pill; selector diperluas ke
     .tob-ed-cta di style binding lama melalui delegation document (tob-ed-cta
-    juga class a.pill, sehingga match '.callout a.pill'? TIDAK — untuk itu
+    juga class a.pill, sehingga match '.callout a.pill'? TIDAK � untuk itu
     join-community.js sudah diperbarui agar ikut menangkap .tob-ed-cta). */
 }
 
@@ -2472,7 +2653,7 @@ ${women ? `<section class="section-wrap tob-ed-pricing">
  Weekly Fun Game. Tanpa bubble percakapan statis lagi. ---------- */
 /* Prompt 13: bagian Venue rutin (wfg-card) + FAQ + tabel kegiatan dihapus
    dari halaman Events. Data jadwal tetap ada di i18n.js (faq.wfg.*, faq.chat.*)
-   dan tetap dipakai chatbot TOBI — hanya komponen tampilannya dihapus. */
+   dan tetap dipakai chatbot TOBI � hanya komponen tampilannya dihapus. */
 function faqSection() {
  return '';
 }
@@ -2541,19 +2722,19 @@ function eventsPage() {
   <div class="loc-facilities">
    <p class="loc-sub">Fasilitas venue</p>
    <ul class="loc-facility-list">
-    <li><span class="loc-ico">🚿</span> Shower Facility</li>
-    <li><span class="loc-ico">🍜</span> Canteen</li>
-    <li><span class="loc-ico">🅿️</span> Parking Spot</li>
-    <li><span class="loc-ico">🕌</span> Musholla</li>
+    <li><span class="loc-ico">??</span> Shower Facility</li>
+    <li><span class="loc-ico">??</span> Canteen</li>
+    <li><span class="loc-ico">???</span> Parking Spot</li>
+    <li><span class="loc-ico">??</span> Musholla</li>
    </ul>
   </div>
   <div class="loc-nearby">
    <p class="loc-sub">Nearby Places</p>
    <ul class="loc-nearby-list">
-    <li><a href="https://www.google.com/maps/search/?api=1&query=McDonald%27s+Duren+Sawit" target="_blank" rel="noopener noreferrer"><span class="loc-ico">🍔</span> McDonald's Duren Sawit</a></li>
-    <li><a href="https://www.google.com/maps/search/?api=1&query=Burger+King+Duren+Sawit" target="_blank" rel="noopener noreferrer"><span class="loc-ico">🍟</span> Burger King Duren Sawit</a></li>
-    <li><a href="https://www.google.com/maps/search/?api=1&query=Mie+Gacoan+Jakarta" target="_blank" rel="noopener noreferrer"><span class="loc-ico">🍜</span> Mie Gacoan</a></li>
-    <li><a href="https://www.google.com/maps/search/?api=1&query=Kaizen+Heritage+Jakarta" target="_blank" rel="noopener noreferrer"><span class="loc-ico">☕</span> Kaizen Heritage</a></li>
+    <li><a href="https://www.google.com/maps/search/?api=1&query=McDonald%27s+Duren+Sawit" target="_blank" rel="noopener noreferrer"><span class="loc-ico">??</span> McDonald's Duren Sawit</a></li>
+    <li><a href="https://www.google.com/maps/search/?api=1&query=Burger+King+Duren+Sawit" target="_blank" rel="noopener noreferrer"><span class="loc-ico">??</span> Burger King Duren Sawit</a></li>
+    <li><a href="https://www.google.com/maps/search/?api=1&query=Mie+Gacoan+Jakarta" target="_blank" rel="noopener noreferrer"><span class="loc-ico">??</span> Mie Gacoan</a></li>
+    <li><a href="https://www.google.com/maps/search/?api=1&query=Kaizen+Heritage+Jakarta" target="_blank" rel="noopener noreferrer"><span class="loc-ico">?</span> Kaizen Heritage</a></li>
    </ul>
   </div>
  </div>
@@ -2603,7 +2784,7 @@ function merchPage() {
 function renderGalleryPageShell() {
  const labels = t('gallery.filters').split('|');
  const phOpts = t('gallery.ph.all');
- /* Foto/hal: 12/24/50/100 — default 100 (terlihat lebih banyak sekaligus). */
+ /* Foto/hal: 12/24/50/100 � default 100 (terlihat lebih banyak sekaligus). */
  const perOpts = [12, 24, 50, 100].map(n => `<option value="${n}"${n === 100 ? ' selected' : ''}>${n}</option>`).join('');
  const searchHint = t('gallery.search.hint');
  return `
@@ -2635,10 +2816,10 @@ function renderGalleryPageShell() {
  <div class="gallery-meta"><p class="gallery-count" id="galleryCount" aria-live="polite"></p></div>
  <div id="galleryStatus"></div><div class="gallery-grid" id="galleryGrid"></div>
  <div class="gallery-pager" id="galleryPager" hidden>
-   <button class="gallery-pbtn" id="galleryPrev" type="button" aria-label="${t('gallery.prev')}">‹</button>
+   <button class="gallery-pbtn" id="galleryPrev" type="button" aria-label="${t('gallery.prev')}">�</button>
    <label class="gallery-jump"><span>${t('gallery.page')}</span><select class="gallery-select gallery-select-sm" id="galleryJump" aria-label="${t('gallery.page')}"></select></label>
    <p class="gallery-pageinfo" id="galleryPageInfo"></p>
-   <button class="gallery-pbtn" id="galleryNext" type="button" aria-label="${t('gallery.next')}">›</button>
+   <button class="gallery-pbtn" id="galleryNext" type="button" aria-label="${t('gallery.next')}">�</button>
  </div>
  <div class="venue-note" style="margin-top:35px">${t('gallery.hero.lede')}</div></div>${galleryClosingCta()}${photoPartnerCredit()}</section>`
 }
@@ -3002,16 +3183,26 @@ const getLinePrice = line => {
     : Number(line.p?.price) || 0;
 };
 
+const isLinePurchasable = line =>
+  !line.p?.availabilityStatus ||
+  line.p.availabilityStatus === "available";
+
 const cartTotal = () =>
-  cart.reduce(
-    (sum, line) => sum + getLinePrice(line) * line.qty,
-    0
+  cart.reduce((sum, line) =>
+    sum + (isLinePurchasable(line)
+      ? getLinePrice(line) * line.qty
+      : 0), 0
   );
 
+// Jumlah seluruh produk yang tersimpan di keranjang.
+  const cartCount = () =>
+    cart.reduce((sum, line) => sum + line.qty, 0);
 
-
-const cartCount = () =>
-  cart.reduce((sum, line) => sum + line.qty, 0);
+  // Jumlah produk yang benar-benar bisa dipesan.
+  const orderCartCount = () =>
+    cart.reduce((sum, line) =>
+      sum + (isLinePurchasable(line) ? line.qty : 0), 0
+    );
 
 
 function saveCart() {
@@ -3145,8 +3336,13 @@ function renderCartUI() {
     body.innerHTML = `
       <div class="cart-items">
         ${cart.map((line, i) => {
+          const purchasable = isLinePurchasable(line);
           const price = getLinePrice(line);
           const image = line.imageUrl || line.p.img || '';
+          const unavailableLabel =
+            line.p.availabilityStatus === "sold_out"
+              ? "Sold Out"
+              : "Coming Soon";
 
           const variants = [
             line.model ? `
@@ -3170,7 +3366,7 @@ function renderCartUI() {
           ].filter(Boolean).join('');
 
           return `
-            <article class="cart-line">
+            <article class="cart-line" data-tone="${escapeCart(line.p.tone || 'neutral')}">
               ${image ? `
                 <img
                   class="cart-thumb"
@@ -3185,7 +3381,7 @@ function renderCartUI() {
                 <div class="cart-product-heading">
                   <strong>${escapeCart(line.p.name)}</strong>
                   <span class="cart-item-price">
-                    ${money(price)}
+                    ${purchasable ? money(price) : 'Tidak dihitung'}
                   </span>
                 </div>
 
@@ -3194,25 +3390,29 @@ function renderCartUI() {
                 </div>
 
                 <div class="cart-item-actions">
-                  <div class="cart-qty">
-                    <button
-                      type="button"
-                      class="cart-step"
-                      data-cart-step="-1"
-                      data-cart-line="${i}"
-                      aria-label="Kurangi jumlah"
-                    >−</button>
+                  ${purchasable ? `
+                    <div class="cart-qty">
+                      <button
+                        type="button"
+                        class="cart-step"
+                        data-cart-step="-1"
+                        data-cart-line="${i}"
+                      >−</button>
 
-                    <span>${line.qty}</span>
+                      <span>${line.qty}</span>
 
-                    <button
-                      type="button"
-                      class="cart-step"
-                      data-cart-step="1"
-                      data-cart-line="${i}"
-                      aria-label="Tambah jumlah"
-                    >+</button>
-                  </div>
+                      <button
+                        type="button"
+                        class="cart-step"
+                        data-cart-step="1"
+                        data-cart-line="${i}"
+                      >+</button>
+                    </div>
+                  ` : `
+                    <strong class="cart-unavailable-label">
+                      ${unavailableLabel}
+                    </strong>
+                  `}
 
                   <button
                     type="button"
@@ -3221,10 +3421,16 @@ function renderCartUI() {
                   >Hapus</button>
                 </div>
 
-                <div class="cart-line-subtotal">
-                  Subtotal
-                  <strong>${money(price * line.qty)}</strong>
-                </div>
+                  ${purchasable ? `
+                    <div class="cart-line-subtotal">
+                      Subtotal
+                      <strong>${purchasable ? money(price * line.qty) : '—'}</strong>
+                    </div>
+                  ` : `
+                    <div class="cart-line-subtotal cart-line-unavailable">
+                      <strong>Produk tidak tersedia untuk dibeli</strong>
+                    </div>
+                  `}
               </div>
             </article>
           `;
@@ -3267,44 +3473,82 @@ function restoreCartForm(){
  });
  body.appendChild(el);
 }
-function buildOrderMsg(data){
- 
 
-const lines = cart.map((line, i) => {
-  const price = getLinePrice(line);
+function buildOrderMsg(data) {
+  const maxChars = 850;
 
-  return `
-${i + 1}. ${line.p.name}
-   Model: ${line.model || '-'}
-   Warna: ${line.color || '-'}
-   Ukuran: ${line.size || '-'}
-   Jumlah: ${line.qty}
-   Harga: ${money(price)}
-   Subtotal: ${money(price * line.qty)}
-`;
-}).join('\n');
+  const header = [
+    "PESANAN TOBA COMMUNITY",
+    `Nama: ${data.name}`,
+    `WhatsApp: ${data.wa}`,
+    `Instagram: ${data.ig || "-"}`,
+    `Alamat: ${data.addr}`,
+    "",
+    "DETAIL PESANAN:"
+  ].join("\n");
 
+  const items = cart
+    .filter(isLinePurchasable)
+    .map(line => {
+      const variants = [
+        line.model,
+        line.color,
+        line.size
+      ].filter(Boolean);
 
- return `${t('merch.cart.tpl.title')}
-\n${t('merch.cart.tpl.customer')}
-${t('merch.cart.name')}: ${data.name}
-${t('merch.cart.wa')}: ${data.wa}
-${t('merch.cart.ig')}: ${data.ig || '-'}
-${t('merch.cart.addr')}: ${data.addr}
-\n${t('merch.cart.tpl.order')}
-${lines}
-\n${t('merch.cart.tpl.summary')}
-${t('merch.cart.totalqty')} ${cartCount()}
-${t('merch.total')}: ${money(cartTotal())}
-${t('merch.cart.shipnote')}
-\n${t('merch.cart.tpl.note')}: ${data.note || '-'}
-\n${t('merch.cart.tpl.status')}`;
+      const name = variants.length
+        ? `${line.p.name} (${variants.join(", ")})`
+        : line.p.name;
+
+      const subtotal = getLinePrice(line) * line.qty;
+
+      return `${name} x${line.qty} — ${money(subtotal)}`;
+    });
+
+  const total = [
+    "",
+    `Total: ${orderCartCount()} item`,
+    money(cartTotal()),
+    `Catatan: ${data.note || "-"}`
+  ].join("\n");
+
+  const parts = [];
+  let current = header;
+
+  items.forEach(item => {
+    const candidate = `${current}\n${item}`;
+
+    if (candidate.length > maxChars && current !== header) {
+      parts.push(current);
+      current = `LANJUTAN PESANAN:\n${item}`;
+    } else {
+      current = candidate;
+    }
+  });
+
+  current += total;
+
+  if (current.length <= maxChars) {
+    parts.push(current);
+  } else {
+    parts.push(current);
+  }
+
+  return parts.map((part, i) =>
+    `PESANAN ${i + 1}/${parts.length}\n${part}`
+  );
 }
 let cartSubmitting = false;
 /* expose utk debugging/QA - tidak mempengaruhi perilaku produksi */
 window.__buildOrderMsg = buildOrderMsg;
 async function submitOrder(){
  if (!cart.length){ toast(t('merch.empty')); return; }
+const availableCart = cart.filter(isLinePurchasable);
+
+if (!availableCart.length) {
+  toast("Belum ada produk yang tersedia untuk dipesan.");
+  return;
+}
  if (cartSubmitting) return; /* cegah submit ganda */
  const body = document.getElementById('cartBody');
  const f = body && body.querySelector('.cart-form');
@@ -3373,26 +3617,80 @@ if (missing.length) {
   return;
 }
 
- cartSubmitting = true;
- const msg = buildOrderMsg(data);
- const btn = document.getElementById('checkoutIG');
- const oldLabel = btn.textContent;
- btn.disabled = true;
- try {
-  await navigator.clipboard.writeText(msg);
-  toast(t('merch.cart.ok'));
- } catch(_){
-  /* clipboard gagal: tampilkan teks selectable utk copy manual */
+cartSubmitting = true;
+const msg = buildOrderMsg(data);
+const btn = document.getElementById('checkoutIG');
+const oldLabel = btn.textContent;
+
+// Buka tab Instagram langsung saat tombol diklik.
+const igWindow = window.open('about:blank', '_blank');
+
+btn.disabled = true;
+
+try {
+  const firstMessage = msg[0];
+
+  await navigator.clipboard.writeText(firstMessage);
+
   const fb = document.getElementById('cartClipboardFallback');
   const ta = document.getElementById('cartClipboardText');
-  if (fb && ta){ ta.value = msg; fb.hidden = false; ta.focus(); ta.select(); }
-  toast(t('merch.cart.copyfail'));
- } finally {
-  btn.disabled = false; btn.textContent = oldLabel; cartSubmitting = false;
- }
+
+  if (fb && ta) {
+    fb.hidden = false;
+
+    fb.innerHTML = `
+      <strong>Pesan pesanan berhasil dibuat (${msg.length} bagian).</strong>
+      <p>Bagian pertama sudah disalin. Salin bagian berikutnya secara berurutan.</p>
+      <div id="cartMessageParts"></div>
+    `;
+
+    const container = fb.querySelector('#cartMessageParts');
+
+    msg.forEach((message, index) => {
+      const copyButton = document.createElement('button');
+      copyButton.type = 'button';
+      copyButton.className = 'cart-cta';
+      copyButton.textContent = `Salin Pesan ${index + 1}/${msg.length}`;
+
+      copyButton.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(message);
+          toast(`Pesan ${index + 1} berhasil disalin.`);
+        } catch (_) {
+          ta.value = message;
+          ta.focus();
+          ta.select();
+          toast('Silakan salin teks yang ditampilkan.');
+        }
+      });
+
+      container.appendChild(copyButton);
+    });
+
+    ta.value = firstMessage;
+  }
+
+  toast('Pesan pertama berhasil disalin.');
+} catch (_) {
+  toast('Gagal menyalin pesan. Periksa izin clipboard browser.');
+} finally {
+  btn.disabled = false;
+  btn.textContent = oldLabel;
+  cartSubmitting = false;
+}
+
+window.open(
+  'https://www.instagram.com/tobaladies.basketball/',
+  '_blank',
+  'noopener'
+);
+
  /* langkah terakhir: buka IG resmi Tobaladies - user paste & kirim manual.
    JANGAN klaim terkirim otomatis. URL asli dari konfigurasi footer. */
- window.open('https://www.instagram.com/tobaladies.basketball/', '_blank', 'noopener');
+ if (igWindow && !igWindow.closed) {
+  igWindow.location.href =
+    'https://www.instagram.com/tobaladies.basketball/';
+}
 }
 function openCart(){
  const ov = document.getElementById('cartOverlay');
@@ -3418,13 +3716,20 @@ document.addEventListener('click', e => {
     return;
   }
   const cartToggle = e.target.closest('#toggleCart');
+  const checkoutButton = e.target.closest('#checkoutIG');
+
+  if (checkoutButton) {
+    e.preventDefault();
+    submitOrder();
+    return;
+  }
 
   if (cartToggle) {
     e.preventDefault();
     openCart();
     return;
   }
- /* Homepage merch preview: kartu / ikon keranjang / LIHAT PRODUK →
+ /* Homepage merch preview: kartu / ikon keranjang / LIHAT PRODUK ?
    navigasi ke halaman Merchandise. TIDAK menambah ke keranjang. */
  const goMerch = e.target.closest('.product-preview') || e.target.closest('.product-preview .add-cart') || e.target.closest('.product-preview .pill-view');
  if (goMerch && document.body.dataset.page !== 'merchandise'){ e.preventDefault(); location.href = 'merchandise.html'; return; }
@@ -3494,14 +3799,21 @@ document.addEventListener('change', e => {
 document.getElementById('checkoutWA')?.addEventListener('click', () => {
  if (!cart.length) { toast(t('merch.empty')); return; }
  
-const lines = cart.map((line, i) =>
-  `${i + 1}. ${line.p.name}\n` +
-  `Warna: ${line.color || '-'}\n` +
-  `Ukuran: ${line.size || '-'}\n` +
-  `Jumlah: ${line.qty}\n` +
-  `Harga: ${money(getLinePrice(line))}\n` +
-  `Subtotal: ${money(getLinePrice(line) * line.qty)}`
-).join('\n\n');
+const availableCart = cart.filter(isLinePurchasable);
+
+const lines = availableCart.map((line, i) => {
+  const price = getLinePrice(line);
+
+  return `
+${i + 1}. ${line.p.name}
+   Model: ${line.model || '-'}
+   Warna: ${line.color || '-'}
+   Ukuran: ${line.size || '-'}
+   Jumlah: ${line.qty}
+   Harga: ${money(price)}
+   Subtotal: ${money(price * line.qty)}
+`;
+}).join('\n');
 
  const msg = `${t('merch.msg.hello')}\n\n${t('merch.msg.detail')}:\n${lines}\n\n${t('merch.msg.total')}: ${money(cartTotal())}\n\n${t('merch.msg.confirm')} ${t('merch.msg.thanks')}!`;
  window.open('https://wa.me/' + TOBA_WA + '?text=' + encodeURIComponent(msg), '_blank', 'noopener');
@@ -4061,7 +4373,7 @@ let heroApiDone = null;   /* PROMPT 25: dipindah ke atas agar MARQUEE_ONLY jalur
 
  if (!box && MARQUEE_ONLY) {
   /* halaman komunitas: tidak ada DOM hero - jalankan fetch Sheets saja */
-  /* Prompt 12: cache segar (≤5 menit) langsung dipakai - marquee tidak
+  /* Prompt 12: cache segar (=5 menit) langsung dipakai - marquee tidak
     menunggu validasi semua SVG. Fetch tetap jalan untuk data terbaru. */
   const cachedPhotos = heroCacheRead();
   if (cachedPhotos && cachedPhotos.length) {
@@ -4458,7 +4770,7 @@ function renderGroupSlideshow(list) {
 
  stage.innerHTML = '';
  /* FIX foto Karel: foto tier yang gagal dimuat dari Drive tidak boleh
- tinggal kosong — beri error handler agar kelas cut-on tetap di-set
+ tinggal kosong � beri error handler agar kelas cut-on tetap di-set
  pada foto yang berhasil, dan stage tidak kehilangan tier utamanya. */
  const tiers = [
  { src: at(-1), cls: 'tier-side tier-left' },
@@ -5786,7 +6098,7 @@ const apply = () => {
  <span class="tobi-head-avatar" aria-hidden="true">${TOBI_BALL_SVG_PLAIN}</span>
  <div class="tobi-head-copy">
  <strong id="tobiName">TOBI</strong>
- <small><span class="tobi-dot" aria-hidden="true"></span><span id="tobiSub">Toba Assistant</span><span class="tobi-sep" aria-hidden="true">·</span><span id="tobiStatus"></span></small>
+ <small><span class="tobi-dot" aria-hidden="true"></span><span id="tobiSub">Toba Assistant</span><span class="tobi-sep" aria-hidden="true">�</span><span id="tobiStatus"></span></small>
  </div>
  <!-- PROMPT 6: hanya SATU kontrol - tombol X (minimize dihapus) -->
  <button class="tobi-head-btn" id="tobiClose" type="button" aria-label="Tutup chat">&times;</button>
@@ -6356,7 +6668,7 @@ const apply = () => {
  /* PROMPT 33: pantun/teka-teki/riddle BUKAN FAQ - jangan ditelan FAQ_LIKE,
     serahkan ke persona engine (wantsGame) lewat detectIntent = null. */
  const GAME_LIKE = /(pantun|teka[- ]?teki|tebak[- ]?tebakan|riddle|poem|rhyme|quiz)/i;
- const FAQ_LIKE = /(jadwal|kapan|dimana|di mana|lokasi|alamat|venue|biaya|harga|berapa|daftar|gabung|merch|merchandise|jersey|foto|dokumentasi|galeri|gallery|partnership|sponsor|kolaborasi|kerja sama|pemain baru|pemula|tournament|turnamen|event|kegiatan|schedule|where|price|cost|membership|member|photo|siapa|boleh (ikut|gabung|bergabung|jadi)|komunitas ini|komunitasnya|yang boleh|who can|welcome|experience|bergabung)/i;
+ const FAQ_LIKE = /(jadwal|kapan|dimana|di mana|lokasi|alamat|venue|biaya|harga|berapa|daftar|gabung|merch|merchandise|jersey|foto|dokumentasi|galeri|gallery|partnership|sponsor|kolaborasi|kerja sama|pemain baru|pemula|tournament|turnamen|event|kegiatan|schedule|where|price|cost|membership|member|photo|siapa|boleh (ikut|gabung|bergabung|jadi)|komunitas|community|toba|tobaladies|tobadeli|yang boleh|who can|welcome|experience|bergabung)/i;
  const INTENTS = [
  { id: 'greet', re: /^(halo|hallo|hai|hei|hi|hello|hey|woi|^p$|pagi|siang|sore|malam|good\s?(morning|afternoon|evening))\b/i },
  { id: 'who', re: /(kamu siapa|siapa kamu|siapa sih kamu|who are you|kamu apa|apa ini|lu siapa)/i },
@@ -6553,8 +6865,8 @@ const apply = () => {
  /* FIX: deteksi bahasa PER-PESAN - site lang hanya default. Pesan Indonesia
     dijawab Indonesia, pesan Inggris dijawab Inggris, ambigu ikuti situs.
     Ini akar masalah jawaban berbahasa campur. */
- const ID_MARKS = /\b(aku|saya|kamu|gimana|dimana|di mana|berapa|kapan|dong|sih|nih|bisa|mau|boleh|jadwal|biaya|gabung|latihan|tempat|halo|hai|pagi|siang|sore|malam|terima kasih|makasih|pantun|tebak|teka|nyerah|petunjuk|lagi|sama|kenalan|oke|sip)\b/gi;
- const EN_MARKS = /\b(what|where|when|how much|how can|how do|tell me|give me|show me|do you|can you|could you|thanks|thank you|please|hello|hey|about|want|need|know|let's|let us|another|one more|play|join|cost|price|schedule)\b/gi;
+ const ID_MARKS = /\b(aku|saya|kamu|gimana|dimana|di mana|berapa|kapan|dong|sih|nih|bisa|mau|boleh|jadwal|biaya|gabung|latihan|tempat|halo|hai|pagi|siang|sore|malam|terima kasih|makasih|pantun|tebak|teka|nyerah|petunjuk|lagi|sama|kenalan|oke|sip)\b/g;
+ const EN_MARKS = /\b(what|where|when|how much|how can|how do|tell me|give me|show me|do you|can you|could you|thanks|thank you|please|hello|hey|about|want|need|know|let's|let us|another|one more|play|join|cost|price|schedule)\b/g;
  function langId(raw){
    const q = String(raw||'').toLowerCase();
    /* PROMPT 21: conversation language override - kalau pengguna eksplisit
@@ -6565,12 +6877,23 @@ const apply = () => {
       mutlak. Menyelesaikan pesan pendek seperti "Kamu siapa?" vs "Who
       are you?" yang sebelumnya ambigu di jalur normalisasi. */
    const STRONG_EN = /\b(who|are|you|your|what|where|when|how|much|tell|give|show|thanks|thank|please|hello|hey|about|want|need|know|play|join|cost|price|schedule|map|another|more)\b/i;
-   const STRONG_ID = /\b(kamu|siapa|aku|saya|apa|dimana|di mana|berapa|kapan|gimana|dong|sih|nih|mau|boleh|bisa|jadwal|biaya|gabung|latihan|tempat|halo|hai|pagi|siang|sore|malam|terima kasih|makasih|pantun|tebak|teka|nyerah|petunjuk|lagi|kenalan)\b/i;
+   const STRONG_ID = /\b(kamu|siapa|aku|saya|apa(itu)?|dimana|di mana|berapa|kapan|gimana|dong|sih|nih|mau|boleh|bisa|jadwal|biaya|gabung|latihan|tempat|halo|hai|pagi|siang|sore|malam|terima kasih|makasih|pantun|tebak|teka|nyerah|petunjuk|lagi|kenalan|bedanya|beda|cara|punya|foto|kegiatan|komunitas)\b/i;
    const sE = STRONG_EN.test(q), sI = STRONG_ID.test(q);
+   /* DOMINANCE-FIX: kata tanya khas ID (apa itu/kapan/dimana/berapa/cara/
+      punya/kegiatan) vs EN (what/when/where/how much/does/can i) - sebelumnya
+      pesan seperti "Berapa biaya membership?" / "Jadwal latihan di mana?"
+      dianggap EN hanya karena satu kata Inggris, jawaban jadi campur. */
+   const DOM_EN = /\b(what|where|when|does|do you|can i|is the|is it|the difference|give me|tell me)\b/i;
+   const DOM_ID = /\b(apa|itu|kapan|dimana|di mana|berapa|cara|gimana|punya|kegiatan|jadwal|biaya|yang mana|komunitas|latihan|toba|tobaladies|tobadeli|membership|kasih|petunjuk|dong|lagi|nyerah|menyerah)\b/i;
+   if (DOM_EN.test(q) &&!DOM_ID.test(q)) return false;
+   if (DOM_ID.test(q) &&!DOM_EN.test(q)) return true;
    if (sE &&!sI) return false;
    if (sI &&!sE) return true;
-   const i = (q.match(ID_MARKS)||[]).length;
-   const e = (q.match(EN_MARKS)||[]).length;
+   /* FIX STATEFUL REGEX: ID_MARKS/EN_MARKS memakai flag g -> lastIndex
+      tersimpan antar panggilan, hitungan bisa 0 pada pesan yang sama
+      (akar jawaban campur ID/EN bergantian). Buat instance baru per call. */
+   const i = (q.match(new RegExp(ID_MARKS.source,'gi'))||[]).length;
+   const e = (q.match(new RegExp(EN_MARKS.source,'gi'))||[]).length;
    if (i > e) return true;
    if (e > i) return false;
    return isId();
@@ -6617,6 +6940,13 @@ const apply = () => {
  if (!ctx.lastAnswers.includes(arr[s])) break;
  s = (s + 1) % arr.length;
  }
+ /* FIX: kalau varian terpilih adalah objek {_formal:[...]} (bank campuran),
+    JANGAN kembalikan objek mentah - sebelumnya handle() crash
+    "handled.trim is not a function" dan pesan jadi error teknis.
+    Ambil satu varian dari bank formal sebagai gantinya. */
+ if (arr[s] && typeof arr[s] === 'object' && Array.isArray(arr[s]._formal)){
+ return pick(cat + 'F', arr[s]._formal);
+ }
  ctx.lastAnswers.push(arr[s]);
  if (ctx.lastAnswers.length > 6) ctx.lastAnswers.shift();
  return arr[s];
@@ -6649,7 +6979,11 @@ const apply = () => {
  [/\bmenuju\b/gi,'ke'],[/\bpetunjuk arah\b/gi,'arah'],
  [/\bgimana caranya\b/gi,'gimana'],[/\bbagaimana caranya\b/gi,'gimana'],
  [/\bbagaimana\b/gi,'gimana'],[/\bbagaimanakah\b/gi,'gimana'],
- [/\bgmn caranya\b/gi,'gimana'],[/\bgimana cara\b/gi,'gimana']
+ [/\bgmn caranya\b/gi,'gimana'],[/\bgimana cara\b/gi,'gimana'],
+ /* ABOUT TOBA: "Apa itu TOBA Community?" dinormalisasi ke bentuk yang
+    dikenali matcher aboutToba - sebelumnya 'community' ekstra membuat
+    pertanyaan paling dasar jatuh ke fallback. */
+ [/\btoba community\b/gi,'toba']
  ];
  const TEAM_FIX = [
  [/tobadel[il1]y?\b/gi,'tobadeli'],[/tobadli\b/gi,'tobadeli'],[/tobadely\b/gi,'tobadeli'],
@@ -6681,7 +7015,8 @@ const apply = () => {
  { id:'aboutAdmin',re:/(bisa dihubungin admin|kasih kontak admin|kontak admin|hubungin ke admin)/i },
  { id:'aboutToba', re:/(informasi mengenai|bertanya mengenai|tentang kegiatan|kegiatan toba|tentang komunitas|informasi.*(toba|komunitas))/i, need:/(toba|komunitas|kegiatan)/i },
  { id:'aboutToba', re:/^(toba itu apa|toba apa|apa itu toba|toba itu komunitas apa|kenalan sama toba|ceritain toba|toba community itu|komunitas toba itu apa|toba komunitas apa|apa itu toba community|ceritakan tentang toba|what('s| is) toba( community)?|tell me about toba)/i },
- { id:'aboutToba', re:/^(apa|apaan) (itu )?toba[\s?!.]*$/i },
+  { id:'aboutToba', re:/^(apa|apaan) (itu )?toba\b/i },
+ { id:'aboutToba', re:/^(toba itu apa|toba apa|apa itu toba|toba itu komunitas apa|kenalan sama toba|ceritain toba|toba community itu|komunitas toba itu apa|toba komunitas apa|apa itu toba community|ceritakan tentang toba|what('s| is) toba( community)?|tell me about toba|apa (itu )?toba community)/i },
  /* quick reply "Mau kenalan sama TOBA!" ? pengenalan komunitas, BUKAN ngobrol santai */
  { id:'aboutToba', re:/(mau kenalan sama toba|kenalan sama toba|mau kenal toba|mau kenalan sama komunitas)/i },
 
@@ -6770,7 +7105,7 @@ const apply = () => {
  { id:'confidence',re:/(takut|ragu|gugup|nervous|afraid|kurang percaya diri|percaya diri)/i },
 
  /* 11. PARTNERSHIP - kolaborasi, sparing, event, sponsor (BEDA dari join) */
- { id:'partnership', re:/(kolaborasi|collab|kerja sama|kerjasama|partnership|sponsor|sponsorship|mitra|proposal|brand|apparel|clothing|event bareng|bikin event|media partner|support toba|dukung toba|kerja bareng|sparring|sparing|friendly match|event crew|table official|wasit|butuh wasit|butuh crew|butuh table|komunitas lain|punya komunitas)/i },
+ { id:'partnership', re:/(cara kerja sama|gimana cara kerja sama|cara kolaborasi|mau kerja sama|mau kolaborasi|how can i collaborate|how to collaborate|i want to collaborate|let's collaborate|cara kerjasama|kolaborasi|collab|kerja sama|kerjasama|partnership|sponsor|sponsorship|mitra|proposal|brand|apparel|clothing|event bareng|bikin event|media partner|support toba|dukung toba|kerja bareng|sparring|sparing|friendly match|event crew|table official|wasit|butuh wasit|butuh crew|butuh table|komunitas lain|punya komunitas)/i },
 
  /* 12. EVENT & activities */
  { id:'funGame', re:/(fun game|fungame|weekly fun|open run)/i },
@@ -7369,7 +7704,10 @@ const apply = () => {
  venueCompareUnknown: ['I don\'t have complete venue data for both communities yet, so I can\'t confirm whether they train at the same place. The confirmed venue from the schedule: Brickhouse The East, Duren Sawit, East Jakarta.'],
  schedCompare: ['Schedule:\n\n**TOBALADIES**\n' + HARI_LADIES + '\n' + JAM_LADIES + '\n\n**TOBADELI**\n' + HARI_DELI + '\n' + JAM_DELI + '\n\nSame venue, different days.'],
  activitiesCompare: ['Activities from both communities:\n\n' + LADIES + '\nWeekly Fun Game every ' + HARI_LADIES + ' evening, plus community events\n\n' + DELI + '\nWeekly Fun Game every ' + HARI_DELI + ' night, plus community events\n\nDetails and registration are on the Events page.'],
- eventInfoEN3: [],
+ eventInfoEN3: [
+ 'TOBA\'s regular agenda:\n\n**Fun Game Tobadeli**\nEvery ' + HARI_DELI + '\n' + JAM_DELI + '\n\n**Fun Game Tobaladies**\nEvery ' + HARI_LADIES + '\n' + JAM_LADIES + '\n\nBoth at:\nBrickhouse The East, Duren Sawit.\n\n**Upcoming Event**\n\n' + LADIES + ' Tournament\nJanuary 16, 2027\n\nDetails and registration are on the Events page.',
+ 'Our regular agenda:\n\n**Fun Game Tobadeli**\nEvery ' + HARI_DELI + ' night\n\n**Fun Game Tobaladies**\nEvery ' + HARI_LADIES + ' evening\n\nBoth at:\nBrickhouse The East, Duren Sawit.\n\n**Upcoming Event**\n\n' + LADIES + ' Tournament\nJanuary 16, 2027\n\nFull details on the Events page.'
+ ],
  schedLadies: [LADIES + ' plays every ' + HARI_LADIES + ', ' + JAM_LADIES + '.'],
  schedDeli: [DELI + ' plays every ' + HARI_DELI + ', ' + JAM_DELI + '.'],
  schedThisWeek: ['Regular sessions: ' + LADIES + ' on ' + HARI_LADIES + ', ' + DELI + ' on ' + HARI_DELI + '. Changes are announced on TOBA\'s official channels.'],
@@ -7723,7 +8061,10 @@ const apply = () => {
    bukan obrolan santai. Diproses lebih dulu di tobiPersonaHandle via
    wantsGameContinue(). Juga dipakai saat ronde masih aktif (di bawah). */
  function wantsGameContinue(raw){
-   return /^(ulang|lagi+|lagi dong|lagiii+|lagii|hahahah? lagi|haha lagi|wkwk lagi|tebak lagi|main lagi|ronde lagi|one more|again|another one|next one|one more please|lanjut|satu lagi|ada lagi|boleh lagi|gas lagi|sekali lagi|ayo lagi)[\s!.]*$/i.test(normalize(raw));
+   /* FIX: normalize() membungkus dengan spasi - anchor ^...$ harus
+      toleran spasi, kalau tidak "Lagi dong"/"Another one?" tidak
+      pernah cocok dan follow-up game jatuh ke fallback. */
+   return /^(ulang|lagi+|lagi dong|lagiii+|lagii|hahahah? lagi|haha lagi|wkwk lagi|tebak lagi|main lagi|ronde lagi|one more|again|another one|next one|one more please|lanjut|satu lagi|ada lagi|boleh lagi|gas lagi|sekali lagi|ayo lagi)[\s!.?]*$/i.test(normalize(raw).trim());
  }
  function handleGameAnswer(raw){
  if (!game) return null;
@@ -7883,14 +8224,14 @@ const apply = () => {
  FIX: minimal 2 huruf supaya "em" tetap terkenali tapi bukan satu huruf acak. */
  if (ctx.askedName && msg.split(/\s+/).length <= 2 &&!/^(kapan|dimana|di mana|berapa|gimana|apa|yang mana|when|where|how|what)$/i.test(msg.trim())){
  const w = msg.replace(/[^\w\u00C0-\u024F'-]/g, ' ').trim().split(/\s+/).filter(Boolean);
- if (w.length &&!/^(tidak|nggak|enggak|gak|gapapa|gpp|skip|rahasia|nanti|males|ga\s?mau|nggak usah|ahh?|ah|deh|dong|kok|aja|banget|dulu|yaudah|okee?|sip|wkwk+|haha+|gas|kuy|sabi|iseng|laper|mager|gabut|capek|sedih|galau|udah|belum|sudah|kenyang|lapar|anjir|buset|gokil|kocak|ngakak|yaelah|tv|nonton|ohh?|oh|oalah|ooo|paham|ngerti|serius|masa|bener|betul|keren|wow|wah|asik|asyik|seru|mantap|siap|oke|ok|yes|no|nice|lol|info|infoh|boleh|gaskeun|(partnership|fun|game|member|toba|tobaladies|tobadeli|basket))$/i.test(w[w.length-1])){
+ if (w.length &&!/^(tidak|nggak|enggak|gak|gapapa|gpp|skip|rahasia|nanti|males|ga\s?mau|nggak usah|ahh?|ah|deh|dong|kok|aja|banget|dulu|yaudah|okee?|sip|wkwk+|haha+|gas|kuy|sabi|iseng|laper|mager|gabut|capek|sedih|galau|udah|belum|sudah|kenyang|lapar|anjir|buset|gokil|kocak|ngakak|yaelah|tv|nonton|ohh?|oh|oalah|ooo|paham|ngerti|serius|masa|bener|betul|keren|wow|wah|asik|asyik|seru|mantap|siap|oke|ok|yes|no|nice|lol|info|infoh|boleh|gaskeun|(partnership|fun|game|member|toba|tobaladies|tobadeli|basket|petunjuk|jawaban|nyerah|hint|clue|answer))$/i.test(w[w.length-1])){
  const last = w[w.length - 1];
  return last.charAt(0).toUpperCase() + last.slice(1);
  }
  }
  return null;
  }
- const bad = ['belum','mau','cari','pengen','ingin','pernah','tidak','juga','baru','lagi','suka','bisa','males','butuh','gabut','capek','nggak','gak','tidak','skip','gpp','gapapa'];
+ const bad = ['belum','mau','cari','pengen','ingin','pernah','tidak','juga','baru','lagi','suka','bisa','males','butuh','gabut','capek','nggak','gak','tidak','skip','gpp','gapapa','petunjuk','jawaban','nyerah','hint','clue','answer'];
  if (bad.includes(m[1].toLowerCase())) return null;
  return m[1].charAt(0).toUpperCase() + m[1].slice(1);
  };
@@ -7929,6 +8270,21 @@ const apply = () => {
  if (/biaya|berapa|how much/i.test(q)){ const fa = faq(FAQ_MAP.pricing); return fa? faqPrefix(id0()) + fa : (id0()? pickF('prc', A.pricing) : pick('prce', A_EN.pricing)); }
  if (/gabung|daftar|join|member/i.test(q)){ window.tobiPersona.lastIntent = 'join'; return id0()? pickF('jn', A.join) : pick('jnE', A_EN.join); }
  if (/partnership|kolaborasi/i.test(q)) return id0()? pickF('pt', A.partnershipInfo) : pick('pte', A.partnershipInfoEN);
+ /* FALLTHROUGH FIX: merchandise / gallery / event-agenda harus terjawab
+    juga lewat jalur ini (persona switch tidak selalu tercapai bila intent
+    lain menang lebih dulu). Bank jawaban yang sama dipakai - tidak ada
+    duplikasi konten. */
+ if (/merch|jersey|kaos|tote|hoodie|produk/i.test(q)) return id0()? pick('mch2', A.merch) : pick('mch2e', A.merchEN);
+ if (/foto|dokumentasi|galeri|gallery|photos?/i.test(q)){
+  ctx.topics.push('galleryAsk');
+  window.tobiPersona.lastIntent = 'galleryAsk';
+  return id0()? pick('gal2', A.gallery) : pick('gal2e', A.galleryEN);
+ }
+ if (/event|kegiatan|agenda|turnamen|tournament|main kapan|jadwal main/i.test(q)){
+  ctx.topics.push('eventInfo');
+  window.tobiPersona.lastIntent = null;
+  return id0()? pick('evi2', A.eventInfo) : pick('evi2e', A_EN.eventInfoEN3);
+ }
  return null;
  }
  /* faqPrefix dideklarasikan di akhir IIFE dengan `function` - hoisted,
@@ -7946,7 +8302,7 @@ const apply = () => {
  handle(msg){
  const raw0 = (msg || '').trim();
  if (!raw0) return null;
- let handled = (() => { try { const r = tobiPersonaHandle(raw0); if (r && r.slice) { try { window.__handledLog = (window.__handledLog||[]).concat([String(r).slice(0,40)]); } catch(_){} } return r; } catch (e) { try { window.__tobiErr = 'tobiPersonaHandle ERROR: ' + e.message; } catch(_){} console.error('[TOBI persona]', e); return null; } })();
+ let handled = (() => { try { const r = tobiPersonaHandle(raw0); if (r && r.slice) { try { window.__handledLog = (window.__handledLog||[]).concat([String(r).slice(0,40)]); } catch(_){} } return r; } catch (e) { try { window.__tobiErr = 'L' + e.lineNumber + ': ' + e.message; } catch(_){} console.error('[TOBI persona]', e); return null; } })();
  if (handled === undefined){ console.error('[TOBI] persona handle returned undefined for:', raw0); return null; }
  /* simpan jawaban bermakna saja - acknowledgements/filler tidak dihitung,
  supaya "maksudnya?" selalu merujuk jawaban informasi terakhir. */
@@ -8032,7 +8388,7 @@ const apply = () => {
  return cmpLangId? pickF('sD', A.schedDeli) : pick('sDe', A_EN.schedDeli);
  }
  ctx.lastSchedule = null;
- return cmpLangId? pick('evi', A.eventInfo) : pick('eviE', A_EN.eventInfo);
+ return cmpLangId? pick('evi', A.eventInfo) : pick('eviE', A_EN.eventInfoEN3);
  }
  /* PROMPT 21: LOCATION dengan nama venue eksplisit (Brickhouse The East)
  - jawab venue + alamat + Maps, bukan nav halaman Events. */
@@ -8064,7 +8420,11 @@ const apply = () => {
  SEBELUM intent apa pun, termasuk sebelum FUN MODE gate. Kegagalan lama:
  pesan nama diproses sebagai jawaban tebakan / acknowledgement. */
  if (ctx.askedName &&!ctx.name){
- const nameFirst = extractName(raw0);
+ /* FIX: petunjuk/nyerah/jawaban & pertanyaan informasi bukan nama.
+    Tanpa guard ini "Kasih petunjuk." saat TOBI menunggu nama diekstrak
+    sebagai nama ("Hai Petunjuk!"). */
+ const isGameCmd2 = /(petunjuk|nyerah|menyerah|jawaban(nya)?|hint|give up|clue)\b/i.test(raw0);
+ const nameFirst = (!isGameCmd2)? extractName(raw0) : null;
  if (nameFirst &&!/^(kasih|thanks|thank you|thx|udah|sudah|belum)$/i.test(nameFirst) &&!isNameDecline(raw0)){
  ctx.name = nameFirst; ctx.askedName = false;
  try { sessionStorage.setItem(NAME_KEY, nameFirst); } catch(_){}
@@ -8138,7 +8498,11 @@ const apply = () => {
  /* FIX PENDING NAME: pesan singkat pengguna saat TOBI menunggu nama
  ("emmy", "aku emmy", "em") dianggap jawaban nama, BUKAN fallback. */
  if (ctx.askedName &&!ctx.name){
- const cand = extractName(raw0);
+ /* FIX: petunjuk/nyerah/jawaban = perintah permainan, bukan nama.
+    Tanpa guard ini "Kasih petunjuk." saat TOBI menunggu nama diekstrak
+    sebagai nama ("Hai Petunjuk!"). */
+ const isGameCmd = /(petunjuk|nyerah|menyerah|jawaban|hint|give up|clue|bukan nama)/i.test(raw0);
+ const cand = (!isGameCmd)? extractName(raw0) : null;
  /* FIX "Thank you" = nama: ucapan terima kasih diproses dulu, ekstraksi
     nama tidak boleh menelan "Kasih" dari "Terima kasih". */
  if (cand &&!/^(kasih|thanks|thank you|thx)$/i.test(cand) &&!isNameDecline(raw0)){
@@ -8465,8 +8829,14 @@ const apply = () => {
  }
  }
  /* 2) MATCH INTENT - identity punya prioritas tertinggi karena urutan array */
- let hitId = null;
- const qs = q.replace(/\s+/g,' ').trim(); /* trim utk regex ^...$ */
+ /* FIX ROOT CAUSE: hitId & qs dideklarasikan dengan var (function-scoped).
+    Sebelumnya `let` di dalam blok if (shortMsg), sehingga setiap pesan
+    LEBIH DARI 3 KATA melempar "ReferenceError: hitId is not defined"
+    di ctx.topics.push(hitId) - persona engine mati total dan semua
+    pertanyaan panjang (cara gabung, biaya, event, jadwal...) jatuh ke
+    fallback generik. var = hoisted ke level fungsi, blok tidak penting. */
+ var hitId = null;
+ var qs = q.replace(/\s+/g,' ').trim(); /* trim utk regex ^...$ */
  try { window.__intentLog = window.__intentLog || []; window.__intentLog.push('qs=' + qs.slice(0, 60) + ' rawLen=' + raw.length); } catch(_){}
  for (const it of INTENTS){
  /* CORRECTION: unless sekarang benar-benar dipatuhi - intent dengan
@@ -8785,7 +9155,7 @@ const apply = () => {
  return pick('fg', id? A.funGame : A_EN.funGame);
  case 'event':
  /* PROMPT 18: agenda aktual dari data events, bukan sekadar arahan halaman */
- return pick('ev', id? A.eventInfo : A_EN.eventInfo);
+ return pick('ev', id? A.eventInfo : A_EN.eventInfoEN3);
  case 'activities':
  /* PROMPT 18: jawab isi kegiatan dulu (informasi), CTA Events menyusul */
  return (id? pick('act', A.activities) : pick('actE', A_EN.activities));
@@ -8890,10 +9260,10 @@ const apply = () => {
  /* PROMPT: pertanyaan LOKASI/BIAYA/JOIN tertangkap intent di atas - blok
     santai ini tidak boleh menelan "Mainnya di mana?", "Where do you
     play?", "Do you have a map?" saat baru selesai game. */
- /* RECOVERY FIX: tambahkan kata relevan agar pertanyaan TOBA seperti
-    "Ada jersey TOBA?" (merch) / "foto" (gallery) juga tidak jatuh ke
-    fallback. Tetap ringkas, jangan merebut obrolan santai. */
- const hasRealAsk = /(dimana|di ?mana|lokasi|maps?|alamat|jadwal|kapan|biaya|berapa|gabung|daftar|join|membership|where|how much|when|schedule|price|cost|jersey|merch|gallery|foto|galeri|event|jadwal|event|community|komunitas)/i.test(q);
+ /* RECOVERY FIX 2: tambah kata komunitas/toba/bedanya/kerjasama -
+    pertanyaan dasar seperti "Apa itu TOBA Community?" / "How can I
+    collaborate?" tidak boleh ditelan blok santai game. */
+ const hasRealAsk = /(dimana|di ?mana|lokasi|maps?|alamat|jadwal|kapan|biaya|berapa|gabung|daftar|join|membership|where|how much|when|schedule|price|cost|jersey|merch|gallery|foto|galeri|event|community|komunitas|toba|bedanya|beda apa|difference|collaborate|kerja sama|kolaborasi|participate|siapa|who)/i.test(q);
  if (recentInvite && !hasRealAsk && raw.split(/\s+/).length <= 6){
  return pick('keep', id? [
  'Hehe, santai aja Ngobrol aja yuk, nggak harus soal TOBA terus.',
@@ -8911,6 +9281,19 @@ const apply = () => {
  if (hasRealAsk){
  const pivot = quickTopicAnswer(raw);
  if (pivot) return pivot;
+ /* FINAL SAFETY NET: quickTopicAnswer belum mencakup aboutToba /
+    partnership-detail - jawab dari bank resmi, JANGAN jatuh ke
+    fallback generik (root cause "Apa itu TOBA Community?" &
+    "Bagaimana cara kerja sama?" dijawab santai). */
+ if (/toba|komunitas|community/i.test(q)){
+  ctx.topics.push('aboutToba');
+  return id? pickF('abt2', A.aboutToba) : pick('abt2e', A_EN.aboutToba);
+ }
+ if (/kerja sama|kolaborasi|collaborat|partnership|sponsor/i.test(q)){
+  ctx.topics.push('partnershipInfo');
+  window.tobiPersona.lastIntent = 'partnershipInfo';
+  return id? pickF('pt3', A.partnershipInfo) : pick('pt3e', A.partnershipInfoEN);
+ }
  }
  return null; /* benar-benar tidak jelas ? engine lama */
  }

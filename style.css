@@ -16874,3 +16874,677 @@ html {
     margin-top: 2px !important;
   }
 }
+
+
+/* ==========================================
+   TOBA MERCH — DYNAMIC PRODUCT ACCENT THEME
+   Only price, accent text and buttons
+========================================== */
+
+/* Default: Neutral / Forest Green */
+.merch-detail-panel {
+  --merch-accent: #34794B;
+  --merch-accent-hover: #245D38;
+  --merch-accent-soft: #EAF1E9;
+  --merch-accent-border: #C8D9CA;
+}
+
+/* Pink theme */
+.merch-detail-panel[data-tone="pink"] {
+  --merch-accent: #B53667;
+  --merch-accent-hover: #92264F;
+  --merch-accent-soft: #F8E8EE;
+  --merch-accent-border: #E8C2D0;
+}
+
+/* Orange theme */
+.merch-detail-panel[data-tone="orange"] {
+  --merch-accent: #D96532;
+  --merch-accent-hover: #B94F25;
+  --merch-accent-soft: #FBEBDD;
+  --merch-accent-border: #EBC7B0;
+}
+
+/* Product price */
+.merch-detail-panel .merch-detail-price {
+  color: var(--merch-accent) !important;
+}
+
+/* Accent text */
+.merch-detail-panel .merch-description-toggle {
+  color: var(--merch-accent) !important;
+}
+
+.merch-detail-panel .merch-detail-option label {
+  color: var(--merch-accent) !important;
+}
+
+/* Add to cart button */
+.merch-detail-panel .merch-detail-add {
+  background: var(--merch-accent) !important;
+  color: #FFFFFF !important;
+  border-color: transparent !important;
+  transition: background .2s ease, transform .2s ease;
+}
+
+.merch-detail-panel .merch-detail-add:hover {
+  background: var(--merch-accent-hover) !important;
+}
+
+/* Quantity buttons */
+.merch-detail-panel .merch-quantity-control button {
+  color: var(--merch-accent) !important;
+  border-color: var(--merch-accent-border) !important;
+}
+
+.merch-detail-panel .merch-quantity-control button:hover {
+  background: var(--merch-accent-soft) !important;
+}
+
+/* Variant select focus */
+.merch-detail-panel .merch-detail-option select:focus {
+  border-color: var(--merch-accent) !important;
+  outline-color: var(--merch-accent-soft) !important;
+}
+
+/* Active image thumbnail */
+.merch-detail-panel .merch-detail-thumbnails button.active {
+  border-color: var(--merch-accent) !important;
+}
+
+
+
+/* TOBA MERCH — Product card accent by Admin theme */
+
+/* Neutral default */
+#productGrid .product-card {
+  --card-accent: #34794B;
+}
+
+/* Pink */
+#productGrid .product-card[data-tone="pink"] {
+  --card-accent: #B53667;
+}
+
+/* Orange */
+#productGrid .product-card[data-tone="orange"] {
+  --card-accent: #D96532;
+}
+
+/* Product price */
+#productGrid .product-card .price {
+  color: var(--card-accent) !important;
+}
+
+/* View detail text */
+#productGrid .product-card .product-detail-label {
+  color: var(--card-accent) !important;
+}
+
+
+/* =====================================================
+   TOBA MERCH — PRODUCT DESCRIPTION CLEAN LAYOUT
+   Single source of truth — no overlapping overrides
+   ===================================================== */
+
+.merch-detail-description {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin: 14px 0 12px;
+  padding: 12px 0 0;
+  border-top: 1px solid #E5E3DA;
+  gap: 0;
+}
+
+.merch-detail-description h3 {
+  margin: 0 0 9px;
+  color: #30372F;
+  font-size: 13px;
+  font-weight: 750;
+  letter-spacing: .01em;
+}
+
+#merchDetailDescription {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  color: #74776E;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.6;
+  letter-spacing: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+#merchDetailDescription > p {
+  margin: 0 0 11px;
+  padding: 0;
+  line-height: 1.7;
+}
+
+#merchDetailDescription > p:last-child {
+  margin-bottom: 0;
+}
+
+#merchDetailDescription .merch-feature-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  margin: 7px 0 11px;
+  padding: 0;
+  list-style: none;
+}
+
+#merchDetailDescription .merch-feature-list li {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: start;
+  column-gap: 7px;
+  margin: 0;
+  padding: 0;
+  line-height: 1.55;
+}
+
+#merchDetailDescription .feature-check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: #EAF1E9;
+  color: #34794B;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+#merchDetailDescription.is-collapsed {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  overflow: hidden;
+}
+
+#merchDetailDescription:not(.is-collapsed) {
+  display: block;
+  max-height: none;
+  overflow: visible;
+}
+
+.merch-detail-description .merch-description-toggle {
+  display: inline-block;
+  width: fit-content;
+  height: auto;
+  min-height: 0;
+  margin: 3px 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--merch-accent, #34794B);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.merch-detail-description .merch-description-toggle:hover {
+  text-decoration: underline;
+}
+
+/* Admin description editor */
+.merch-description-field textarea {
+  min-height: 125px;
+  resize: vertical;
+  padding: 12px 14px;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.merch-description-field small {
+  display: block;
+  margin-top: 7px;
+  color: #85877E;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+@media (max-width: 640px) {
+  .merch-detail-description {
+    margin: 14px 0 12px;
+    padding-top: 12px;
+  }
+
+  #merchDetailDescription {
+    font-size: 12.5px;
+    line-height: 1.6;
+  }
+}
+
+
+/* Admin description editor */
+
+.merch-description-field textarea {
+  min-height: 125px;
+  resize: vertical;
+  padding: 12px 14px;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.merch-description-field small {
+  display: block;
+  margin-top: 7px;
+  color: #85877E;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* TOBA MERCH — aligned product feature list */
+
+#merchDetailDescription {
+  color: #74776E;
+  font-size: 13px;
+  line-height: 1.65;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+#merchDetailDescription > p {
+  margin: 0 0 10px;
+  line-height: 1.65;
+}
+
+#merchDetailDescription > p:last-child {
+  margin-bottom: 0;
+}
+
+#merchDetailDescription .merch-feature-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 9px 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+#merchDetailDescription .merch-feature-list li {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: start;
+  column-gap: 7px;
+  margin: 0;
+  padding: 0;
+  line-height: 1.55;
+}
+
+#merchDetailDescription .feature-check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: #EAF1E9;
+  color: #34794B;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* Description collapsed state */
+#merchDetailDescription.is-collapsed {
+  max-height: 190px;
+  overflow: hidden;
+}
+
+#merchDetailDescription:not(.is-collapsed) {
+  max-height: none;
+  overflow: visible;
+}
+
+/* TOBA MERCH — REMOVE EXCESS SPACE AFTER DESCRIPTION */
+
+.merch-detail-description {
+  display: block !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding-bottom: 10px !important;
+  margin-bottom: 14px !important;
+}
+
+#merchDetailDescription {
+  display: block !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  line-height: 1.6 !important;
+}
+
+/* Paragraph spacing */
+#merchDetailDescription > p {
+  margin: 0 0 9px !important;
+  padding: 0 !important;
+}
+
+#merchDetailDescription > p:last-child {
+  margin-bottom: 0 !important;
+}
+
+/* Checklist spacing */
+#merchDetailDescription .merch-feature-list {
+  margin: 7px 0 0 !important;
+  padding: 0 !important;
+  gap: 5px !important;
+}
+
+#merchDetailDescription .merch-feature-list li {
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* Read more button stays close to final content */
+.merch-description-toggle {
+  display: inline-flex !important;
+  margin-top: 8px !important;
+  padding: 0 !important;
+  line-height: 1.4 !important;
+}
+
+#merchDetailDescription:not(.is-collapsed) {
+  max-height: none !important;
+  overflow: visible !important;
+}
+
+/* FINAL FIX — tighten checklist and read-more spacing */
+
+#merchDetailDescription .merch-feature-list {
+  margin-top: 5px !important;
+  margin-bottom: 0 !important;
+  padding-bottom: 0 !important;
+  gap: 4px !important;
+}
+
+#merchDetailDescription .merch-feature-list li:last-child {
+  margin-bottom: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+#merchDetailDescription {
+  margin-bottom: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+.merch-description-toggle {
+  display: block !important;
+  width: fit-content !important;
+  margin-top: 3px !important;
+  margin-bottom: 0 !important;
+  padding: 0 !important;
+  line-height: 1.3 !important;
+}
+
+.merch-detail-description {
+  padding-bottom: 10px !important;
+  margin-bottom: 12px !important;
+}
+
+/* TOBA — FORCE REMOVE GAP BEFORE DESCRIPTION TOGGLE */
+
+.merch-detail-description #merchDetailDescription {
+  margin: 0 !important;
+  padding: 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+}
+
+.merch-detail-description #merchDetailDescription .merch-feature-list {
+  margin-top: 4px !important;
+  margin-bottom: 0 !important;
+  padding: 0 !important;
+  gap: 4px !important;
+}
+
+.merch-detail-description #merchDetailDescription .merch-feature-list li:last-child {
+  margin-bottom: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+.merch-detail-description #merchDescriptionToggle {
+  display: block !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  line-height: 1.4 !important;
+  height: auto !important;
+  min-height: 0 !important;
+}
+
+.merch-detail-description {
+  display: block !important;
+  gap: 0 !important;
+}
+
+/* TOBA — FINAL DESCRIPTION SPACING */
+
+.merch-detail-description {
+  display: block !important;
+  margin: 14px 0 12px !important;
+  padding: 12px 0 8px !important;
+  height: auto !important;
+  min-height: 0 !important;
+}
+
+#merchDetailDescription {
+  display: block !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+#merchDetailDescription .merch-feature-list {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+  margin: 5px 0 0 !important;
+  padding: 0 !important;
+}
+
+#merchDetailDescription .merch-feature-list li {
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+#merchDetailDescription .merch-feature-list li:last-child {
+  margin-bottom: 0 !important;
+}
+
+.merch-detail-description .merch-description-toggle {
+  display: inline-block !important;
+  margin: 2px 0 0 !important;
+  padding: 0 !important;
+  height: auto !important;
+  line-height: 1.4 !important;
+}
+
+
+/* TOBA MERCH — FINAL PARAGRAPH SPACING */
+
+#merchProductDetail #merchDetailDescription {
+  display: block !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* Jarak antarparagraf */
+#merchProductDetail #merchDetailDescription > p {
+  margin: 0 0 12px !important;
+  padding: 0 !important;
+  line-height: 1.65 !important;
+}
+
+/* Jarak sebelum checklist */
+#merchProductDetail #merchDetailDescription .merch-feature-list {
+  margin: 2px 0 0 !important;
+  padding: 0 !important;
+  gap: 5px !important;
+}
+
+/* Jarak tombol Tutup deskripsi */
+#merchProductDetail .merch-description-toggle {
+  display: inline-block !important;
+  width: fit-content !important;
+  margin: 5px 0 0 !important;
+  padding: 0 !important;
+  line-height: 1.4 !important;
+}
+
+/* Preserve the number of blank lines entered in Admin */
+
+#merchProductDetail #merchDetailDescription > p.merch-desc-paragraph.desc-gap-1 {
+  margin-bottom: 12px !important;
+}
+
+#merchProductDetail #merchDetailDescription > p.merch-desc-paragraph.desc-gap-2 {
+  margin-bottom: 24px !important;
+}
+
+#merchProductDetail #merchDetailDescription > p.merch-desc-paragraph.desc-gap-3 {
+  margin-bottom: 36px !important;
+}
+
+#merchProductDetail #merchDetailDescription > p.merch-desc-paragraph.desc-gap-4 {
+  margin-bottom: 48px !important;
+}
+
+/* Preserve spacing before checklist */
+#merchProductDetail #merchDetailDescription > ul.merch-feature-list.desc-gap-1 {
+  margin-top: 12px !important;
+}
+
+#merchProductDetail #merchDetailDescription > ul.merch-feature-list.desc-gap-2 {
+  margin-top: 24px !important;
+}
+
+#merchProductDetail #merchDetailDescription > ul.merch-feature-list.desc-gap-3 {
+  margin-top: 36px !important;
+}
+
+#merchProductDetail #merchDetailDescription > ul.merch-feature-list.desc-gap-4 {
+  margin-top: 48px !important;
+}
+
+/* TOBA Merchandise - formatted product description */
+.merch-detail-description #merchDetailDescription {
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+
+.merch-detail-description #merchDetailDescription p {
+  margin: 0 0 14px;
+  line-height: 1.75;
+}
+
+.merch-detail-description #merchDetailDescription ul,
+.merch-detail-description #merchDetailDescription ol {
+  margin: 10px 0 16px;
+  padding-left: 24px;
+  line-height: 1.8;
+}
+
+.merch-detail-description #merchDetailDescription li {
+  margin-bottom: 5px;
+}
+
+.merch-detail-description #merchDetailDescription h3,
+.merch-detail-description #merchDetailDescription h4 {
+  margin: 16px 0 8px;
+  line-height: 1.4;
+}
+
+.merch-detail-description #merchDetailDescription blockquote {
+  margin: 12px 0;
+  padding: 10px 14px;
+  border-left: 3px solid #b33470;
+  background: rgba(179, 52, 112, 0.06);
+}
+
+
+/* TOBA CART — product theme accents */
+.cart-line[data-tone="pink"] {
+  --cart-accent: #b53672;
+}
+
+.cart-line[data-tone="orange"] {
+  --cart-accent: #e85b24;
+}
+
+.cart-line[data-tone="green"] {
+  --cart-accent: #347b56;
+}
+
+.cart-line[data-tone="neutral"] {
+  --cart-accent: #315f48;
+}
+
+/* Harga produk */
+.cart-line .cart-item-price {
+  color: var(--cart-accent) !important;
+  font-weight: 700;
+}
+
+/* Nilai model, warna, dan ukuran */
+.cart-line .cart-variant strong {
+  color: var(--cart-accent) !important;
+}
+
+/* Total subtotal per produk */
+.cart-line .cart-line-subtotal strong {
+  color: var(--cart-accent) !important;
+}
+
+.merch-detail-add:disabled {
+  opacity: 1;
+  cursor: not-allowed;
+  background: #dedbd5 !important;
+  color: #77736d !important;
+  box-shadow: none !important;
+}
+.merch-detail-add:disabled {
+  opacity: 1 !important;
+  filter: none !important;
+  cursor: not-allowed !important;
+  pointer-events: none;
+  box-shadow: none !important;
+}
+.cart-unavailable-label {
+  display: inline-block;
+  color: #a33f4c;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: #fbeaec;
+}
+
+.cart-line-unavailable {
+  opacity: 0.8;
+}
+
+.cart-line-unavailable .cart-item-price {
+  text-decoration: line-through;
+  color: #999;
+}
