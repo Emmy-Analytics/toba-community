@@ -1336,9 +1336,11 @@ function openEventDetail(idOrIndex) {
     ? t('events.venue.tbc')
     : event.place;
 
-  const registration = event.comingSoon
-    ? ''
-    : `
+  const eventStatus = event.status ||
+    (event.comingSoon ? 'Coming Soon' : 'Available');
+
+  const registration = eventStatus === 'Available'
+    ? `
       <button
         type="button"
         class="event-interest event-detail-register"
@@ -1350,6 +1352,17 @@ function openEventDetail(idOrIndex) {
       >
         ${t('ui.interest')}
       </button>
+    `
+    : `
+      <p class="event-detail-status">
+        ${eventStatus === 'Full'
+          ? 'FULL'
+          : eventStatus === 'Coming Soon'
+            ? (currentLang === 'id' ? 'SEGERA HADIR' : 'COMING SOON')
+            : eventStatus === 'Cancelled'
+              ? (currentLang === 'id' ? 'EVENT DIBATALKAN' : 'CANCELLED')
+              : ''}
+      </p>
     `;
 
   modal.innerHTML = `
@@ -1453,18 +1466,9 @@ function openEventDetail(idOrIndex) {
         }
 
 
-        ${event.comingSoon
-          ? `
-            <p class="event-detail-status">
-              ${currentLang === 'id' ? 'SEGERA HADIR' : 'COMING SOON'}
-            </p>
-          `
-          : `
-            <div class="event-detail-footer">
-              ${registration}
-            </div>
-          `
-        }
+        <div class="event-detail-footer">
+          ${registration}
+        </div>
 
 
       </div>
@@ -1661,6 +1665,12 @@ if (isWeekly) {
     .filter(Boolean)
     .join(', ');
 
+  const rawStatus = String(raw.status || 'Available').trim();
+
+  const status = rawStatus === 'Published'
+    ? 'Available'
+    : rawStatus;
+
   return {
     eventId: String(
       raw.eventId ||
@@ -1683,7 +1693,8 @@ if (isWeekly) {
       : Number(raw.fee),
     includes: raw.includes || '',
     registrationUrl: raw.registrationUrl || '',
-    comingSoon: false
+    status,
+    comingSoon: status === 'Coming Soon'
   };
 }
 
@@ -1741,36 +1752,54 @@ function renderApiEvents() {
   initReveal();
 }
 
-
 function applyPublishedEvents() {
   if (!Array.isArray(publishedEventsFromApi)) return;
 
-  /* PROMPT 31: splice lama MENINDIH seluruh array (termasuk event statis
-     FG-DELI/FG-LADIES/PIVOT yang tidak ada di Sheets) - begitu data tiba,
-     kartu statis kehilangan sumber eventnya dan klik jadi not-found.
-     Sekarang: gabungkan - event Sheets menang jika eventId sama dengan
-     statis (mis. kedua komunitas tiba dr Sheets), statis lain tetap dipakai
-     sebagai cadangan bila tidak ada pasangan. Workshop Coming Soon tetap. */
-  const workshop = events.filter(event => event.comingSoon);
-  const staticExtras = events.filter(e => !e.comingSoon && !e.eventId.startsWith('EVENT-'));
-  const apiIds = new Set(publishedEventsFromApi.map(e => String(e.eventId || '').trim()));
-  /* PROMPT 2: dedupe by (type|community) - eventId statis (FG-LADIES dst)
-     tidak sama dengan Sheets (EVENT-00x) sehingga Fun Game/PIVOT muncul
-     dua kali. Event dengan event_id SAMA tetap satu; event beda nama tapi
-     type+community sudah terwakili Sheets tidak ditambahkan ulang. */
-  const dupKey = e => (String(e.type || '') + '|' + String(e.community || '')).trim().toLowerCase();
-  const apiKeys = new Set(publishedEventsFromApi.map(dupKey));
+  // Identitas event berdasarkan kategori dan komunitas.
+  const dupKey = e =>
+    (
+      String(e.type || '') +
+      '|' +
+      String(e.community || '')
+    ).trim().toLowerCase();
+
+  const apiIds = new Set(
+    publishedEventsFromApi.map(e =>
+      String(e.eventId || '').trim()
+    )
+  );
+
+  const apiKeys = new Set(
+    publishedEventsFromApi.map(dupKey)
+  );
+
+  // Workshop statis hanya dipakai jika belum ada
+  // Workshop dari Google Sheets.
+  const workshop = events.filter(event =>
+    event.comingSoon &&
+    !apiKeys.has(dupKey(event))
+  );
+
+  // Event statis lain tetap dipertahankan sebagai cadangan.
+  const staticExtras = events.filter(e =>
+    !e.comingSoon &&
+    !String(e.eventId || '').startsWith('EVENT-')
+  );
 
   events.splice(
     0,
     events.length,
     ...publishedEventsFromApi.map(mapApiEvent),
-    ...staticExtras.filter(e => !apiIds.has(e.eventId) && !apiKeys.has(dupKey(e))),
+    ...staticExtras.filter(e =>
+      !apiIds.has(e.eventId) &&
+      !apiKeys.has(dupKey(e))
+    ),
     ...workshop
   );
 
   renderApiEvents();
 }
+
 
 function loadPublishedEvents() {
   const script = document.createElement('script');
@@ -3324,14 +3353,24 @@ function renderCartUI() {
     .replace(/'/g, '&#39;');
 
   if (!cart.length) {
+    /* PROMPT 2 FIX: empty cart = CTA belanja, BUKAN kolaborasi.
+       Label dari key baru merch.cart.buy (BELI SEKARANG / BUY NOW) dan
+       tujuan katalog Merchandise (merchandise.html) - bukan partnership. */
     body.innerHTML = `
       <div class="cart-empty-state">
         <p class="cart-empty">${t('merch.empty')}</p>
         <a class="pill cart-browse" href="merchandise.html">
-          ${t('merch.order.cta2')}
+          ${t('merch.cart.buy')}
         </a>
       </div>
     `;
+    /* sembunyikan form + tombol PESAN SEKARANG saat keranjang kosong:
+       tidak ada order Rp 0, tidak membuka IG DM. */
+    const footEmpty = document.querySelector('.cart-foot');
+    if (footEmpty) footEmpty.hidden = true;
+    const formEl = body.querySelector('.cart-form');
+    if (formEl) formEl.hidden = true;
+    return;
   } else {
     body.innerHTML = `
       <div class="cart-items">
@@ -3749,6 +3788,10 @@ document.addEventListener('click', e => {
  if (e.target.closest('#cartClose')) closeCart();
  const overlay = e.target.id === 'cartOverlay';
  if (overlay) closeCart();
+ /* PROMPT 2: empty-cart BELI SEKARANG di dalam modal kart -> navigasi
+    katalog Merchandise (bukan Partnership, bukan submit order Rp 0). */
+ const buyNow = e.target.closest('.cart-empty-state .cart-browse');
+ if (buyNow && isMerchPage()) { e.preventDefault(); closeCart(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
  const interest = e.target.closest('.event-interest');
  if (interest) {
    /* PROMPT 7: tombol MAU IKUT membuka form pendaftaran (bukan toast demo).
@@ -6877,7 +6920,7 @@ const apply = () => {
       mutlak. Menyelesaikan pesan pendek seperti "Kamu siapa?" vs "Who
       are you?" yang sebelumnya ambigu di jalur normalisasi. */
    const STRONG_EN = /\b(who|are|you|your|what|where|when|how|much|tell|give|show|thanks|thank|please|hello|hey|about|want|need|know|play|join|cost|price|schedule|map|another|more)\b/i;
-   const STRONG_ID = /\b(kamu|siapa|aku|saya|apa(itu)?|dimana|di mana|berapa|kapan|gimana|dong|sih|nih|mau|boleh|bisa|jadwal|biaya|gabung|latihan|tempat|halo|hai|pagi|siang|sore|malam|terima kasih|makasih|pantun|tebak|teka|nyerah|petunjuk|lagi|kenalan|bedanya|beda|cara|punya|foto|kegiatan|komunitas)\b/i;
+   const STRONG_ID = /\b(kamu|siapa|aku|saya|apa(itu)?|dimana|di mana|berapa|kapan|gimana|dong|sih|nih|mau|boleh|bisa|jadwal|biaya|gabung|latihan|tempat|halo|hai|pagi|siang|sore|malam|terima kasih|makasih|pantun|tebak|teka|nyerah|petunjuk|lagi|kenalan|bedanya|beda|cara|punya|foto|kegiatan|komunitas|ada|dokumentasi|pertandingan|terbaru|melihat|boleh|ikut|boleh ikut)\b/i;
    const sE = STRONG_EN.test(q), sI = STRONG_ID.test(q);
    /* DOMINANCE-FIX: kata tanya khas ID (apa itu/kapan/dimana/berapa/cara/
       punya/kegiatan) vs EN (what/when/where/how much/does/can i) - sebelumnya
@@ -6988,7 +7031,12 @@ const apply = () => {
  const TEAM_FIX = [
  [/tobadel[il1]y?\b/gi,'tobadeli'],[/tobadli\b/gi,'tobadeli'],[/tobadely\b/gi,'tobadeli'],
  [/tobaladis\b/gi,'tobaladies'],[/tobaladi\b/gi,'tobaladies'],[/tobaladie\b/gi,'tobaladies'],
- [/tobalady\b/gi,'tobaladies'],[/tobaladieis\b/gi,'tobaladies']
+ [/tobalady\b/gi,'tobaladies'],[/tobaladieis\b/gi,'tobaladies'],
+ /* PROMPT 6: typo umum pilihan komunitas - 'tobaladeis', 'tobladies', 'toba ladies', 'toba deli' */
+ [/toba ?lad(ie|ye|y|i)(e?s|ys)\b/gi,'tobaladies'],[/tobladi?e?s\b/gi,'tobaladies'],
+ [/toba ?del([iy]|ly|li)\b/gi,'tobadeli'],
+ [/\btobaladeis\b/gi,'tobaladies'],[/\btobladies\b/gi,'tobaladies'],[/\btobalady\b/gi,'tobaladies'],
+ [/\btobadeliy\b/gi,'tobadeli'],[/\btobadelly\b/gi,'tobadeli']
  ];
  function normalize(msg){
  let q = ' ' + msg.toLowerCase().trim() + ' ';
@@ -7013,7 +7061,7 @@ const apply = () => {
  { id:'whoami', re:/^(kamu siapa|siapa kamu|who are you)[\s?!.]*$/i },
  { id:'aboutAdmin',re:/^(kamu admin|kamu adminnya|admin ya|ini bot ya|kamu manusia|kamu asisten|adminnya)[\s?!.]*$/i },
  { id:'aboutAdmin',re:/(bisa dihubungin admin|kasih kontak admin|kontak admin|hubungin ke admin)/i },
- { id:'aboutToba', re:/(informasi mengenai|bertanya mengenai|tentang kegiatan|kegiatan toba|tentang komunitas|informasi.*(toba|komunitas))/i, need:/(toba|komunitas|kegiatan)/i },
+ { id:'aboutToba', re:/(informasi mengenai|bertanya mengenai|tentang kegiatan|tentang komunitas|informasi.*(toba|komunitas))/i, need:/(toba|komunitas|kegiatan)/i },
  { id:'aboutToba', re:/^(toba itu apa|toba apa|apa itu toba|toba itu komunitas apa|kenalan sama toba|ceritain toba|toba community itu|komunitas toba itu apa|toba komunitas apa|apa itu toba community|ceritakan tentang toba|what('s| is) toba( community)?|tell me about toba)/i },
   { id:'aboutToba', re:/^(apa|apaan) (itu )?toba\b/i },
  { id:'aboutToba', re:/^(toba itu apa|toba apa|apa itu toba|toba itu komunitas apa|kenalan sama toba|ceritain toba|toba community itu|komunitas toba itu apa|toba komunitas apa|apa itu toba community|ceritakan tentang toba|what('s| is) toba( community)?|tell me about toba|apa (itu )?toba community)/i },
@@ -7029,8 +7077,8 @@ const apply = () => {
  { id:'nameIntro', re:/(namaku|nama saya|nama aku|saya dipanggil|aku dipanggil|panggil aku|panggil saya|boleh dipanggil|call me|kenalin dulu|kenalkan)\b/i },
 
  /* 4. CASUAL + FUN MODE */
- { id:'', re:/^(wkw*k+|wk(wk)+k*|ha*ha+|he+he+|lol+|lmao+|xixi+|awokawok+|asuu+|anjir|anjrit|bjir|wihh+|woww?|buset|buset\!|gokil|kocak|ngakak|receh banget|ada-ada aja|ada ada aja|yaelah|yaelah\.|lahh|lah kok|waduh)[\s!.]*$/i },
- { id:'', re:/(anjir bisa aja|bisa aja|anjir|ngakak|kocak banget|lucu banget|ngakak banget)/i, need:/^(?!.*(jadwal|biaya|daftar|gabung|lokasi|partnership|sponsor))/i },
+ { id:'laugh', re:/^(wkw*k+|wk(wk)+k*|(ha)+h?|(he)+h?|lol+|lmao+|xixi+|awokawok+|asuu+|anjir|anjrit|bjir|wihh+|woww?|buset|buset\!|gokil|kocak|ngakak|receh banget|ada-ada aja|ada ada aja|yaelah|yaelah\.|lahh|lah kok|waduh)[\s!.]*$/i },
+ { id:'laugh', re:/(anjir bisa aja|bisa aja|anjir|ngakak|kocak banget|lucu banget|ngakak banget)/i, need:/^(?!.*(jadwal|biaya|daftar|gabung|lokasi|partnership|sponsor))/i },
  /* FIX CREATIVE RESTORE: "ada pantun?"/"pantun"/"teka-teki"/"riddle"/
     "poem" tidak tertangkap regex lama (hanya "pantun dong") -> jatuh ke
     fallback santai. Diperluas ke variasi natural ID+EN. */
@@ -7046,15 +7094,24 @@ const apply = () => {
  { id:'pindah', re:/(baru pindah|pindah ke jakarta|baru di jakarta|pindahan|new to jakarta)/i },
  { id:'sukaBasket', re:/(suka basket|penggemar basket|basket dari kecil|hobi basket|nonton basket)/i },
 
- /* 5. SCHEDULE - kontekstual, kata "jadwal/kapan/main" wajib kecuali follow-up */
+ /* PROMPT 1: kegiatan TOBA & Tobaladies/Tobadeli - "Apa saja kegiatan
+    TOBA?"/"Kegiatan Tobaladies biasanya apa saja?" harus dijawab kegiatan,
+    bukan jatuh ke intent lain atau fallback. Ditaruh sebelum sched* karena
+    "kegiatan" tanpa kata jadwal bukan pertanyaan jam. */
+  /* PROMPT 5: pertanyaan FOTO/DOKUMENTASI kegiatan = Gallery, bukan activities.
+     unless ini memastikan "Di mana saya bisa melihat foto kegiatan TOBA?" tidak ditelan
+     oleh kata "kegiatan" dan jatuh ke jawaban kegiatan / lokasi venue. */
+  { id:'activities', re:/(kegiatan apa|kegiatan apa aja|kegiatan( toba| tobaladies| tobadeli)?( biasanya)?( apa| aja| saja)?|apa (saja|aja) kegiatannya?|aktivitas|ngapain aja|apa aja kegiatannya|aktivitas apa|what activities|activities does toba|hanya latihan( basket)?|cuma latihan|bukan cuma latihan|apakah toba hanya)/i, unless:/(foto|dokumentasi|galeri|gallery|photos?)/i },
+
+  /* 5. SCHEDULE - kontekstual, kata "jadwal/kapan/main" wajib kecuali follow-up */
  /* CORRECTION: "jadwalnya di mana?" / "lokasi jadwal" = LOCATION, bukan
  SCHEDULE - regex schedBoth lama menangkap 'jadwalnya' lalu hanya di-unless
  jika ada kata lokasi eksplisit. unless diperluas ke SEMUA bentuk lokasi. */
  { id:'schedBoth', re:/(jadwal latihan|jadwal main|jadwal basket|jadwal.*(toba|komunitas)|jadwalnya|schedule)/i, need:/(jadwal|kapan|jam|hari|main|sesi|waktu|schedule|when|kpan)/i, unless:/(lokasi|di ?mana|dimana|alamat|venue|tempat|maps?|map|link)/i },
  /* CORRECTION: schedLadies/Deli TIDAK boleh menelan pertanyaan LOKASI -
  "Di mana Tobaladies latihan?" harus jawab lokasi Tobaladies. */
- { id:'schedLadies', re:/(tobaladies|cewek|cwe|ceweknya|perempuan|women|ladies|female)/i, need:/(jadwal|kapan|jam|hari|main|sesi|waktu|schedule|when|kpan|dlm|weekend)/i, unless:/(dimana|di ?mana|lokasi|alamat|venue|tempat|maps|where)/i },
- { id:'schedDeli', re:/(tobadeli|cowok|cwo|cowoknya|laki|pria|men|male|deli)/i, need:/(jadwal|kapan|jam|hari|main|sesi|waktu|schedule|when|kpan|dlm)/i, unless:/(dimana|di ?mana|lokasi|alamat|venue|tempat|maps|where)/i },
+ { id:'schedLadies', re:/(tobaladies|cewek|cwe|ceweknya|perempuan|women|ladies|female)/i, need:/(jadwal|kapan|jam|hari|\bmain\b|sesi|waktu|schedule|when|kpan|dlm|weekend)/i, unless:/(dimana|di ?mana|lokasi|alamat|venue|tempat|maps|where)/i },
+ { id:'schedDeli', re:/(tobadeli|cowok|cwo|cowoknya|laki|pria|men|male|deli)/i, need:/(jadwal|kapan|jam|hari|\bmain\b|sesi|waktu|schedule|when|kpan|dlm)/i, unless:/(dimana|di ?mana|lokasi|alamat|venue|tempat|maps|where)/i },
  { id:'schedThisWeek', re:/(minggu ini|week ini|this week|ada main|besok main|weekend ada main)/i },
  { id:'schedFollowUp', re:/^(kalau (yang )?(cowok|cewek|laki|perempuan)|(yang )?(cowok|cewek|laki|perempuan)(nya)?|yang deli|yang ladies|kalau deli|kalau ladies|kalau yang deli|kalau yang ladies|laki[\s!.?]*|perempuan[\s!.?]*|cowok[\s!.?]*|cewek[\s!.?]*)[\s?!.]*$/i },
 
@@ -7068,6 +7125,10 @@ const apply = () => {
  /* PROMPT 17: MERCHANDISE - intent informatif, bukan sekadar nav halaman.
  Dicek SEBELUM partnership (partnership re memuat 'apparel|clothing'). */
  { id:'merchAsk', re:/(merchandise|merch\b|jersey|tote|hoodie|keychain|water bottle|kaos|punya merch|boleh beli|cara (pesan|order|beli) (merch|jersey|kaos)|ada jersey|does toba (have|sell))/i },
+ /* PROMPT 4: ELIGIBILITY per komunitas - "terbuka untuk pemain baru?",
+     "pemula boleh ikut Tobadeli?" dst. Ditaruh SEBELUM sched* & nav supaya
+     tidak tertelan jadwal maupun ditelan halaman navigasi. */
+ { id:'eligibility', re:/(terbuka (untuk|buat|to)|open (to|for)|pemain baru|baru boleh|boleh (gabung|ikut|masuk)|pemula boleh|belum jago.*(boleh|gabung)|can (beginners|new players)|need (basketball )?experience|harus (punya )?pengalaman|who can join|siapa saja yang boleh|siapa (aja |saja )?yang (boleh|bisa) (ikut|gabung|bergabung|join)|apakah.*(boleh|bisa) (ikut|gabung|bergabung)|can i join|may i join|boleh ikut toba|boleh gabung toba)/i },
  /* PROMPT 18: GALLERY - foto kegiatan dijawab informatif + CTA Gallery.
  Dicek SEBELUM intent event (event re lama menelan 'dokumentasi|foto kegiatan'). */
  { id:'galleryAsk', re:/(foto( kegiatan| pertandingan| tobaladies| tobadeli| toba)?|dokumentasi|galeri|gallery|photos?)/i },
@@ -7977,8 +8038,11 @@ const apply = () => {
   confidence: ['community'],
   notSure: ['community'],
   gallery: ['gallery'],
+  galleryAsk: ['gallery'],
   merch: ['merch'],
+  merchAsk: ['merch'],
   event: ['events'],
+  eventInfo: ['events'],
   eventTobaladies: ['ladies','events'],
   eventTobadeli: ['deli','events'],
   schedTobaladies: ['ladies','events'],
@@ -7992,7 +8056,21 @@ const apply = () => {
   gameAsk: ['community','games']
  };
  const ctxKey = Object.keys(CONTEXT_OF).find(k => last.startsWith(k) || last === k);
- const prio = ctxKey? CONTEXT_OF[ctxKey] : [];
+ /* PROMPT 4 FIX: konteks KOMUNITAS AKTIF menentukan chips. Setelah
+     pertanyaan Tobadeli, chips wajib Tobadeli (bukan Tobaladies acak).
+     Komunitas dilacak lewat pesan terakhir, jadi konteks tidak tertukar. */
+ const activeCommu = (function(){
+ const recent = (ctx.topics.slice(-4).join(' ') + ' + ' + String(ctx.lastBotAnswer || '').toLowerCase());
+ const inMsg = /tobadeli\b|deli(?!cious)/i.test(ctx.lastUserMsg || '') ? 'deli'
+ : /tobaladies\b|ladies/i.test(ctx.lastUserMsg || '') ? 'ladies' : null;
+ if (inMsg) return inMsg;
+ if (/joinDeli|schedDeli|locationTobadeli|aboutTobadeli/.test(recent)) return 'deli';
+ if (/joinLadies|schedLadies|locationTobaladies|aboutTobaladies/.test(recent)) return 'ladies';
+ return null;
+ })();
+ let prio = ctxKey? CONTEXT_OF[ctxKey] : [];
+ if (activeCommu === 'deli') prio = ['deli'].concat(prio.filter(k => k!== 'ladies' && k!== 'deli'));
+ else if (activeCommu === 'ladies') prio = ['ladies'].concat(prio.filter(k => k!== 'ladies' && k!== 'deli'));
  /* gabungkan: kategori prioritas (di-shuffle) + sampel kategori lain
   (di-shuffle), jadi setiap interaksi menghasilkan kombinasi berbeda
   tapi tetap menyertakan pertanyaan yang relevan dgn konteks. */
@@ -8097,7 +8175,10 @@ const apply = () => {
  'One more riddle? ',
  'Should we do the next one? '
  ]);
- if (/^(nyerah|nyerah deh|aku nyerah|susah deh|gak tahu|nggak tahu|no idea|skip|aku menyerah|i give up|give up|menyerah)/i.test(q)){
+ /* PROMPT 1: ekspresi NYERAH yang lebih lengkap - harus membuka jawaban
+    riddle AKTIF, bukan fallback tidak nyambung. Ditambah variasi slang
+    "ga tau/gatau/nggak tau/nyerah/aku menyerah/dunno/give up". */
+  if (/^(nyerah|nyerah deh|aku nyerah|aku menyerah|menyerah|menyerah deh|susah deh|ga tau|ga tau ah|gatau|nggak tahu|nggak tau|gak tahu|gak tau|tidak tahu|tidak tau|tidak tahu ah|no idea|dunno|skip|aku menyerah|i don'?t know|i give up|give up|idk|menyerah ahh|ga tau dong|tidak tau dong)[\s!.]*/i.test(q)){
  const a = game.item.answers[0];
  game = null;
  return (gid? pick('giveup', A.gameGiveUp) : pick('giveupe', ['Okay, here you go - no red marks! ', 'Fine, I\'ll spill it. What matters is the fun! '])) + '\n' + (gid? reveal(a) : 'The answer is ' + a + '.') + '\n' + endOpen();
@@ -8258,6 +8339,13 @@ const apply = () => {
  langsung topik jadwal/lokasi/biaya/join dari keyword pesan ---------- */
  function quickTopicAnswer(raw0){
  const q = normalize(raw0);
+ /* PROMPT 5: pertanyaan FOTO/DOKUMENTASI dijawab Gallery dulu, bukan lokasi venue.
+    Pengecekan foto/galeri harus SEBELUM 'di mana/where' generic di bawah. */
+ if (/foto|dokumentasi|galeri|gallery|photos?/i.test(q)){
+ ctx.topics.push('galleryAsk');
+ window.tobiPersona.lastIntent = 'galleryAsk';
+ return id0()? pickF('gal2', A.gallery) : pick('gal2e', A.galleryEN);
+ }
  if (/jadwal|kapan|when/i.test(q)){
  if (/tobaladies|cewek|ladies/i.test(q)){ ctx.lastSchedule = 'ladies'; return id0()? pickF('sL', A.schedLadies) : pick('sLe', A_EN.schedLadies); }
  if (/tobadeli|cowok|deli/i.test(q)){ ctx.lastSchedule = 'deli'; return id0()? pickF('sD', A.schedDeli) : pick('sDe', A_EN.schedDeli); }
@@ -8320,6 +8408,8 @@ const apply = () => {
  bisa dibungkus wrapper yang menyimpan ctx.lastBotAnswer. */
  function tobiPersonaHandle(raw0){
  try { window.__personaHandleLog = window.__personaHandleLog || []; window.__personaHandleLog.push(String(raw0).slice(0, 50)); } catch(_){}
+ /* PROMPT 4: simpan pesan user terakhir utk konteks komunitas aktif chips */
+ ctx.lastUserMsg = String(raw0);
  /* PROMPT 21: LANGUAGE SWITCH - permintaan eksplisit ganti bahasa percakapan.
  Diproses PALING AWAL, sebelum intent apa pun. */
  const langSwitchEN = /(can you (do|speak|use|talk|switch to)( english)?|please use english|switch to english|let'?s (speak|talk|chat) in english|in english( please)?|speak english)/i;
@@ -8367,6 +8457,17 @@ const apply = () => {
  return cmpLangId? pickF('acm', A.activitiesCompare) : pick('acmE', A_EN.activitiesCompare);
  }
  /* perbedaan komunitas (bedanya apa) - informatif, bukan nav satu halaman */
+ /* PROMPT 5: 'Apa itu Tobadeli?' (satu komunitas, bukan perbandingan) -
+     tentang komunitas itu, prompt 'terbuka untuk/pemula' sudah ditangani eligibility di bawah. */
+ const isOneCommunity = hasDeli !== hasLadies;
+ if (hasLadies !== hasDeli && /^(apa (itu|sih)|tentang|ceritain|ceritakan|what('s| is)|tell me about)\b/i.test(cmp) && /(toba ?lad|ladi|toba ?del|deli)/i.test(cmp)){
+ ctx.topics.push(isOneCommunity && hasDeli? 'aboutTobadeli' : 'aboutTobaladies');
+ return cmpLangId
+ ? (hasDeli? DELI + ' itu tim basket laki-laki di TOBA Community. Latihan rutin tiap ' + HARI_DELI + ' malam (' + JAM_DELI + ') di Brickhouse The East, Duren Sawit, plus Weekly Fun Game bareng dan event komunitas. Mau tau jadwal atau cara gabungnya?'
+ : LADIES + ' itu tim basket perempuan di TOBA Community. Latihan rutin tiap ' + HARI_LADIES + ' sore (' + JAM_LADIES + ') di Brickhouse The East, Duren Sawit, plus Weekly Fun Game bareng dan event komunitas. Mau tau jadwal atau cara gabungnya?')
+ : (hasDeli? DELI + ' is the men\'s team at TOBA Community. Regular training every ' + HARI_DELI + ' night (' + JAM_DELI + ') at Brickhouse The East, Duren Sawit, plus Weekly Fun Game and community events. Want the schedule or how to join?'
+ : LADIES + ' is the women\'s team at TOBA Community. Regular training every ' + HARI_LADIES + ' evening (' + JAM_LADIES + ') at Brickhouse The East, Duren Sawit, plus Weekly Fun Game and community events. Want the schedule or how to join?');
+ }
  if (bothMentioned && (isCompareAsk || /(apa (itu|sih) (tobaladies|tobadeli))/i.test(cmp))){
  ctx.topics.push('difference');
  window.tobiPersona.lastIntent = 'difference';
@@ -8374,9 +8475,15 @@ const apply = () => {
  }
  /* PROMPT 19: EVENT SCHEDULE - "event berikutnya kapan?" WAJIB dijawab
  dengan agenda aktual, BUKAN diarahkan ke respons membership/obrolan. */
- const isEventScheduleAsk = /(event|kegiatan|agenda|main|pertandingan|game|sesi|session)/i.test(cmp)
+ /* PROMPT 4: pertanyaan ELIGIBILITY (terbuka untuk/pemain baru/pemula boleh) tidak boleh ditelan blok jadwal. */
+ const isEligAsk = /(terbuka (untuk|buat|to)|open (to|for)|pemain baru|pemula boleh|boleh (gabung|ikut|masuk)|belum jago|boleh ikut|who can join|siapa saja yang boleh|can (beginners|new players)|harus (punya )?pengalaman)/i.test(cmp);
+ const isEventScheduleAsk = !isEligAsk && /(event|kegiatan|agenda|\bmain\b|pertandingan|game|sesi|session)/i.test(cmp)
  && /(berikutnya|next|selanjutnya|minggu ini|this week|week ini|weekend|waktu dekat|dekat|upcoming|kapan|when|jadwal|schedule|apa saja|what)/i.test(cmp)
- && !/(daftar|register|gabung|join|ikut|mendaftar)/i.test(cmp);
+ && !/(daftar|register|gabung|join|ikut|mendaftar)/i.test(cmp)
+ /* FIX: "Apa saja kegiatan TOBA?" / "Kegiatan Tobaladies biasanya apa saja?"
+    adalah pertanyaan KEGIATAN (activities), bukan event-agenda/jadwal.
+    Tanpa guard ini ia ditelan blok ini dan dijawab jadwal/agenda. */
+ && !(/kegiatan|aktivitas|activities/i.test(cmp) && !/(kapan|jadwal|schedule|berikutnya|next|upcoming|minggu ini|this week|weekend)/i.test(cmp));
  if (isEventScheduleAsk){
  ctx.topics.push('eventInfo');
  if (/tobaladies|ladies|cewek|perempuan/i.test(cmp) && !/tobadeli|deli|cowok|laki/i.test(cmp)){
@@ -8405,8 +8512,15 @@ const apply = () => {
  (tobadeli.html dll) dipakai, tidak ada URL dikarang. */
  const navQ = normalize(raw0);
  const navMatch = navQ.match(/\b(tobaladies|tobadeli|events|event|merch|merchandise|gallery|galeri|partnership|home|game)\b/);
- const navAsk = /(halaman|page|buka|open|show|lihat|visit|link)/i.test(navQ);
- if (navAsk && navMatch && navQ.split(/\s+/).length <= 5){
+ const navAsk = /(halaman|page|\bbuka\b|\bopen\b|\blink\b|\bvisit\b)/i.test(navQ)
+ /* FIX premature navigation: "Mau lihat merchandise?" / "mau lihat foto?" ->
+    lihat/show saja BUKAN perintah navigasi. Redirect hanya untuk permintaan
+    eksplisit halaman/page/buka/open/link/visit (atau "show me the X page"). */
+ /* PROMPT 4: pertanyaan INFORMASI (terbuka/pemula/pemain baru/boleh ikut/
+     kegiatan/jadwal/siapa) BUKAN permintaan navigasi - jangan redirect
+     hanya karena nama komunitas muncul. */
+ const infoAsk = /(terbuka|pemula|pemain baru|boleh (gabung|ikut|masuk)|kegiatan|jadwal|kapan|dimana|di mana|siapa|who can|open to|beginners?|new players?|experience|what|when|where)/i.test(navQ);
+ if (navAsk && navMatch &&!infoAsk && navQ.split(/\s+/).length <= 5){
  const PAGE_OF = { tobaladies:'tobaladies.html', tobadeli:'tobadeli.html', events:'events.html', event:'events.html', merch:'merchandise.html', merchandise:'merchandise.html', gallery:'gallery.html', galeri:'gallery.html', partnership:'partnership.html', home:'index.html', game:'game.html' };
  const target = PAGE_OF[navMatch[1]] || null;
  if (target){
@@ -8480,6 +8594,26 @@ const apply = () => {
  }
  const raw = raw0;
  const q = normalize(raw);
+ /* PROMPT 6: FOLLOW-UP PILIHAN KOMUNITAS setelah TOBI bertanya "Tobaladies atau Tobadeli?" -
+    ditangani SEBELUM intent apa pun supaya pesan seperti "tobaladeis"/"toba ladies"/"tobadeli"
+    masuk ke konteks membership komunitas yang benar, bukan kembali ke About TOBA. */
+ {
+  const lastA = (ctx.lastBotAnswer || '').toLowerCase();
+  const selAsk = /(tobaladies|ladies|perempuan)/i.test(lastA) && /(tobadeli|deli|laki)/i.test(lastA) && /(atau|or|grup|group|which|pilih)/i.test(lastA);
+  /* nama komunitas itu sendiri (bisa salah ketik; sudah dinormalkan TEAM_FIX) dianggap pilihan
+     yang sah saat TOBI sedang bertanya mau gabung tim yang mana. */
+  const selWantsTeam = /(mau gabung|gabung|join|daftar|tim|grup|group|pilih|pengen ikut|mau ikut|mau masuk|bergabung|perempuan|cewek|laki|cowok|pria|tobaladies|tobadeli|ladies|deli)/i.test(q);
+  const pickLadies = /(tobaladies|ladies|cewek|perempuan|women|female)/i.test(q);
+  const pickDeli = /(tobadeli|cowok|laki|pria|male)/i.test(q);
+  /* pesan pilihan singkat ("tobaladeis") tidak punya kata bahasa - pakai bahasa situs */
+  /* pesan pilihan singkat - ikuti bahasa PERTANYAAN TOBI sebelumnya (lastA) */
+  const selId = (raw.split(/\s+/).length <= 2 && !/\b(the|join|i|want|to|please|can)\b/i.test(q))
+   ? /(atau|perempuan|laki|tim|gabung|mau|kamu)/i.test(lastA) || isId() : langId(raw);
+  if (selAsk && selWantsTeam && (pickLadies !== pickDeli) && raw.split(/\s+/).length <= 6){
+   if (pickLadies){ ctx.topics.push('joinLadies'); return selId? pickF('jn', A.join) : pick('jnE', A_EN.join); }
+   ctx.topics.push('joinDeli'); return selId? pickF('jn', A.join) : pick('jnE', A_EN.join);
+  }
+ }
  /* FIX BILINGUAL: `id` dihitung dari bahasa PESAN (per-message), bukan
     hanya bahasa situs. Ini akar masalah jawaban berbahasa campur. */
  const id = langId(raw);
@@ -8745,6 +8879,54 @@ const apply = () => {
  : 'Let\'s go! You can fill out the TOBA Join Form using the button below my message!';
  }
  }
+ /* PROMPT 3 (CONTEXT AWARENESS): jawaban AFFIRMATIF singkat ("mauu",
+ "iya dong", "boleh", "yuk", "sure", "absolutely"...) mengikuti makna
+ PESAN/PERTANYAAN SEBELUMNYA dari TOBI. Diproses sebelum intent matcher,
+ jadi "mauu" setelah "Mau kenalan sama TOBA?" tidak lagi jatuh ke
+ fallback klarifikasi generik. */
+ if (/^(mauu?u*|iyah?|iya dong|iyaa+|boleh( banget| dong)?|tentu( saja)?|yuk( banget)?|ayo+|gas|gaskeun|pengen|tertarik|mau tahu|oke( deh)?|okay|yes|yeah|sure|absolutely|of course|i'?d love to|let'?s do it|sounds good|tell me more|i'?m interested|yess+)[\s!.?]*$/i.test(q)
+ && !/(jadwal|biaya|gabung|daftar|lokasi|event|merch|foto|kerja sama|schedule|price|join|where|when)/i.test(q)){
+ const lastA = (ctx.lastBotAnswer || '').toLowerCase();
+ const follow = (idBase, enBase) => id? idBase : enBase;
+ /* E. Game: "Mau satu ronde lagi?" -> ronde baru dari permainan terakhir */
+ if (lastGame && /(ronde lagi|another round|one more|mau (lanjut|satu ronde|teka-teki berikutnya))/i.test(lastA)){
+ return startGame(lastGame.type === 'emoji'? 'emoji' : 'riddle', id);
+ }
+ /* C. Lokasi: "Mau aku tunjukkan lokasi latihan?" */
+ if (/(lokasi|location|maps|tunjukkan|show you|where)/i.test(lastA)){
+ ctx.topics.push('location'); ctx.locationAsked = true;
+ return (id? pickF('locC2', A.location) : pick('locC2e', A_EN.location)) + '\n' + (id? A.MAPS_URL : A_EN.MAPS_URL);
+ }
+ /* B. Membership: "Mau aku jelaskan cara bergabung?" */
+ if (/(gabung|bergabung|join|cara daftar|register|member)/i.test(lastA)){
+ ctx.topics.push('joinAsked'); window.tobiPersona.lastIntent = 'join';
+ return id? pickF('jn2b', A.join) : pick('jn2be', A_EN.join);
+ }
+ /* A. Merchandise: "Mau lihat koleksi merchandise TOBA?" */
+ if (/(merch|beli|koleksi|jersey|shop)/i.test(lastA)){
+ ctx.topics.push('merchAsk'); window.tobiPersona.lastIntent = 'merchAsk';
+ return id? pick('mch3', A.merch) : pick('mch3e', A.merchEN);
+ }
+ /* Contoh dari bug terkonfirmasi: "Sesi main bareng kan lebih seru...Mau
+     kenalan sama TOBA?" + "mauu" -> pengenalan TOBA (bukan klarifikasi). */
+ if (/(kenalan sama toba|kenal toba|know more about toba|about toba|tentang toba|main bareng|play with us)/i.test(lastA)){
+ ctx.topics.push('aboutToba'); window.tobiPersona.lastIntent = null;
+ return id? pickF('abt3', A.aboutToba) : pick('abt3e', A_EN.aboutToba);
+ }
+ /* Kegiatan umum diikuti tawaran -> jawab kegiatan */
+ if (/(kegiatan|aktivitas|activities|fun game|event)/i.test(lastA)){
+ ctx.topics.push('activities');
+ return id? pick('act2', A.activities) : pick('act2e', A_EN.activities);
+ }
+ /* Konteks topik terakhir yang jelas */
+ if (lastTopic === 'schedLadies' || ctx.lastSchedule === 'ladies'){ return id? pickF('sL2', A.schedLadies) : pick('sL2e', A_EN.schedLadies); }
+ if (lastTopic === 'schedDeli' || ctx.lastSchedule === 'deli'){ return id? pickF('sD2', A.schedDeli) : pick('sD2e', A_EN.schedDeli); }
+ /* Konteks tidak jelas: satu klarifikasi singkat, bukan daftar generik */
+ return follow(
+ 'Wah, boleh banget! Maksudnya soal apa nih - kegiatan TOBA, jadwal, atau cara gabung? ',
+ 'Great! What would you like to know - activities, schedule, or how to join? '
+ );
+ }
  /* PROMPT 5.1: "Do you have a map?" / "Ada maps-nya?" = minta link Maps
     venue ( Maps-only follow-up shortMsg hanya jalan untuk pesan <=3 kata,
     jadi bentuk lengkap ini butuh penangkap sendiri). */
@@ -8828,6 +9010,10 @@ const apply = () => {
  : 'Right here - click the "Fill Out the TOBA Join Form" button below my message. It opens the signup form directly ';
  }
  }
+ } /* FIX ROOT CAUSE: tutup blok if (shortMsg) di sini - sebelumnya penutupnya
+    ada di bawah switch(hitId), sehingga INTENT SCAN + switch ikut terkunci
+    di dalam if (shortMsg): semua pesan >3 kata tidak pernah di-intent-match
+    dan jatuh ke fallback generik (partnership/gallery/eligibility/activities). */
  /* 2) MATCH INTENT - identity punya prioritas tertinggi karena urutan array */
  /* FIX ROOT CAUSE: hitId & qs dideklarasikan dengan var (function-scoped).
     Sebelumnya `let` di dalam blok if (shortMsg), sehingga setiap pesan
@@ -8855,8 +9041,14 @@ const apply = () => {
  atau intent lain (join/event/partnership) juga match sebagian.
  Tanpa override ini pertanyaan lokasi bisa ditelan intent JOIN yang
  me-match 'cara ke/ikut' secara tak sengaja. */
+ /* PROMPT 1 FIX ROOT CAUSE: 'di mana/lokasi/dimana' hanya jadi LOCATION saat
+    pesan memang tanya TEMPAT. Pertanyaan gallery (foto) & merchandise
+    (jersey/merch) memakai kata 'di mana' bukan berarti tanya lokasi -
+    override ini TIDAK BOLEH menimpa galleryAsk/merchAsk. */
  if (/(lokasi|dimana|di ?mana|alamat|venue|brickhouse|duren sawit|maps|menuju|arah|petunjuk|directions?|get to|getting to|how (do|can) i get|where is|where's|tempat (main|latihan|itu)|lokasi yang tadi)/i.test(qs)
-  &&!/(kontak|hubungi|contact|reach|nomor|email|instagram|\big\b|whatsapp|\bwa\b)/i.test(qs)){
+  &&!/(kontak|hubungi|contact|reach|nomor|email|instagram|\big\b|whatsapp|\bwa\b)/i.test(qs)
+  &&!/(foto|galeri|gallery|photos?|dokumentasi)/i.test(qs)
+  &&!/(merch|jersey|kaos|tote|hoodie)/i.test(qs)){
  hitId = 'location';
  }
 
@@ -8971,8 +9163,14 @@ const apply = () => {
  ]);
  }
  }
-  } // tutup blok shortMsg
- ctx.topics.push(hitId);
+  /* (penutup blok shortMsg sudah dipindah ke atas intent scan - lihat FIX ROOT CAUSE) */
+  /* PROMPT 6: pertanyaan ELIGIBILITY / pilihan komunitas - simpan konteks komunitas
+     supaya chips rekomendasi mengikuti Tobaladies/Tobadeli yang ditanya. */
+  if (hitId === 'eligibility'){
+   if (/tobadeli|cowok|laki|deli/i.test(q)) ctx.topics.push('joinDeli');
+   else if (/tobaladies|ladies|cewek|perempuan/i.test(q)) ctx.topics.push('joinLadies');
+  }
+  ctx.topics.push(hitId);
  if (ctx.topics.length > 8) ctx.topics.shift();
  /* reset intent CTA: hanya pesan JOIN/eventReg/partnership yang menyertakan tombol */
  window.tobiPersona.lastIntent = (hitId === 'join' || hitId === 'joinAsk')? 'join'
@@ -9156,13 +9354,34 @@ const apply = () => {
  case 'event':
  /* PROMPT 18: agenda aktual dari data events, bukan sekadar arahan halaman */
  return pick('ev', id? A.eventInfo : A_EN.eventInfoEN3);
- case 'activities':
- /* PROMPT 18: jawab isi kegiatan dulu (informasi), CTA Events menyusul */
- return (id? pick('act', A.activities) : pick('actE', A_EN.activities));
- case 'eligibility':
+ case 'activities': {
+ /* PROMPT 1: kegiatan berbeda per komunitas, semua dari info terverifikasi */
+ if (/tobaladies|ladies/i.test(q)) return id
+ ? ('Kegiatan ' + LADIES + ' biasanya:\n\n**Weekly Fun Game**\nTiap ' + HARI_LADIES + ' sore di Brickhouse The East, Duren Sawit.\n\n**Latihan basket rutin**\n\n**Friendly game & event komunitas**\n\nMau aku ceritain jadwal atau cara gabung? ')
+ : (LADIES + ' activities usually:\n\n**Weekly Fun Game**\nEvery ' + HARI_LADIES + ' evening at Brickhouse The East, Duren Sawit.\n\n**Regular basketball training**\n\n**Friendly games & community events**\n\nWant the schedule or how to join? ');
+ if (/tobadeli|deli(?!cious)/i.test(q)) return id
+ ? ('Kegiatan ' + DELI + ' biasanya:\n\n**Weekly Fun Game**\nTiap ' + HARI_DELI + ' malam di Brickhouse The East, Duren Sawit.\n\n**Latihan basket rutin**\n\n**Friendly game & event komunitas**\n\nMau aku ceritain jadwal atau cara gabung? ')
+ : (DELI + ' activities usually:\n\n**Weekly Fun Game**\nEvery ' + HARI_DELI + ' night at Brickhouse The East, Duren Sawit.\n\n**Regular basketball training**\n\n**Friendly games & community events**\n\nWant the schedule or how to join? ');
+ return id? pick('act', A.activities) : pick('actE', A_EN.activities);
+ }
+ case 'eligibility': {
  ctx.topics.push('eligibility');
- /* PROMPT 17 TEST 1: jawab siapa yang boleh gabung, dari info resmi */
+ window.tobiPersona.lastIntent = 'eligibility';
+ /* PROMPT 4: jawab sesuai KOMUNITAS yang ditanya - Tobadeli, Tobaladies,
+     atau TOBA umum. Tidak ada nav otomatis; CTA relevan menyusul di bawah
+     (join -> Form Gabung). Tidak mengarang syarat usia/pengalaman/gender. */
+ const isDeliQ = /tobadeli\b|deli(?!cious)/i.test(q);
+ const isLadiesQ = /tobaladies\b|ladies/i.test(q);
+ if (id){
+ if (isDeliQ) return 'Bisa banget! ' + DELI + ' terbuka untuk pemain baru - nggak harus jago atau punya pengalaman basket. Kamu bisa mulai dari Weekly Fun Game buat kenalan sama komunitasnya. Kalau mau langsung daftar, ada Form Gabung TOBA di bawah pesanku ya.';
+ if (isLadiesQ) return 'Bisa! ' + LADIES + ' terbuka untuk pemula juga - komunitas basket perempuan yang ramah buat semua level. Pengalaman bukan syarat. Form Gabung TOBA ada di bawah pesanku kalau mau ikut ya.';
+ }
+ if (!id){
+ if (isDeliQ) return 'Absolutely! ' + DELI + ' is open to new players - no experience required. Most people start with the Weekly Fun Game to get to know the community. Use the TOBA Join Form button below my message if you want to register.';
+ if (isLadiesQ) return 'Yes! ' + LADIES + ' welcomes beginners too - a friendly women\'s basketball community for all levels. Experience is not a requirement. Use the TOBA Join Form button below if you\'d like to join.';
+ }
  return id? pick('elg', A.eligibility) : pick('elgE', A.eligibilityEN);
+ }
  case 'merchAsk':
  ctx.topics.push('merchAsk');
  /* PROMPT 17 TEST 7: jawab berdasarkan katalog aktual + CTA Merchandise */
@@ -9182,6 +9401,7 @@ const apply = () => {
  bukan nav satu halaman. CTA kedua komunitas dirender oleh modul TOBI. */
  ctx.topics.push('difference');
  return pick('dff', id? A.difference : [LADIES + ' is the women\'s community (training on ' + HARI_LADIES + ' at ' + JAM_LADIES + '), ' + DELI + ' the men\'s (' + HARI_DELI + ' at ' + JAM_DELI + '). Both are part of TOBA Community, each with its own activities.']);
+ case 'laugh':
  case '': {
  /* apresiasi candaan vs tawa murni - respons mengikuti konteks */
  if (/(anjir|bisa aja|buset|gokil|kocak|ngakak|receh|ada-ada aja|lucu|apresiasi|bakat|pelawak|penghibur|bikin kamu ketawa|menghibur)/i.test(q)){

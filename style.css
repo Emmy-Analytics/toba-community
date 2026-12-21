@@ -13890,11 +13890,18 @@ body[data-page="home"]::before {
   box-shadow: 0 2px 12px rgba(0, 0, 0, .12) !important;
 }
 
-/* EVENT DETAIL — Naikkan tombol CTA di mobile */
+
+/* EVENT DETAIL — CTA dan status tidak bertumpuk */
 @media (max-width: 600px) {
   .event-detail-panel .event-detail-footer {
-    margin-top: -30px !important;
+    position: relative;
+    clear: both;
+    margin-top: 24px !important;
     padding-top: 0 !important;
+  }
+
+  .event-detail-panel .event-detail-status {
+    margin: 0 !important;
   }
 }
 
@@ -17547,4 +17554,54 @@ html {
 .cart-line-unavailable .cart-item-price {
   text-decoration: line-through;
   color: #999;
+}
+
+
+/* EVENT STATUS — disabled button style, mengikuti Merchandise */
+.event-detail-panel .event-detail-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 12px 20px;
+
+  background: #deddd8 !important;
+  border: 0 !important;
+  border-radius: 30px;
+
+  color: #77766f !important;
+  font-family: var(--font-head);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-align: center;
+  text-transform: uppercase;
+
+  cursor: default;
+  pointer-events: none;
+  box-shadow: none;
+}
+
+/* FINAL OVERRIDE — EVENT STATUS */
+.event-detail-panel .event-detail-status {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  min-height: 48px !important;
+  margin: 0 !important;
+  padding: 12px 20px !important;
+  border: 0 !important;
+  border-radius: 30px !important;
+  background: #deddd8 !important;
+  color: #77766f !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  letter-spacing: .04em !important;
+  text-align: center !important;
+  text-transform: uppercase !important;
+  pointer-events: none !important;
+  box-shadow: none !important;
 }
